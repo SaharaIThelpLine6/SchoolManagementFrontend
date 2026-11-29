@@ -94,17 +94,27 @@ export const resultSilce = createApi({
         teacher_id,
         residential_id,
         report_data,
+        status,
       }) => {
         const params = new URLSearchParams();
+
         if (report_data) params.append("reportid", report_data);
         if (session_id) params.append("sessionid", session_id);
         if (exam_id) params.append("examid", exam_id);
         if (subclass_id) params.append("subclassid", subclass_id);
         if (teacher_id) params.append("teacherid", teacher_id);
-        if (residential_id) params.append("residentialID", residential_id); // ✅ backend expects residentialID
+        if (residential_id) params.append("residentialID", residential_id);
+
+        // Report 7: Student Active / Inactive Filter
+        if (report_data == 7 && status) {
+          params.append("status", status);
+        }
 
         const queryString = params.toString();
-        return queryString ? `result_report?${queryString}` : "result_report";
+
+        return queryString
+          ? `result_report?${queryString}`
+          : "result_report";
       },
       providesTags: ["getResultReportData"],
     }),

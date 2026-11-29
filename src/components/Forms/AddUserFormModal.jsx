@@ -309,6 +309,9 @@ const AddUserFormModal = () => {
     userCodeData = existing?.IDType === 2 ? null : usercodeData;
   }
 
+  // console.log(UserTypeID, "UserTypeID")
+  // console.log(userCodeData, "userCodeData")
+
   // ⚠️ গুরুত্বপূর্ণ: এই reset effect সবসময় সব setValue effect এর আগে থাকতে হবে
   // (না হলে cached data বসার পর reset সেগুলো মুছে দেয়)
   // dependency শুধু [reset] — dataGender দেরিতে এলে যেন পুরো ফর্ম আবার reset না হয়

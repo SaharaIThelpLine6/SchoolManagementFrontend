@@ -691,7 +691,7 @@ export const PaymentsPage = () => {
                     : 'bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                 >
-                  সব
+                  সকল
                 </button>
               </div>
 

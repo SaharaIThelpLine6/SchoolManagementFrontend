@@ -151,6 +151,7 @@ const StudentInfo = () => {
   const totalUsers = usersData?.totalUsers || 0;
 
   console.log(usersData?.totalUsers, "usersData")
+  console.log(usersData, "usersData")
 
   useEffect(() => {
     refetch();
@@ -423,6 +424,7 @@ const StudentInfo = () => {
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">উইজার কোড</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">পিতার নাম</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center">স্ট্যাটাস</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">তৈরি তারিখ</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center">অ্যাকশন</th>
                 </tr>
               </thead>
@@ -478,6 +480,15 @@ const StudentInfo = () => {
                             <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${isActive ? 'bg-[#059669]' : 'bg-[#dc2626]'}`}></span>
                             {statusText}
                           </span>
+                        </td>
+                        <td className="py-2 px-4 text-[14px] text-gray-700 text-center font-normal whitespace-nowrap">
+                          {brand?.CreateAt
+                            ? new Date(brand.CreateAt).toLocaleDateString("bn-BD", {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            })
+                            : "-"}
                         </td>
                         {/* <td className="py-2 px-4 text-center">
                           <ViewPermission

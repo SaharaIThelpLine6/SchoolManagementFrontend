@@ -90,7 +90,11 @@ export const resultReports = [
   {
     ReportID: 6,
     ReportName: '6. বিষয় ওয়ারী প্রাপ্ত নাম্বার অনুসারে হাজিরা খাতা',
-  }
+  },
+  {
+    ReportID: 7,
+    ReportName: '7. জামাত পরিবর্তনের পর ফলাফল ভিত্তিক হাজিরা খাতা',
+  },
 ];
 export const resultReportsOld = [
   {
