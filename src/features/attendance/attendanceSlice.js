@@ -16,7 +16,7 @@ export const attendanceSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Attendance', "TimeShifting", "TimeSwitch", "TimeSettings", "AttendanceList", "TimeCheckType"],
+  tagTypes: ['Attendance', "TimeShifting", "TimeSwitch", "TimeSettings", "AttendanceList", "TimeCheckType", "AttendanceSmsTemplate", "AttendanceSmsUser", "AttendanceSmsAbsent", "SmsAbsentSettings"],
   endpoints: (builder) => ({
     // ================= Get All Users =================
     getAllUserForAttendances: builder.query({
@@ -329,6 +329,50 @@ export const attendanceSlice = createApi({
         body,
       }),
     }),
+
+    // ===================== হাজিরা এসএমএস সেটিংস =====================
+    // শিফটের প্রতিটি সুইচ ও তার মেসেজ (সময়মতো / দেরিতে)
+    getAttendanceSmsTemplates: builder.query({
+      query: (shiftId) => ({ url: '/sms_templates', params: { shiftId } }),
+      providesTags: ['AttendanceSmsTemplate'],
+    }),
+    saveAttendanceSmsTemplate: builder.mutation({
+      query: (body) => ({ url: '/sms_template', method: 'PUT', body }),
+      invalidatesTags: ['AttendanceSmsTemplate', 'AttendanceSmsAbsent'],
+    }),
+    // সুইচে যুক্ত ইউজাররা, কে এসএমএস পাবে (smsOn)
+    getAttendanceSmsUsers: builder.query({
+      query: (params) => ({ url: '/sms_users', params }),
+      providesTags: ['AttendanceSmsUser'],
+    }),
+    setAttendanceSmsUsers: builder.mutation({
+      query: (body) => ({ url: '/sms_users', method: 'PUT', body }),
+      invalidatesTags: ['AttendanceSmsUser', 'AttendanceSmsAbsent'],
+    }),
+    // আজকের অনুপস্থিত তালিকা (একটি সুইচ) — বাটন চাপলে এসএমএস
+    getAttendanceSmsAbsent: builder.query({
+      query: ({ ShiftID, SwitchID }) => ({ url: '/sms_absent', params: { ShiftID, SwitchID } }),
+      providesTags: ['AttendanceSmsAbsent'],
+      keepUnusedDataFor: 0,
+    }),
+    sendAttendanceSmsAbsent: builder.mutation({
+      query: (body) => ({ url: '/sms_absent_send', method: 'POST', body }),
+      invalidatesTags: ['AttendanceSmsAbsent'],
+    }),
+    // অনুপস্থিত এসএমএস চালু/বন্ধ + সাপ্তাহিক ছুটি { enabled, weeklyOff }
+    getSmsAbsentSettings: builder.query({
+      query: () => '/sms_absent_settings',
+      providesTags: ['SmsAbsentSettings'],
+    }),
+    setSmsAbsentSettings: builder.mutation({
+      query: (body) => ({ url: '/sms_absent_settings', method: 'PUT', body }),
+      invalidatesTags: ['SmsAbsentSettings', 'AttendanceSmsAbsent'],
+    }),
+    // লাইভ হাজিরা: যেসব সুইচে অনুপস্থিত মেসেজ আছে
+    getSmsAbsentSwitches: builder.query({
+      query: () => '/sms_absent_switches',
+      providesTags: ['SmsAbsentSettings', 'AttendanceSmsTemplate'],
+    }),
   }),
 });
 
@@ -363,4 +407,13 @@ export const {
   useGetLiveAttendanceQuery,
   useGetLiveAttendancePhotoQuery,
   useGetAttendanceReportQuery,
+  useGetAttendanceSmsTemplatesQuery,
+  useSaveAttendanceSmsTemplateMutation,
+  useGetAttendanceSmsUsersQuery,
+  useSetAttendanceSmsUsersMutation,
+  useGetAttendanceSmsAbsentQuery,
+  useSendAttendanceSmsAbsentMutation,
+  useGetSmsAbsentSettingsQuery,
+  useSetSmsAbsentSettingsMutation,
+  useGetSmsAbsentSwitchesQuery,
 } = attendanceSlice;

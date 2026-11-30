@@ -551,6 +551,7 @@ const useTranslate = () => {
     'Attendance Device': 'হাজিরা ডিভাইস',
     'Device User': 'ডিভাইস ইউজার',
     'Device Time Settings': 'টাইম সেটিংস',
+    'Attendance SMS': 'হাজিরা এসএমএস সেটিংস',
     'Live Attendance': 'লাইভ হাজিরা',
     'Attendance Report': 'হাজিরা রিপোর্ট',
     'Share Your Opinion': 'আপনার মতামত শেয়ার করুন',

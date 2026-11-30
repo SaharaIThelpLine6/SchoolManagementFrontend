@@ -5,6 +5,7 @@ import { useGetLiveAttendancePhotoQuery, useGetLiveAttendanceQuery } from "../fe
 import { useGetInstitutionInfoQuery } from "../features/settings/settingsQuerySlice";
 import bnBijoy2Unicode from "../utils/conveter";
 import { toBnDigits, toBnDisplay, toHHMM } from "../view/deviceTimeSettings/timeUtils";
+import AbsentSmsModal from "../view/attendanceSms/AbsentSmsModal";
 
 const POLL_MS = 5000;
 
@@ -193,6 +194,7 @@ export default function LiveAttendence() {
   const [tab, setTab] = useState("present");
   const [typeId, setTypeId] = useState("");
   const [search, setSearch] = useState("");
+  const [showAbsentSms, setShowAbsentSms] = useState(false);
   const isToday = date === localDate();
 
   const { data, isLoading, isError, isFetching, fulfilledTimeStamp } = useGetLiveAttendanceQuery(date, {
@@ -390,13 +392,25 @@ export default function LiveAttendence() {
                     </button>
                   ))}
                 </div>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="নাম বা আইডি দিয়ে খুঁজুন"
-                  className={`${FIELD} w-full px-[12px] sm:w-[220px]`}
-                />
+                <div className="flex w-full items-center gap-[8px] sm:w-auto">
+                  {/* আজকের অনুপস্থিতদের এসএমএস — শুধু আজকের তারিখে */}
+                  {tab === "absent" && isToday && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAbsentSms(true)}
+                      className="whitespace-nowrap rounded-[10px] bg-[#d05a4c] px-[12px] py-[8px] text-[14px] font-semibold text-white shadow-sm hover:bg-[#b94a3d]"
+                    >
+                      অনুপস্থিত এসএমএস
+                    </button>
+                  )}
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="নাম বা আইডি দিয়ে খুঁজুন"
+                    className={`${FIELD} w-full px-[12px] sm:w-[220px]`}
+                  />
+                </div>
               </div>
 
               <div className="max-h-[70vh] flex-1 overflow-y-auto pr-[5px] scrollbar-thin scrollbar-thumb-[#cbd9d0] scrollbar-thumb-rounded-full sm:max-h-[65vh] xl:max-h-[520px]">
@@ -440,6 +454,7 @@ export default function LiveAttendence() {
           </section>
         </main>
       </div>
+      {showAbsentSms && <AbsentSmsModal onClose={() => setShowAbsentSms(false)} />}
     </div>
   );
 }
