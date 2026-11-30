@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import PropTypes from 'prop-types';
 import { Buffer } from 'buffer';
 import Swal from 'sweetalert2';
@@ -105,8 +105,10 @@ const AttendenceReport = ({ pageTitle }) => {
   const [reportUserId, setReportUserId] = useState(''); // ব্যক্তিগত রিপোর্টের ইউজার
   const isStudent = String(userTypeId ?? '') === STUDENT_TYPE;
 
-  const [preset, setPreset] = useState('thisMonth');
-  const [range, setRange] = useState(() => presetRange('thisMonth'));
+  // শুরুতে "আজ" নির্বাচিত — ছোট রিপোর্ট, দ্রুত খোলে
+  const DEFAULT_PRESET = 'today';
+  const [preset, setPreset] = useState(DEFAULT_PRESET);
+  const [range, setRange] = useState(() => presetRange(DEFAULT_PRESET));
   const choosePreset = (id) => {
     setPreset(id);
     setRange(presetRange(id));
@@ -134,7 +136,7 @@ const AttendenceReport = ({ pageTitle }) => {
     return params;
   }, [range, userTypeId, isStudent, sessionId, classId, residentialId, shiftId]);
 
-  const [applied, setApplied] = useState(() => ({ params: { ...presetRange('thisMonth') }, labels: [] }));
+  const [applied, setApplied] = useState(() => ({ params: { ...presetRange(DEFAULT_PRESET) }, labels: [] }));
   const dirty = JSON.stringify(currentParams) !== JSON.stringify(applied.params);
 
   const applyFilters = () => {
@@ -166,7 +168,15 @@ const AttendenceReport = ({ pageTitle }) => {
   const update = useCallback((patch) => setSettings((s) => ({ ...s, ...patch })), []);
   const type = typeOf(settings.reportType);
   const base = baseOf(settings.reportType);
-  const chooseType = (id) => setSettings((s) => defaultSettings(id, s));
+  // বড় রিপোর্টে নতুন ধরন বানাতে সময় লাগে — বাছাই করা ধরন সাথে সাথে চিহ্নিত হয়, রিপোর্ট পেছনে তৈরি হয়
+  const [isSwitching, startSwitch] = useTransition();
+  const [pendingType, setPendingType] = useState(null);
+  const chooseType = (id) => {
+    if (id === settings.reportType) return;
+    setPendingType(id);
+    startSwitch(() => setSettings((s) => defaultSettings(id, s)));
+  };
+  const activeType = isSwitching && pendingType ? pendingType : settings.reportType;
 
   const prepared = useMemo(() => (data?.success ? prepare(data) : null), [data]);
   const columns = useMemo(() => normalizeColumns(settings.columns, base, prepared), [settings.columns, base, prepared]);
@@ -297,7 +307,7 @@ const AttendenceReport = ({ pageTitle }) => {
         <h4 className="mb-3 text-[16px] font-bold text-slate-800">রিপোর্টের ধরন</h4>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
           {REPORT_TYPES.map((t) => (
-            <TypeCard key={t.id} type={t} active={t.id === settings.reportType} onClick={() => chooseType(t.id)} />
+            <TypeCard key={t.id} type={t} active={t.id === activeType} onClick={() => chooseType(t.id)} />
           ))}
         </div>
       </section>
@@ -450,7 +460,7 @@ const AttendenceReport = ({ pageTitle }) => {
           </header>
 
           <div className="relative bg-slate-100 p-3 sm:p-5">
-            {isFetching && prepared && (
+            {(isFetching || isSwitching) && prepared && (
               <div className="absolute inset-0 z-10 flex items-start justify-center bg-white/60 pt-24 text-sm font-semibold text-slate-600">
                 রিপোর্ট তৈরি হচ্ছে…
               </div>
@@ -465,7 +475,8 @@ const AttendenceReport = ({ pageTitle }) => {
               <>
                 {rowCount > 5000 && (
                   <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-700">
-                    অনেক বড় রিপোর্ট ({toBnDigits(rowCount)} সারি) — প্রিভিউ ও PDF তৈরিতে একটু সময় লাগবে। তারিখ বা ফিল্টার ছোট করলে দ্রুত হবে।
+                    অনেক বড় রিপোর্ট ({toBnDigits(rowCount)} সারি, {toBnDigits(pageCount)} পৃষ্ঠা) — প্রিভিউতে স্ক্রল করলে পৃষ্ঠা আঁকা হবে।
+                    PDF-এ সব পৃষ্ঠা একসাথে আসবে, তবে তৈরিতে কিছুটা সময় লাগবে (বোতামে অগ্রগতি দেখাবে)।
                   </p>
                 )}
                 <ReportDocument

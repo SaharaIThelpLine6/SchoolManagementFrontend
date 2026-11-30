@@ -777,6 +777,12 @@ export const menuData = [
         icon: 'SubCalendar',
       },
       {
+        id: '7',
+        name: 'Manual Attendance',
+        route: 'device/manual-attendance',
+        icon: 'SubCalendar',
+      },
+      {
         id: '6',
         name: 'Attendance SMS',
         route: 'device/attendance-sms',

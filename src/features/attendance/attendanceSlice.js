@@ -16,7 +16,7 @@ export const attendanceSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Attendance', "TimeShifting", "TimeSwitch", "TimeSettings", "AttendanceList", "TimeCheckType", "AttendanceSmsTemplate", "AttendanceSmsUser", "AttendanceSmsAbsent", "SmsAbsentSettings"],
+  tagTypes: ['Attendance', "TimeShifting", "TimeSwitch", "TimeSettings", "AttendanceList", "TimeCheckType", "AttendanceSmsTemplate", "AttendanceSmsUser", "AttendanceSmsAbsent", "SmsAbsentSettings", "ManualBook"],
   endpoints: (builder) => ({
     // ================= Get All Users =================
     getAllUserForAttendances: builder.query({
@@ -359,6 +359,17 @@ export const attendanceSlice = createApi({
       query: (body) => ({ url: '/sms_absent_send', method: 'POST', body }),
       invalidatesTags: ['AttendanceSmsAbsent'],
     }),
+    // ===================== হাজিরা খাতা (হাতে হাজিরা) =====================
+    getManualBook: builder.query({
+      query: (params) => ({ url: '/manual_book', params }),
+      providesTags: ['ManualBook'],
+      keepUnusedDataFor: 0,
+    }),
+    saveManualBook: builder.mutation({
+      query: (body) => ({ url: '/manual_book_save', method: 'POST', body }),
+      invalidatesTags: ['ManualBook', 'AttendanceSmsAbsent'],
+    }),
+
     // অনুপস্থিত এসএমএস চালু/বন্ধ + সাপ্তাহিক ছুটি { enabled, weeklyOff }
     getSmsAbsentSettings: builder.query({
       query: () => '/sms_absent_settings',
@@ -416,4 +427,6 @@ export const {
   useGetSmsAbsentSettingsQuery,
   useSetSmsAbsentSettingsMutation,
   useGetSmsAbsentSwitchesQuery,
+  useGetManualBookQuery,
+  useSaveManualBookMutation,
 } = attendanceSlice;

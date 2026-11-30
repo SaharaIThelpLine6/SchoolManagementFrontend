@@ -82,6 +82,7 @@ const SideBar = () => {
               subItem.name === 'Device User' ||
               subItem.name === 'Device Time Settings' ||
               subItem.name === 'Attendance SMS' ||
+              subItem.name === 'Manual Attendance' ||
               subItem.name === 'Live Attendance' ||
               subItem.name === 'Attendance Report'
             ) {
