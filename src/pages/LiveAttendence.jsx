@@ -6,8 +6,9 @@ import { useGetInstitutionInfoQuery } from "../features/settings/settingsQuerySl
 import bnBijoy2Unicode from "../utils/conveter";
 import { toBnDigits, toBnDisplay, toHHMM } from "../view/deviceTimeSettings/timeUtils";
 import AbsentSmsModal from "../view/attendanceSms/AbsentSmsModal";
+import { useSelector } from "react-redux";
+import { getSocket, initSocket } from "../helper/socket";
 
-const POLL_MS = 5000;
 
 const AVATAR_FALLBACK = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Crect width='300' height='300' fill='%23e8f0ea'/%3E%3Ccircle cx='150' cy='112' r='58' fill='%2399b5a5'/%3E%3Cpath d='M48 292c8-75 47-112 102-112s94 37 102 112' fill='%2399b5a5'/%3E%3C/svg%3E`;
 
@@ -197,11 +198,59 @@ export default function LiveAttendence() {
   const [showAbsentSms, setShowAbsentSms] = useState(false);
   const isToday = date === localDate();
 
-  const { data, isLoading, isError, isFetching, fulfilledTimeStamp } = useGetLiveAttendanceQuery(date, {
-    pollingInterval: isToday ? POLL_MS : 0,
+  // কোনো polling নেই: ডিভাইস হাজিরা সেভ করলে সার্ভার socket-এ "attendance_updated" পাঠায়,
+  // তখনই একবার তথ্য আনা হয়। বিচ্ছিন্ন হয়ে আবার সংযুক্ত হলেও একবার (মিনিটে সর্বোচ্চ একবার)।
+  const token = useSelector((state) => state.auth.token);
+  const [socketLive, setSocketLive] = useState(true);
+
+  const { data, isLoading, isError, isFetching, fulfilledTimeStamp, refetch } = useGetLiveAttendanceQuery(date, {
     refetchOnFocus: true,
     refetchOnReconnect: true,
   });
+
+  const dateRef = useRef(date);
+  const refetchRef = useRef(refetch);
+  dateRef.current = date;
+  refetchRef.current = refetch;
+
+  useEffect(() => {
+    const s = token ? initSocket(token) : getSocket();
+    if (!s) return undefined;
+    let timer;
+    let wasDisconnected = false;
+    let lastReconnectFetch = 0;
+    // শুধু সত্যিকারের বিচ্ছিন্ন হওয়ার পর আবার যুক্ত হলে একবার আনা (প্রথম connect-এ নয় — পেজ নিজেই এনেছে);
+    // সংযোগ বারবার কাটলে-জুড়লে মিনিটে একবারের বেশি নয়
+    const onConnect = () => {
+      setSocketLive(true);
+      if (!wasDisconnected) return;
+      wasDisconnected = false;
+      if (Date.now() - lastReconnectFetch < 60 * 1000) return;
+      lastReconnectFetch = Date.now();
+      refetchRef.current?.();
+    };
+    const onDisconnect = () => {
+      wasDisconnected = true;
+      setSocketLive(false);
+    };
+    // একসাথে কয়েকটা ব্যাচ এলে একবারই আনা হয়
+    const onUpdate = (payload) => {
+      const dates = payload?.dates || [];
+      if (dates.length && !dates.includes(dateRef.current)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => refetchRef.current?.(), 400);
+    };
+    // পেজ খোলার সময় socket সংযোগ হচ্ছে — তখন "বিচ্ছিন্ন" দেখাবে না, শুধু disconnect হলে
+    s.on("connect", onConnect);
+    s.on("disconnect", onDisconnect);
+    s.on("attendance_updated", onUpdate);
+    return () => {
+      clearTimeout(timer);
+      s.off("connect", onConnect);
+      s.off("disconnect", onDisconnect);
+      s.off("attendance_updated", onUpdate);
+    };
+  }, [token]);
 
   // প্রতিষ্ঠানের তথ্য
   const { data: institution } = useGetInstitutionInfoQuery();
@@ -293,13 +342,15 @@ export default function LiveAttendence() {
             {isToday ? (
               <>
                 <span
-                  className={`h-[10px] w-[10px] rounded-full ${isError ? "bg-[#d05a4c]" : "animate-pulse bg-[#20b978] shadow-[0_0_0_5px_#20b97820]"}`}
+                  className={`h-[10px] w-[10px] rounded-full ${isError || !socketLive ? "bg-[#d05a4c]" : "animate-pulse bg-[#20b978] shadow-[0_0_0_5px_#20b97820]"}`}
                 />
                 লাইভ হাজিরা মনিটরিং
                 <span className="text-[13px] font-normal text-[#71827b]">
                   {isError
                     ? "— সার্ভারে সংযোগ হচ্ছে না"
-                    : updatedAt
+                    : !socketLive
+                      ? "— লাইভ সংযোগ বিচ্ছিন্ন, নতুন হাজিরা না এলে পেজ রিলোড দিন"
+                      : updatedAt
                       ? `— সর্বশেষ আপডেট ${updatedAt}${isFetching ? " …" : ""}`
                       : ""}
                 </span>
