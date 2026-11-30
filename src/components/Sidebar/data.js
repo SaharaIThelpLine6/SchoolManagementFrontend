@@ -25,12 +25,12 @@ export const menuData = [
         route: 'general-info/sessions',
         icon: 'SubCalendar',
       },
-      // {
-      //   id: '2',
-      //   name: 'New User',
-      //   route: 'general-info/users-info',
-      //   icon: 'SubUser'
-      // },
+      {
+        id: '2',
+        name: 'New User',
+        route: 'general-info/users-info',
+        icon: 'SubUser'
+      },
       {
         id: '3',
         name: 'Month Name',
@@ -752,7 +752,7 @@ export const menuData = [
   //   icon: "HiDotsCircleHorizontal",
   //   subMenu: [],
   // },
-    {
+  {
     id: '18',
     name: 'Device',
     route: '/device',

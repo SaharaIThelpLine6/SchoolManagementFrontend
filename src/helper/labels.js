@@ -88,7 +88,7 @@ export const LABELS = {
   },
 
   headTypes: {
-    EARNING: 'আয়',
+    EARNING: 'বেতন',
     DEDUCTION: 'কর্তন',
   },
 

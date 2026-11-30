@@ -3,7 +3,8 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
 // বেতন সংক্রান্ত কোনো কিছু বদলালে যে সব ক্যাশ রিফ্রেশ হবে
-const SALARY_VIEW_TAGS = ["MonthStatus", "TeacherSummary", "ReportTeacherMonthly", "ReportMatrix"];
+// ✅ "SalaryReport" যোগ: রিপোর্ট পেজের নতুন query গুলোও রিফ্রেশ হবে
+const SALARY_VIEW_TAGS = ["MonthStatus", "TeacherSummary", "ReportTeacherMonthly", "ReportMatrix", "SalaryReport"];
 
 export const teachersSlice = createApi({
   reducerPath: 'teachers',
@@ -21,10 +22,10 @@ export const teachersSlice = createApi({
     "Teacher",
     "Teacher_Subject",
     "TeacherSubjectSubmission",
-    "Designation",          // ✅ আগে ছিল না
+    "Designation",
     "Head",
-    "Year",                 // ✅ আগে ছিল না
-    "Month",                // ✅ আগে ছিল না
+    "Year",
+    "Month",
     "Structure",
     "Sheet",
     "Payment",
@@ -32,6 +33,7 @@ export const teachersSlice = createApi({
     "TeacherSummary",
     "ReportTeacherMonthly",
     "ReportMatrix",
+    "SalaryReport",          // ✅ নতুন: বেতন রিপোর্ট পেজ (১-৮ নং)
   ],
   endpoints: (builder) => ({
     getDesignation: builder.query({
@@ -76,11 +78,11 @@ export const teachersSlice = createApi({
     }),
     updateTeacher: builder.mutation({
       query: (data) => ({ url: "update_teacher_info", method: 'PUT', body: data }),
-      invalidatesTags: ['Teacher'],
+      invalidatesTags: ['Teacher', 'SalaryReport'],
     }),
     postTeacherInfoRegistered: builder.mutation({
       query: (body) => ({ url: 'insert_teacher', method: 'POST', body }),
-      invalidatesTags: ['Teacher'],
+      invalidatesTags: ['Teacher', 'SalaryReport'],
     }),
     createDesignation: builder.mutation({
       query: (body) => ({ url: 'designation', method: 'POST', body }),
@@ -88,7 +90,7 @@ export const teachersSlice = createApi({
     }),
     updateDesignation: builder.mutation({
       query: (data) => ({ url: `/designation/${data.DNID}`, method: 'PUT', body: { Designation: data.Designation } }),
-      invalidatesTags: ['Designation'],
+      invalidatesTags: ['Designation', 'SalaryReport'],
     }),
     deleteDesignation: builder.mutation({
       query: (DNID) => ({ url: `/designation/${DNID}`, method: 'DELETE' }),
@@ -96,7 +98,7 @@ export const teachersSlice = createApi({
     }),
     updateTeacherInfo: builder.mutation({
       query: (body) => ({ url: 'update_teacher', method: 'PUT', body }),
-      invalidatesTags: ['Teacher'],
+      invalidatesTags: ['Teacher', 'SalaryReport'],
     }),
     postSubjectToTeacher: builder.mutation({
       query: (body) => ({ url: 'teacher_subject', method: 'POST', body }),
@@ -118,7 +120,7 @@ export const teachersSlice = createApi({
     }),
     postInsertTeacherInfo: builder.mutation({
       query: (body) => ({ url: 'insert_teacher_info', method: 'POST', body }),
-      invalidatesTags: ['Teacher'],
+      invalidatesTags: ['Teacher', 'SalaryReport'],
     }),
     getFilteredTeachers: builder.query({
       query: ({ page = 1, limit = 10, userTypeID, filterTypeId, filterValue, DNID, UserAction }) => {
@@ -175,15 +177,15 @@ export const teachersSlice = createApi({
     }),
     createHead: builder.mutation({
       query: (body) => ({ url: "heads", method: "POST", body }),
-      invalidatesTags: ["Head", "Sheet"],
+      invalidatesTags: ["Head", "Sheet", "SalaryReport"],
     }),
     updateHead: builder.mutation({
       query: ({ headId, ...body }) => ({ url: `heads/${headId}`, method: "PUT", body }),
-      invalidatesTags: ["Head", "Sheet", "ReportTeacherMonthly"],
+      invalidatesTags: ["Head", "Sheet", "ReportTeacherMonthly", "SalaryReport"],
     }),
     toggleHeadActive: builder.mutation({
       query: (headId) => ({ url: `heads/${headId}/toggle`, method: "PATCH" }),
-      invalidatesTags: ["Head", "Structure", "Sheet"],
+      invalidatesTags: ["Head", "Structure", "Sheet", "SalaryReport"],
     }),
 
     /* ============================================================
@@ -256,7 +258,7 @@ export const teachersSlice = createApi({
     }),
 
     /* ============================================================
-       D) SALARY SHEETS  — ✅ এখন YearID / MonthID
+       D) SALARY SHEETS  — YearID / MonthID
        ============================================================ */
     getSheets: builder.query({
       // ?YearID=&MonthID=&UserID=&Status=
@@ -276,7 +278,7 @@ export const teachersSlice = createApi({
       query: (body) => ({ url: "sheets/generate", method: "POST", body }),
       invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
     }),
-    // ✅ কাঠামো থেকে খসড়া শিট আপডেট
+    // কাঠামো থেকে খসড়া শিট আপডেট
     syncSheets: builder.mutation({
       // body: { YearID, MonthID, UserIDs? }
       query: (body) => ({ url: "sheets/sync", method: "POST", body }),
@@ -305,13 +307,17 @@ export const teachersSlice = createApi({
        E) PAYMENTS
        ============================================================ */
     getPayments: builder.query({
-      query: ({ UserID, From, To, PaymentMethod, IsReversed } = {}) => {
+      query: ({ UserID, From, To, SLID, GLID, IsReversed, Page, Limit } = {}) => {
         const params = new URLSearchParams();
         if (UserID) params.append("UserID", String(UserID));
         if (From) params.append("From", From);
         if (To) params.append("To", To);
-        if (PaymentMethod) params.append("PaymentMethod", PaymentMethod);
-        if (IsReversed !== undefined && IsReversed !== null && IsReversed !== "") params.append("IsReversed", String(IsReversed));
+        if (SLID) params.append("SLID", String(SLID));
+        if (GLID) params.append("GLID", String(GLID));
+        if (IsReversed !== undefined && IsReversed !== null && IsReversed !== "")
+          params.append("IsReversed", String(IsReversed));
+        if (Page) params.append("Page", String(Page));
+        if (Limit) params.append("Limit", String(Limit));
         const qs = params.toString();
         return `payments${qs ? `?${qs}` : ""}`;
       },
@@ -322,9 +328,10 @@ export const teachersSlice = createApi({
       providesTags: ["Payment"],
     }),
     createPayment: builder.mutation({
-      // body: { UserID, PaymentDate, PaymentMethod, Note, Details: [{ YearID, MonthID, Amount }] }
+      // body: { UserID, PaymentDate, Note, SLID, GLID, Details: [{ YearID, MonthID, Amount }] }
       query: (body) => ({ url: "payments", method: "POST", body }),
-      invalidatesTags: ["Payment", ...SALARY_VIEW_TAGS],
+      // ✅ "SalaryReport" যোগ: নতুন পেমেন্ট দিলে দৈনিক/ব্যক্তি রিপোর্টে সাথে সাথে আসবে
+      invalidatesTags: ["Payment", "SalaryReport"],
     }),
     reversePayment: builder.mutation({
       query: ({ paymentId, ReverseReason }) => ({
@@ -336,7 +343,7 @@ export const teachersSlice = createApi({
     }),
 
     /* ============================================================
-       F) STATUS & REPORTS  — ✅ এখন YearID
+       F) STATUS & REPORTS  — YearID
        ============================================================ */
     getMonthStatus: builder.query({
       // ?UserID=&YearID=
@@ -356,6 +363,42 @@ export const teachersSlice = createApi({
       // ?YearID=
       query: ({ YearID }) => ({ url: "reports/matrix", params: { YearID } }),
       providesTags: ["ReportMatrix"],
+    }),
+
+    /* ============================================================
+       G) বেতন রিপোর্ট পেজ (১-৮ নং)
+       baseUrl আগে থেকেই /api/teachers, তাই আলাদা prefix লাগে না —
+       উপরের reports/teacher-monthly এর মতোই relative path
+       ============================================================ */
+    // ৪, ৬, ৭ নং + সব রিপোর্টের নাম/কোড/পদবী (active/inactive সহ)
+    getSalaryReportTeacherList: builder.query({
+      query: () => "reports/teacher-list",
+      providesTags: ["Teacher", "SalaryReport"],
+    }),
+    // ১ ও ৩ নং: এক মাসের সব শিক্ষকের শিট
+    getSalaryReportMonthSheet: builder.query({
+      query: ({ YearID, MonthID }) => ({ url: "reports/month-sheet", params: { YearID, MonthID } }),
+      providesTags: ["Sheet", "SalaryReport"],
+    }),
+    // ২ নং: এক শিক্ষকের পুরো বছর
+    getSalaryReportTeacherYear: builder.query({
+      query: ({ UserID, YearID }) => ({ url: "reports/teacher-year", params: { UserID, YearID } }),
+      providesTags: ["Sheet", "SalaryReport"],
+    }),
+    // ৫ নং: এক শিক্ষকের বছরের সব পেমেন্ট
+    getSalaryReportTeacherPayments: builder.query({
+      query: ({ UserID, YearID }) => ({ url: "reports/teacher-payments", params: { UserID, YearID } }),
+      providesTags: ["Payment", "SalaryReport"],
+    }),
+    // ৮ নং: তারিখের মধ্যের সব পেমেন্ট (খালি তারিখ পাঠাই না)
+    getSalaryReportDailyPayments: builder.query({
+      query: ({ From, To } = {}) => {
+        const params = {};
+        if (From) params.From = From;
+        if (To) params.To = To;
+        return { url: "reports/daily-payments", params };
+      },
+      providesTags: ["Payment", "SalaryReport"],
     }),
   }),
 });
@@ -431,4 +474,11 @@ export const {
   useGetTeacherSummaryQuery,
   useGetReportTeacherMonthlyQuery,
   useGetReportMatrixQuery,
+
+  // বেতন রিপোর্ট পেজ (১-৮ নং)
+  useGetSalaryReportTeacherListQuery,
+  useGetSalaryReportMonthSheetQuery,
+  useGetSalaryReportTeacherYearQuery,
+  useGetSalaryReportTeacherPaymentsQuery,
+  useGetSalaryReportDailyPaymentsQuery,
 } = teachersSlice;
