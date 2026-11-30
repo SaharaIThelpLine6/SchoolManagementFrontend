@@ -278,7 +278,6 @@ const ExamRoutineReport = ({ pageTitle = 'Exam Routine' }) => {
               valueField="SessionID"
               nameField="SessionName"
               registerKey="SessionID"
-              unicode
             />
             <DefaultSelect
               label={`${ui('examName')} :`}
@@ -286,7 +285,6 @@ const ExamRoutineReport = ({ pageTitle = 'Exam Routine' }) => {
               valueField="ExamID"
               nameField="ExamName"
               registerKey="ExamID"
-              unicode
             />
 
             {/* ---- জামাত (Academic_Class) — "সকল" বলে একটা ঘর লাগে, তাই

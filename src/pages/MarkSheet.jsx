@@ -795,7 +795,7 @@ const MarkSheet = () => {
                       options={sessionData ?? []}
                       require="This Field is required"
                       defaultSelect={false}
-                      unicode={true}
+                      
                     />
                   )}
 
@@ -807,7 +807,7 @@ const MarkSheet = () => {
                       valueField="ExamID"
                       options={examNameData ?? []}
                       require={'This Field is required'}
-                      unicode={true}
+                      
                     />
                   )}
 
@@ -819,7 +819,7 @@ const MarkSheet = () => {
                       valueField="ClassID"
                       options={classListData ?? []}
                       require={'This Field is required'}
-                      unicode={true}
+                      
                     />
                   )}
 
@@ -831,7 +831,7 @@ const MarkSheet = () => {
                       valueField="SubClassID"
                       options={subclassListData ?? []}
                       require={'This Field is required'}
-                      unicode={true}
+                      
                     />
                   )}
 
