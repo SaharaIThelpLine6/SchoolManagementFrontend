@@ -397,7 +397,7 @@ const ResultReport = () => {
                     options={sessionData ?? []}
                     require="This Field is required"
                     defaultSelect={false}
-                    unicode={true}
+                    
                   />
                 </div>
               )}
@@ -411,7 +411,7 @@ const ResultReport = () => {
                     valueField="ExamID"
                     options={examNameData ?? []}
                     require="This Field is required"
-                    unicode={true}
+                    
                   />
                 </div>
               )}
@@ -425,7 +425,7 @@ const ResultReport = () => {
                     valueField="ClassID"
                     options={classListData ?? []}
                     require="This Field is required"
-                    unicode={true}
+                    
                   />
                 </div>
               )}
@@ -441,7 +441,7 @@ const ResultReport = () => {
                     // toArray: API object দিলেও .map crash করবে না
                     options={subclassListData ?? []}
                     require="This Field is required"
-                    unicode={true}
+                    
                   />
                 </div>
               )}
@@ -455,7 +455,7 @@ const ResultReport = () => {
                     valueField="RDID"
                     options={residentialData ?? []} // ১-৪ = নির্দিষ্ট, ৫ (উভয়) = সবাই
                     require={false} // খালি রাখলেও All
-                    unicode={true}
+                    
                   />
                 </div>
               )}

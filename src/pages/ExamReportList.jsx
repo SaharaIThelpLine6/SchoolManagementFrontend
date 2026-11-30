@@ -725,19 +725,19 @@ const ExamReportList = ({ pageTitle }) => {
                       type="number"
                       require="This Field is required"
                       defaultSelect={false}
-                      unicode={true}
+                      
                     />
 
                     {shouldShowFields('SessionID') && (
-                      <DefaultSelect label={translate('Session')} nameField="SessionName" registerKey="SessionID" valueField="SessionID" options={sessionData ?? []} require="This Field is required" defaultSelect={false} unicode={true} />
+                      <DefaultSelect label={translate('Session')} nameField="SessionName" registerKey="SessionID" valueField="SessionID" options={sessionData ?? []} require="This Field is required" defaultSelect={false}  />
                     )}
 
                     {shouldShowFields('ExamID') && (
-                      <DefaultSelect label={translate('Exam')} nameField="ExamName" registerKey="ExamID" valueField="ExamID" options={examNameData ?? []} require="This Field is required" unicode={true} />
+                      <DefaultSelect label={translate('Exam')} nameField="ExamName" registerKey="ExamID" valueField="ExamID" options={examNameData ?? []} require="This Field is required"  />
                     )}
 
                     {shouldShowFields('SubClassID') && (
-                      <DefaultSelect label={translate('SubClass')} nameField="SubClass" registerKey="SubClassID" valueField="SubClassID" options={(isNumberSheet ? numberSubClassOptions : SubClassListData) ?? []} require="This Field is required" unicode={true} />
+                      <DefaultSelect label={translate('SubClass')} nameField="SubClass" registerKey="SubClassID" valueField="SubClassID" options={(isNumberSheet ? numberSubClassOptions : SubClassListData) ?? []} require="This Field is required"  />
                     )}
 
                     {isNumberSheet && shouldShowFields('ClassID') && (
@@ -822,11 +822,11 @@ const ExamReportList = ({ pageTitle }) => {
                     )}
 
                     {shouldShowFields('RDID') && (
-                      <DefaultSelect label={translate('Residential')} nameField="ResidentialName" registerKey="RDID" valueField="RDID" options={residentialData ?? []} require="This Field is required" unicode={true} />
+                      <DefaultSelect label={translate('Residential')} nameField="ResidentialName" registerKey="RDID" valueField="RDID" options={residentialData ?? []} require="This Field is required"  />
                     )}
 
                     {shouldShowFields('Langauge') && (
-                      <DefaultSelect label={translate('Langauge')} nameField="name" registerKey="id" valueField="id" options={language ?? []} require="This Field is required" unicode={true} />
+                      <DefaultSelect label={translate('Langauge')} nameField="name" registerKey="id" valueField="id" options={language ?? []} require="This Field is required"  />
                     )}
 
                     {isFeeReport && (
@@ -865,7 +865,7 @@ const ExamReportList = ({ pageTitle }) => {
                         valueField="id"
                         options={signatureRoutineOptions}
                         require="This Field is required"
-                        unicode={true}
+                        
                       />
                     )}
 
@@ -877,7 +877,7 @@ const ExamReportList = ({ pageTitle }) => {
                         valueField="id"
                         options={signatureSeatOptions}
                         require="This Field is required"
-                        unicode={true}
+                        
                       />
                     )}
 
