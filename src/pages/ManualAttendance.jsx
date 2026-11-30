@@ -276,7 +276,8 @@ const ManualAttendance = ({ pageTitle }) => {
   const today = localDate();
 
   return (
-    <div className="font-default -mx-1 space-y-3 pb-2 sm:mx-0 sm:space-y-4">
+    // মোবাইলে নিচে fixed সেভ বার থাকে — শেষ কার্ড যেন তার নিচে চাপা না পড়ে
+    <div className="font-default -mx-1 space-y-3 pb-[110px] sm:mx-0 sm:space-y-4 lg:pb-2">
       {/* শিরোনাম */}
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-200 sm:h-12 sm:w-12">
@@ -471,9 +472,11 @@ const ManualAttendance = ({ pageTitle }) => {
             {visible.length === 0 && <li className="p-6 text-center text-sm text-slate-500">কাউকে পাওয়া যায়নি</li>}
           </ul>
 
-          {/* সেভ বার — স্ক্রল করলেও নিচে লেগে থাকে */}
-          <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-[#f4efe2] via-[#f4efe2]/95 to-transparent px-1 pb-1 pt-4 sm:mx-0 sm:px-0">
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_-4px_20px_rgba(15,23,42,0.12)]">
+          {/* সেভ বার — নিচের "Developed by" লেখাটি (DeveloperCredit) fixed, z-99, প্রায় ৪৬px উঁচু।
+              মোবাইলে: স্ক্রিনের সাথে fixed, ওই লেখার ঠিক উপরে (h-screen লেআউট মোবাইল ব্রাউজারে স্ক্রিনের নিচে
+              চলে যায়, তাই sticky ভরসাযোগ্য নয়)। বড় পর্দায়: sticky, ওই লেখার উপরে। */}
+          <div className="fixed inset-x-2 bottom-[50px] z-[100] lg:sticky lg:inset-x-auto lg:bottom-[52px]">
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_-4px_20px_rgba(15,23,42,0.18)]">
               <div className="min-w-0 flex-1 px-1">
                 {dirtyCount ? (
                   <p className="text-sm text-slate-700">
