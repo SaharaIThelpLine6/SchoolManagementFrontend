@@ -312,9 +312,9 @@ const NumberSheetPaper = ({
           {(info.examName || info.sessionName || info.sessionAraName) && (
             <div className="ns-meta-cell">
               <span className="ns-meta-lbl">শিক্ষাবর্ষ: </span>
-              {info.sessionAraName}
-              {info.sessionAraName && info.sessionName ? ' / ' : ''}
-              {info.sessionName}
+              {/* Only the session chosen in the filter. The Hijri name is a
+                  separate field and was being joined on with a slash. */}
+              {toBn(info.sessionName || info.sessionAraName)}
             </div>
           )}
           <div className="ns-meta-cell">
@@ -389,7 +389,7 @@ const NumberSheetPaper = ({
                   className={f.align === 'left' ? 'ns-txt' : ''}
                   style={{ textAlign: f.align }}
                 >
-                  {(row ? cellValue(f, row) : '') || '\u00A0'}
+                  {(row ? toBn(cellValue(f, row)) : '') || '\u00A0'}
                 </td>
               );
             })}
