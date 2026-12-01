@@ -117,12 +117,12 @@ export const menuData = [
         route: 'students',
         icon: 'SubUser',
       },
-      {
-        id: '4',
-        name: 'Multiple Students Admisison',
-        route: 'students/class-change',
-        icon: 'SubBook',
-      },
+      // {
+      //   id: '4',
+      //   name: 'Multiple Students Admisison',
+      //   route: 'students/class-change',
+      //   icon: 'SubBook',
+      // },
       // {
       //   id: '5',
       //   name: 'Admission Lists',
