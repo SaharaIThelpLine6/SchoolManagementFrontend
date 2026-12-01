@@ -642,6 +642,28 @@ export const userStudentSlice = createApi({
       }),
       invalidatesTags: ['StudentPromotion'],
     }),
+    // GET — সেশন + সাব-ক্লাসের শিক্ষার্থী তালিকা
+    getMultipleAdmissionStudents: builder.query({
+      query: ({ SessionID, SubClassID, ExcludeSessionID }) => ({
+        url: '/multiple_students_admission/students',
+        method: 'GET',
+        params: {
+          SessionID,
+          SubClassID,
+          ...(ExcludeSessionID ? { ExcludeSessionID } : {}),
+        },
+      }),
+      transformResponse: (res) => res?.data ?? [],
+    }),
+
+    // POST — একসাথে একাধিক শিক্ষার্থী ভর্তি
+    multipleStudentsAdmission: builder.mutation({
+      query: (body) => ({
+        url: '/multiple_students_admission',
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -718,4 +740,6 @@ export const {
   useGetStudentPromotionsQuery,
   useCreateStudentPromotionMutation,
   useDeleteStudentPromotionMutation,
+  useGetMultipleAdmissionStudentsQuery,
+  useMultipleStudentsAdmissionMutation,
 } = userStudentSlice;

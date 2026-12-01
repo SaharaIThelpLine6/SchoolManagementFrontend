@@ -36,6 +36,7 @@ export const settingsSlice = createApi({
     'DocumentSettings',
     'StudentDataExportTemplate',
     'SeatCardSettings',
+    "AdmissionSetting"
   ],
   endpoints: (builder) => ({
     getInstitutionInfo: builder.query({
@@ -440,6 +441,25 @@ export const settingsSlice = createApi({
         body,
       }),
     }),
+
+    // GET /admission_settings
+    getAdmissionSettings: builder.query({
+      query: () => ({
+        url: "/admission_settings",
+        method: "GET",
+      }),
+      providesTags: ["AdmissionSetting"],
+    }),
+
+    // PUT /admission_settings
+    updateAdmissionSettings: builder.mutation({
+      query: (data) => ({
+        url: "/admission_settings",
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["AdmissionSetting"],
+    }),
   }),
 });
 
@@ -499,5 +519,8 @@ export const {
   useLazyGetAllStudentDataExportTemplatesQuery,
   useLazyGetStudentDataExportTemplateByKeyQuery,  // ← নতুন নাম
 
-  useSendResultNotificationMutation
+  useSendResultNotificationMutation,
+
+  useGetAdmissionSettingsQuery,
+  useUpdateAdmissionSettingsMutation,
 } = settingsSlice;

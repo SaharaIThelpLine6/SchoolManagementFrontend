@@ -216,6 +216,8 @@ import LiveAttendence from '../pages/LiveAttendence';
 import AttendenceReport from '../pages/AttendenceReport';
 import DeviceTimeSettings from '../pages/DeviceTimeSettings';
 import AttendanceDevices from '../pages/AttendanceDevices';
+import StudentClassChange from '../pages/StudentClassChange';
+import MultipleStudentAdmissions from '../pages/StudentClassChange';
 
 const Router = createBrowserRouter([
   {
@@ -433,6 +435,14 @@ const Router = createBrowserRouter([
                 element: (
                   <RequirePermission permissionId={permissionsDataList.class}>
                     <Class pageTitle="Class" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'class-change',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.class}>
+                    <MultipleStudentAdmissions pageTitle="Class" />
                   </RequirePermission>
                 ),
               },

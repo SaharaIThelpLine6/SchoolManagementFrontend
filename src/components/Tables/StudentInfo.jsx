@@ -23,6 +23,7 @@ import ToggleSwitch from '../Switchers/ToggleSwitch';
 import Button from '../Button/Button';
 import { useGetSessionQuery, useGetSessionsQuery } from '../../features/session/sessionSlice';
 import { useGetSubClasssQuery } from '../../features/class/classQuerySlice';
+import { useNavigate } from 'react-router-dom';
 
 // ✅ Response array ba { data: [] } duto shape-i handle korar helper
 const toArray = (res) => {
@@ -37,7 +38,7 @@ const StudentInfo = () => {
   const currentPage = useSelector((state) => state.pagination.currentPage);
   const { user } = useSelector((state) => state.auth);
   const [preview, setPreview] = useState({});
-
+  const navigate = useNavigate();
   // ✅ More menu states
   const [openMenuId, setOpenMenuId] = useState(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
@@ -147,6 +148,8 @@ const StudentInfo = () => {
   const subClassList = toArray(subClassData);
 
   const brandData = usersData?.users || [];
+
+  console.log(brandData, "brandData")
   const totalPage = usersData?.totalPages || 1;
   const totalUsers = usersData?.totalUsers || 0;
 
@@ -191,6 +194,12 @@ const StudentInfo = () => {
   const handleUserCreateModel = useCallback(() => {
     showModal('শিক্ষার্থী ভর্তি', 'ADD_USER');
   }, []);
+  const handleAdmissionSetting = useCallback(() => {
+    showModal('ভর্তি সেটিং', 'ADMISSION_SETTING');
+  }, []);
+  const handleMultipleStudentAdmission = useCallback(() => {
+    navigate("/dashboard/students/class-change");
+  }, [navigate]);
 
   // ✅ More menu actions
   const handleAddParentAccount = useCallback((id) => {
@@ -300,25 +309,102 @@ const StudentInfo = () => {
       <FormProvider {...methods}>
 
         {/* Header */}
-        <div className="px-6 py-5 bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-center gap-4">
+
+        <div className="px-6 py-5 bg-white flex flex-col lg:flex-row justify-between items-start gap-4">
+
+          {/* Left Side - Title */}
+          <div className="flex items-center gap-4 shrink-0">
             <div className="p-3 bg-blue-50/80 rounded-lg flex items-center justify-center">
               <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
               </svg>
             </div>
+
             <div>
-              <h2 className="text-[22px] font-bold text-gray-900 tracking-tight leading-none">শিক্ষার্থী তালিকা</h2>
-              <p className="text-[13px] text-gray-500 mt-1.5 font-medium">সিস্টেমের সকল শিক্ষার্থীর তথ্য পরিচালনা ও দেখুন</p>
+              <h2 className="text-[22px] font-bold text-gray-900 tracking-tight leading-none">
+                শিক্ষার্থী তালিকা
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-1.5 font-medium">
+                সিস্টেমের সকল শিক্ষার্থীর তথ্য পরিচালনা ও দেখুন
+              </p>
             </div>
           </div>
-          <button onClick={handleUserCreateModel} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all shadow-sm shadow-blue-200">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path>
-            </svg>
-            ভর্তি করুন
-          </button>
+
+          {/* Right Side - Buttons */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2.5 w-full flex-1 min-w-0">
+
+            {/* ভর্তি সেটিং */}
+            <button
+              onClick={handleAdmissionSetting}
+              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-slate-600 to-slate-800 hover:from-slate-700 hover:to-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-slate-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+            >
+              <svg
+                className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:rotate-90"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                />
+              </svg>
+              ভর্তি সেটিং
+            </button>
+
+            {/* একাধিক শিক্ষার্থী ভর্তি */}
+            <button
+              onClick={handleMultipleStudentAdmission}
+              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-indigo-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+            >
+              <svg
+                className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                />
+              </svg>
+              একাধিক শিক্ষার্থী ভর্তি
+            </button>
+
+            {/* ভর্তি করুন */}
+            <button
+              onClick={handleUserCreateModel}
+              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+            >
+              <svg
+                className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                />
+              </svg>
+              ভর্তি করুন
+            </button>
+
+          </div>
         </div>
+
 
         {/* Filters */}
         <div className="px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between bg-white gap-4 border-t border-gray-50">
@@ -431,10 +517,14 @@ const StudentInfo = () => {
               <tbody className="divide-y divide-gray-100">
                 {brandData.length > 0 ? (
                   brandData.map((brand, key) => {
-                    const imageBuffer = brand?.UserImage?.Image;
-                    let imageSrc = null;
-                    if (imageBuffer?.type === "Buffer" && Array.isArray(imageBuffer?.data) && imageBuffer.data.length > 0) {
-                      imageSrc = `data:image/png;base64,${Buffer.from(imageBuffer.data).toString("base64")}`;
+                    // ✅ নতুন ছবি: RustFS signed URL (backend থেকে ImageUrl)
+                    // ✅ পুরনো ছবি: DB buffer থেকে base64 (আগের মতো)
+                    let imageSrc = brand?.ImageUrl || null;
+                    if (!imageSrc) {
+                      const imageBuffer = brand?.UserImage?.Image;
+                      if (imageBuffer?.type === "Buffer" && Array.isArray(imageBuffer?.data) && imageBuffer.data.length > 0) {
+                        imageSrc = `data:image/png;base64,${Buffer.from(imageBuffer.data).toString("base64")}`;
+                      }
                     }
 
                     const isActive = brand.UserAction === 1;
@@ -560,7 +650,7 @@ const StudentInfo = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan="6" className="text-center py-10 text-gray-500 bg-gray-50/50 text-[14px]">
+                    <td colSpan="7" className="text-center py-10 text-gray-500 bg-gray-50/50 text-[14px]">
                       No users found
                     </td>
                   </tr>
