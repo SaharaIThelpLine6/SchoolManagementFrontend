@@ -609,7 +609,7 @@ export default function SubjectAttendanceSheet({ reportData, query }) {
 
     /* isPrint = true হলে প্রিন্ট পোর্টালের জন্য: নির্দিষ্ট mm প্রস্থ + margin: 0 auto (সেন্টার) */
     const renderSheet = (isPrint = false) => (
-        <div className="sheet-card" dir={dir} style={{
+        <div  className="sheet-card font-SolaimanLipi" dir={dir} style={{
             width: isPrint ? `${printWidthMm}mm` : previewWidth,
             maxWidth: "none", margin: "0 auto",
             background: "#fff", color: C.text,
