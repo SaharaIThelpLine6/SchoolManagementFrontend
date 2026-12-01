@@ -7,7 +7,7 @@ import SvgIcon from '../../components/icons/SvgIcon';
 import DefaultSelect from '../../components/Forms/DefaultSelect';
 import { useGetUserTypesQuery } from '../../features/userType/userTypeSlice';
 import { useGetSessionsQuery } from '../../features/session/sessionSlice';
-import { useGetClassListQuery } from '../../features/class/classQuerySlice';
+import { useGetSubClassListQuery } from '../../features/class/classQuerySlice';
 import { useGetResidentialQuery } from '../../features/settings/settingsQuerySlice';
 import { useGetAttendanceSmsUsersQuery, useSetAttendanceSmsUsersMutation } from '../../features/attendance/attendanceSlice';
 import { errorText, toBnDigits } from '../deviceTimeSettings/timeUtils';
@@ -43,14 +43,14 @@ const Toggle = ({ checked, onChange, disabled, label }) => (
 Toggle.propTypes = { checked: PropTypes.bool, onChange: PropTypes.func, disabled: PropTypes.bool, label: PropTypes.string };
 
 const SmsUsersPanel = ({ sw }) => {
-  const methods = useForm({ defaultValues: { UserTypeID: String(STUDENT_TYPE), SessionID: '', ClassID: '', ResidentialID: '' } });
+  const methods = useForm({ defaultValues: { UserTypeID: String(STUDENT_TYPE), SessionID: '', SubClassID: '', ResidentialID: '' } });
   const { watch, setValue } = methods;
-  const [userTypeId, sessionId, classId, residentialId] = watch(['UserTypeID', 'SessionID', 'ClassID', 'ResidentialID']);
+  const [userTypeId, sessionId, subClassId, residentialId] = watch(['UserTypeID', 'SessionID', 'SubClassID', 'ResidentialID']);
   const isStudent = Number(userTypeId) === STUDENT_TYPE;
 
   const { data: userTypes = EMPTY } = useGetUserTypesQuery();
   const { data: sessions = EMPTY } = useGetSessionsQuery();
-  const { data: classes = EMPTY } = useGetClassListQuery();
+  const { data: subClasses = EMPTY } = useGetSubClassListQuery();
   const { data: residentials = EMPTY } = useGetResidentialQuery();
 
   const skip = !userTypeId || (isStudent && !sessionId);
@@ -60,7 +60,7 @@ const SmsUsersPanel = ({ sw }) => {
       SwitchID: sw.SwitchID,
       UserTypeID: userTypeId,
       SessionID: isStudent ? sessionId : '',
-      ClassID: isStudent ? classId : '',
+      SubClassID: isStudent ? subClassId : '',
       ResidentialStatusId: isStudent ? residentialId : '',
     },
     { skip }
@@ -78,7 +78,7 @@ const SmsUsersPanel = ({ sw }) => {
     return users.filter((u) => matches(u, q) && (show === 'all' || (show === 'on' ? u.smsOn : !u.smsOn)));
   }, [users, search, show]);
 
-  useEffect(() => setSelected(new Set()), [sw.SwitchID, userTypeId, sessionId, classId, residentialId, show]);
+  useEffect(() => setSelected(new Set()), [sw.SwitchID, userTypeId, sessionId, subClassId, residentialId, show]);
 
   const onCount = users.filter((u) => u.smsOn).length;
   const noMobile = users.filter((u) => u.smsOn && !validMobile(u.Mobile1)).length;
@@ -105,7 +105,7 @@ const SmsUsersPanel = ({ sw }) => {
         ShiftID: sw.ShiftID,
         SwitchID: sw.SwitchID,
         on,
-        users: list.map((u) => ({ UserID: u.UserID, SessionID: u.SessionID, ClassID: u.ClassID })),
+        users: list.map((u) => ({ UserID: u.UserID, SessionID: u.SessionID, SubClassID: u.SubClassID })),
       }).unwrap();
       if (!quiet) toast.success(res?.message || 'সেভ হয়েছে');
       setSelected(new Set());
@@ -135,14 +135,14 @@ const SmsUsersPanel = ({ sw }) => {
           initialValue={String(STUDENT_TYPE)}
           onChange={() => {
             setValue('SessionID', '');
-            setValue('ClassID', '');
+            setValue('SubClassID', '');
             setValue('ResidentialID', '');
           }}
         />
         {isStudent && (
           <>
             <DefaultSelect label="সেশন" require registerKey="SessionID" options={sessions} valueField="SessionID" nameField="SessionName" defaultValue="সেশন নির্বাচন করুন" />
-            <DefaultSelect label="শ্রেণী" registerKey="ClassID" options={classes} valueField="ClassID" nameField="ClassName" defaultValue="সব শ্রেণী" />
+            <DefaultSelect label="সাব-ক্লাস" registerKey="SubClassID" options={subClasses} valueField="SubClassID" nameField="SubClass" defaultValue="সব সাব-ক্লাস" />
             <DefaultSelect label="আবাসিক অবস্থা" registerKey="ResidentialID" options={residentials} valueField="RDID" nameField="ResidentialName" defaultValue="সব" />
           </>
         )}
@@ -223,7 +223,7 @@ const SmsUsersPanel = ({ sw }) => {
                     <td className="max-w-[240px] px-2 py-2">
                       <p className="truncate font-SolaimanLipi text-[15px] font-semibold text-slate-800">{u.UserName || '-'}</p>
                       <p className="truncate font-SolaimanLipi text-xs text-slate-500">
-                        {[u.FatherName, u.ClassName].filter(Boolean).join(' · ')}
+                        {[u.FatherName, u.SubClassName || u.ClassName].filter(Boolean).join(' · ')}
                       </p>
                     </td>
                     <td className="px-2 py-2">

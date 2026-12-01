@@ -1,5 +1,5 @@
 // Settings → হাজিরা ডিভাইস → ইউজার আপলোড
-// হাজিরা তালিকার (Time_AllUser) ইউজারদের ডিভাইসে পাঠায়। ডিভাইসে ইউজার নম্বর (PIN) = UserID।
+// শিফটে যুক্ত ইউজারদের (হাজিরা তালিকা, Time_AllUser) ডিভাইসে পাঠায়। ডিভাইসে ইউজার নম্বর (PIN) = UserID।
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import Swal from 'sweetalert2';
@@ -142,7 +142,7 @@ const DeviceUserUpload = ({ device, onClose }) => {
       Swal.fire({
         icon: 'success',
         title: 'ইউজার পাঠানো শুরু হয়েছে',
-        text: `${result.message}${result.skipped ? ` (${result.skipped} জন হাজিরা তালিকায় না থাকায় বাদ গেছে)` : ''}${
+        text: `${result.message}${result.skipped ? ` (${result.skipped} জন কোনো শিফটে যুক্ত না থাকায় বাদ গেছে)` : ''}${
           result.deviceOnline ? '' : ' ডিভাইস এখন অফলাইন, অনলাইন হলে পাঠানো হবে।'
         }`,
       });
@@ -157,8 +157,8 @@ const DeviceUserUpload = ({ device, onClose }) => {
         <div>
           <h4 className="text-base font-bold text-gray-800">ইউজার আপলোড: {device.deviceName || device.serialNo}</h4>
           <p className="text-xs text-gray-600">
-            হাজিরা তালিকার ইউজারদের ডিভাইসে পাঠান। ডিভাইসে ইউজার নম্বর হবে সফটওয়্যারের User ID। তালিকায় কেউ না থাকলে
-            আগে &quot;List Create&quot; থেকে হাজিরা তালিকা তৈরি করুন।
+            শিফটে যুক্ত ইউজারদের ডিভাইসে পাঠান। ডিভাইসে ইউজার নম্বর হবে সফটওয়্যারের User ID। কেউ না থাকলে
+            আগে &quot;টাইম সেটিংস&quot; থেকে শিফটে যুক্ত করুন।
           </p>
         </div>
         {onClose && (
@@ -243,7 +243,7 @@ const DeviceUserUpload = ({ device, onClose }) => {
                   <tr><td colSpan={5} className="px-3 py-6 text-center text-gray-500">লোড হচ্ছে...</td></tr>
                 )}
                 {!isFetching && visibleUsers.length === 0 && (
-                  <tr><td colSpan={5} className="px-3 py-6 text-center text-gray-500">হাজিরা তালিকায় কোনো ইউজার পাওয়া যায়নি।</td></tr>
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-gray-500">শিফটে যুক্ত কোনো ইউজার পাওয়া যায়নি।</td></tr>
                 )}
                 {!isFetching &&
                   visibleUsers.map((u) => (

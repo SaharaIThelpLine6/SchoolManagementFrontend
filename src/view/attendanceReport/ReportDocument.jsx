@@ -55,10 +55,11 @@ function Footer({ meta, settings }) {
         .filter(Boolean)
     : [];
   if (!meta.legend && !signatures.length) return null;
+  // পৃষ্ঠার বাকি জায়গা জুড়ে থাকে — সংকেত টেবিলের নিচে, স্বাক্ষর পৃষ্ঠার একদম নিচে (mt-auto)
   return (
-    <div className="pt-2">
+    <div className="flex flex-1 flex-col pt-2">
       {meta.legend && (
-        <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded border border-slate-500 px-3 py-[5px] text-[11px]">
+        <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded border border-slate-500 px-3 py-[5px] text-[11px]">
           <span className="font-bold">সংকেত:</span>
           {meta.legend.map((k) => (
             <span key={k} className="inline-flex items-center gap-1">
@@ -69,7 +70,7 @@ function Footer({ meta, settings }) {
         </div>
       )}
       {signatures.length > 0 && (
-        <div className="flex justify-between gap-6 pt-14 text-[12px]">
+        <div className="mt-auto flex justify-between gap-6 pt-14 text-[12px]">
           {signatures.map((s) => (
             <div key={s} className="min-w-[110px] border-t border-slate-700 pt-1 text-center">
               {s}
@@ -417,7 +418,7 @@ const ReportDocument = forwardRef(function ReportDocument({ report, meta, settin
   const renderPage = useCallback(
     (page, index) => (
       <div
-        className="relative overflow-hidden bg-white font-SolaimanLipi text-black"
+        className="relative flex flex-col overflow-hidden bg-white font-SolaimanLipi text-black"
         style={{ width: size.w, height: size.h, padding: MARGIN }}
       >
         {page.first && <Header meta={meta} settings={settings} institution={institution} />}

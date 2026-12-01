@@ -1,9 +1,9 @@
 // Device → হাজিরা খাতা: ডিভাইস ছাড়া হাতে হাজিরা (মূলত মোবাইলে — শিক্ষক ক্লাসে ক্লাসে হাজিরা নেবেন)
-// তারিখ + শিফট + সেশন + শ্রেণী + হাজিরার ধরন (সুইচ) বেছে প্রত্যেককে উপস্থিত / অনুপস্থিত / ছুটি দিয়ে সেভ।
+// তারিখ + শিফট + সেশন + সাব-ক্লাস + হাজিরার ধরন (সুইচ) বেছে প্রত্যেককে উপস্থিত / অনুপস্থিত / ছুটি দিয়ে সেভ।
 // ডিভাইসের হাজিরার মতো একই টেবিলে সেভ হয় — লাইভ হাজিরা, রিপোর্ট, দেরি ও এসএমএস একইভাবে কাজ করে
 // (backend/helper/manualAttendanceSave.js)
 //
-// মোবাইল নকশা: শ্রেণী বাছাই হলে ফিল্টার এক লাইনে গুটিয়ে যায়; উপরে হিসাব + অগ্রগতি স্ক্রলেও দেখা যায়;
+// মোবাইল নকশা: সাব-ক্লাস বাছাই হলে ফিল্টার এক লাইনে গুটিয়ে যায়; উপরে হিসাব + অগ্রগতি স্ক্রলেও দেখা যায়;
 // প্রতিটি ছাত্র কার্ডে, বড় তিনটি বোতাম; নিচে বড় সেভ বোতাম। (main নিজেই স্ক্রল করে, তাই sticky — fixed নয়)
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
@@ -12,7 +12,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import SvgIcon from '../components/icons/SvgIcon';
 import DefaultSelect from '../components/Forms/DefaultSelect';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
-import { useGetClassListQuery } from '../features/class/classQuerySlice';
+import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
 import {
   useGetManualBookQuery,
@@ -149,10 +149,10 @@ StudentCard.propTypes = {
 };
 
 const ManualAttendance = ({ pageTitle }) => {
-  // শুধু ছাত্রদের হাজিরা — ইউজার টাইপ নেই; সক্রিয় সেশন আগে থেকে নির্বাচিত, শ্রেণী বাধ্যতামূলক
-  const methods = useForm({ defaultValues: { ShiftID: '', SessionID: '', ClassID: '', ResidentialID: '' } });
+  // শুধু ছাত্রদের হাজিরা — ইউজার টাইপ নেই; সক্রিয় সেশন আগে থেকে নির্বাচিত, সাব-ক্লাস বাধ্যতামূলক
+  const methods = useForm({ defaultValues: { ShiftID: '', SessionID: '', SubClassID: '', ResidentialID: '' } });
   const { watch, setValue } = methods;
-  const [shiftId, sessionId, classId, residentialId] = watch(['ShiftID', 'SessionID', 'ClassID', 'ResidentialID']);
+  const [shiftId, sessionId, subClassId, residentialId] = watch(['ShiftID', 'SessionID', 'SubClassID', 'ResidentialID']);
   const [date, setDate] = useState(localDate);
   const [switchId, setSwitchId] = useState(null);
   const [search, setSearch] = useState('');
@@ -173,19 +173,19 @@ const ManualAttendance = ({ pageTitle }) => {
   }, [switches, switchId]);
 
   const { data: sessions = EMPTY } = useGetSessionsQuery();
-  const { data: classes = EMPTY } = useGetClassListQuery();
+  const { data: subClasses = EMPTY } = useGetSubClassListQuery();
   const { data: residentials = EMPTY } = useGetResidentialQuery();
   const activeSessionId = sessions.find((s) => Number(s.SessionStatus) === 1)?.SessionID;
-  const className = classes.find((c) => String(c.ClassID) === String(classId ?? ''))?.ClassName;
+  const className = subClasses.find((c) => String(c.SubClassID) === String(subClassId ?? ''))?.SubClass;
 
-  const skip = !shift || !switchId || !sessionId || !classId;
+  const skip = !shift || !switchId || !sessionId || !subClassId;
   const showFilters = skip || filtersOpen;
   const args = {
     date,
     ShiftID: shift?.ID,
     SwitchID: switchId,
     SessionID: sessionId,
-    ClassID: classId,
+    SubClassID: subClassId,
     ResidentialStatusId: residentialId,
   };
   const argsKey = JSON.stringify(args);
@@ -304,7 +304,7 @@ const ManualAttendance = ({ pageTitle }) => {
             >
               <span className="min-w-0">
                 <span className="block truncate font-SolaimanLipi text-[16px] font-bold text-slate-800">
-                  {className || 'শ্রেণী'} {shifts.length > 1 && shift ? <span className="font-normal text-slate-500">· {shift.ShiftNameBangla}</span> : null}
+                  {className || 'সাব-ক্লাস'} {shifts.length > 1 && shift ? <span className="font-normal text-slate-500">· {shift.ShiftNameBangla}</span> : null}
                 </span>
                 <span className="block text-[13px] text-slate-500">
                   {dateText(date)}
@@ -344,7 +344,7 @@ const ManualAttendance = ({ pageTitle }) => {
                   defaultValue="সেশন"
                   initialValue={activeSessionId != null ? String(activeSessionId) : undefined}
                 />
-                <DefaultSelect label="শ্রেণী" require registerKey="ClassID" options={classes} valueField="ClassID" nameField="ClassName" defaultValue="শ্রেণী নির্বাচন" />
+                <DefaultSelect label="সাব-ক্লাস" require registerKey="SubClassID" options={subClasses} valueField="SubClassID" nameField="SubClass" defaultValue="সাব-ক্লাস নির্বাচন" />
                 <div className="col-span-2 lg:col-span-1">
                   <DefaultSelect label="আবাসিক অবস্থা" registerKey="ResidentialID" options={residentials} valueField="RDID" nameField="ResidentialName" defaultValue="সব" />
                 </div>
@@ -397,14 +397,14 @@ const ManualAttendance = ({ pageTitle }) => {
       {/* ---------- বার্তা ---------- */}
       {skip && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
-          শিফট, সেশন ও শ্রেণী নির্বাচন করুন — ছাত্রদের তালিকা আসবে।
+          শিফট, সেশন ও সাব-ক্লাস নির্বাচন করুন — ছাত্রদের তালিকা আসবে।
         </div>
       )}
       {!skip && isFetching && !book && <p className="p-8 text-center text-sm text-slate-500">লোড হচ্ছে...</p>}
       {!skip && error && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorText(error, 'তথ্য আনা যায়নি।')}</p>}
       {book && users.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
-          এই শ্রেণীর কোনো ছাত্র এই শিফটে যুক্ত নেই — আগে &quot;টাইম সেটিংস&quot; থেকে শিফটে যুক্ত করুন।
+          এই সাব-ক্লাসের কোনো ছাত্র এই শিফটে যুক্ত নেই — আগে &quot;টাইম সেটিংস&quot; থেকে শিফটে যুক্ত করুন।
         </div>
       )}
 

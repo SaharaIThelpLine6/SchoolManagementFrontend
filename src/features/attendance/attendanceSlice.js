@@ -172,6 +172,7 @@ export const attendanceSlice = createApi({
         UserTypeID,
         SessionID,
         ClassID,
+        SubClassID,
         ResidentialID,
         ShiftID,
       }) => {
@@ -180,6 +181,7 @@ export const attendanceSlice = createApi({
         if (UserTypeID) params.append("UserTypeID", UserTypeID);
         if (SessionID) params.append("SessionID", SessionID);
         if (ClassID) params.append("ClassID", ClassID);
+        if (SubClassID) params.append("SubClassID", SubClassID);
         if (ResidentialID) params.append("ResidentialID", ResidentialID);
         if (ShiftID) params.append("ShiftID", ShiftID);
 
@@ -196,6 +198,7 @@ export const attendanceSlice = createApi({
         UserTypeID,
         SessionID,
         ClassID,
+        SubClassID,
         ShiftID,
         ResidentialStatusId,
         UserCode,
@@ -205,6 +208,7 @@ export const attendanceSlice = createApi({
         if (UserTypeID) params.append("UserTypeID", UserTypeID);
         if (SessionID) params.append("SessionID", SessionID);
         if (ClassID) params.append("ClassID", ClassID);
+        if (SubClassID) params.append("SubClassID", SubClassID);
         if (ShiftID) params.append("ShiftID", ShiftID);
         if (ResidentialStatusId)
           params.append("ResidentialStatusId", ResidentialStatusId);
