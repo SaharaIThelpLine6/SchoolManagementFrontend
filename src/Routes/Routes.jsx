@@ -215,6 +215,8 @@ import { ReportsPage } from '../pages/teacher/ReportsPage';
 import LiveAttendence from '../pages/LiveAttendence';
 import AttendenceReport from '../pages/AttendenceReport';
 import DeviceTimeSettings from '../pages/DeviceTimeSettings';
+import AttendanceSmsSettings from '../pages/AttendanceSmsSettings';
+import ManualAttendance from '../pages/ManualAttendance';
 import AttendanceDevices from '../pages/AttendanceDevices';
 import StudentClassChange from '../pages/StudentClassChange';
 import MultipleStudentAdmissions from '../pages/StudentClassChange';
@@ -1572,6 +1574,22 @@ const Router = createBrowserRouter([
                 element: (
                   <RequirePermission permissionId={permissionsDataList.settings}>
                     <DeviceTimeSettings pageTitle="টাইম সেটিংস" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'manual-attendance',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <ManualAttendance pageTitle="ম্যানুয়াল হাজিরা" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'attendance-sms',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <AttendanceSmsSettings pageTitle="হাজিরা এসএমএস সেটিংস" />
                   </RequirePermission>
                 ),
               },

@@ -96,6 +96,9 @@ export const updateResultDivision = (payload) => {
   });
 };
 
+// The shared socket (null until initSocket ran with a token)
+export const getSocket = () => socket;
+
 // Optional: manually disconnect
 export const disconnectSocket = () => {
   if (socket) {

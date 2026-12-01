@@ -10,6 +10,8 @@ import {
   PAPERS,
   SIGN_DEFAULTS,
   SORT_KEYS,
+  SUBMISSION_DATE_DEFAULT,
+  SUBMISSION_DATE_SUFFIX,
   TITLE_DEFAULT,
   WATERMARK_MAX,
   WATERMARK_MIN,
@@ -34,6 +36,7 @@ import {
   setFieldWidth,
   sortKeyValue,
   sortOrderValue,
+  submissionDateLabel,
   toBn,
   toLogoSrc,
   toggleField,
@@ -920,6 +923,49 @@ const NumberSheetSettingsModal = ({
                 </div>
               </div>
             </div>
+
+            {/* ── জমার তারিখের লেখা ───────────────────────
+                উপরের ঘরটা চালু থাকলেই শুধু দেখায়। সামনের লেখাটা
+                ব্যবহারকারীর নিজের, শেষের "তারিখ" শব্দটা ফিক্সড। */}
+            {settings.showSubmissionDate === true && (
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <span className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  তারিখের ঘরে কী লেখা থাকবে
+                </span>
+
+                <p className="text-[11px] text-slate-500 mb-2.5">
+                  সামনের লেখাটা নিজের মতো বদলান — যেমন "শুরু হবার", "পরীক্ষার",
+                  "ফি জমার"। শেষের{' '}
+                  <b className="text-slate-700">{SUBMISSION_DATE_SUFFIX}</b> শব্দটা
+                  সবসময় থাকবে। ফাঁকা রাখলে "{SUBMISSION_DATE_DEFAULT}" বসবে।
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={settings.submissionDateText ?? ''}
+                    placeholder={SUBMISSION_DATE_DEFAULT}
+                    onChange={(e) => set({ submissionDateText: e.target.value })}
+                    className="w-full max-w-[220px] rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
+                  />
+
+                  <span
+                    title="এই শব্দটা বদলানো যায় না"
+                    className="rounded-md bg-slate-200/70 px-2.5 py-1.5 text-sm font-semibold text-slate-500"
+                  >
+                    {SUBMISSION_DATE_SUFFIX}
+                  </span>
+                </div>
+
+                <p className="mt-2.5 text-[11px] text-slate-500">
+                  কাগজে বসবে:{' '}
+                  <span className="font-semibold text-slate-700">
+                    {submissionDateLabel(settings)}:
+                  </span>{' '}
+                  <span className="text-slate-300">......................</span>
+                </p>
+              </div>
+            )}
 
             {/* ── জলছাপের ঘনত্ব ও নমুনা ───────────────────
                 জলছাপ বন্ধ থাকলে এই অংশটা দেখানোর মানে নেই। */}

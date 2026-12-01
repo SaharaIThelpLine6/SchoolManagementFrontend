@@ -18,22 +18,27 @@ export const STATUS_KEYS = ['present', 'late', 'absent', 'leave', 'holiday', 'we
 export const legendText = (legend) => (legend || []).map((k) => `${STATUS_META[k].symbol} ${STATUS_META[k].label}`).join('   ');
 
 // ---------------------------------------------------------------- রিপোর্টের ধরন
+// hidden: true = বাছাইয়ে দেখায় না (কোড রাখা আছে — ফেরাতে শুধু hidden সরিয়ে দিন)।
+// লুকানো ধরনের পুরনো টেমপ্লেট খুললে প্রথম দেখানো ধরনটি (দৈনিক রিপোর্ট) চালু হয়।
 export const REPORT_TYPES = [
-  { id: 'summary', name: 'সারাংশ রিপোর্ট', hint: 'প্রত্যেকের উপস্থিত, অনুপস্থিত, ছুটি, দেরি ও হার', icon: 'TbBarChart', title: 'হাজিরা সারাংশ রিপোর্ট' },
+  { id: 'summary', hidden: true, name: 'সারাংশ রিপোর্ট', hint: 'প্রত্যেকের উপস্থিত, অনুপস্থিত, ছুটি, দেরি ও হার', icon: 'TbBarChart', title: 'হাজিরা সারাংশ রিপোর্ট' },
   { id: 'daily', name: 'দৈনিক রিপোর্ট', hint: 'তারিখ অনুযায়ী অবস্থা ও পাঞ্চের সময়', icon: 'SubCalendar', title: 'দৈনিক হাজিরা রিপোর্ট' },
   { id: 'register', name: 'মাসিক রেজিস্টার', hint: 'দিনভিত্তিক ছক (সর্বোচ্চ ৩১ দিন)', icon: 'TbChecklist', title: 'মাসিক হাজিরা রেজিস্টার', maxDays: 31 },
   { id: 'absent', base: 'daily', statuses: ['absent'], name: 'অনুপস্থিত তালিকা', hint: 'যারা অনুপস্থিত ছিল', icon: 'TbUserOff', title: 'অনুপস্থিত তালিকা' },
   { id: 'late', base: 'daily', statuses: ['late'], name: 'দেরিতে উপস্থিতি', hint: 'যারা দেরিতে এসেছে ও কত দেরি', icon: 'TbAlertCircle', title: 'দেরিতে উপস্থিতির তালিকা' },
-  { id: 'leave', base: 'daily', statuses: ['leave'], name: 'ছুটির তালিকা', hint: 'যারা ছুটিতে ছিল', icon: 'SubDocument', title: 'ছুটির তালিকা' },
-  { id: 'punch', name: 'পাঞ্চ লগ', hint: 'ডিভাইসের প্রতিটি পাঞ্চ', icon: 'SubDevice', title: 'ডিভাইস পাঞ্চ লগ' },
+  { id: 'leave', hidden: true, base: 'daily', statuses: ['leave'], name: 'ছুটির তালিকা', hint: 'যারা ছুটিতে ছিল', icon: 'SubDocument', title: 'ছুটির তালিকা' },
+  { id: 'punch', hidden: true, name: 'পাঞ্চ লগ', hint: 'ডিভাইসের প্রতিটি পাঞ্চ', icon: 'SubDevice', title: 'ডিভাইস পাঞ্চ লগ' },
   { id: 'individual', name: 'ব্যক্তিগত রিপোর্ট', hint: 'একজনের দিনভিত্তিক হাজিরা', icon: 'SubUser', title: 'ব্যক্তিগত হাজিরা রিপোর্ট', needsUser: true },
 ];
-export const typeOf = (id) => REPORT_TYPES.find((t) => t.id === id) || REPORT_TYPES[0];
+export const VISIBLE_REPORT_TYPES = REPORT_TYPES.filter((t) => !t.hidden);
+export const DEFAULT_REPORT_TYPE = VISIBLE_REPORT_TYPES[0].id;
+export const typeOf = (id) => VISIBLE_REPORT_TYPES.find((t) => t.id === id) || VISIBLE_REPORT_TYPES[0];
 export const baseOf = (id) => typeOf(id).base || typeOf(id).id;
 
 export const SORT_OPTIONS = [
   { value: 'default', label: 'ডিফল্ট (টাইপ, শ্রেণী, আইডি)' },
   { value: 'code', label: 'আইডি' },
+  { value: 'admissionSerial', label: 'ভর্তি সিরিয়াল' },
   { value: 'name', label: 'নাম' },
   { value: 'percentDesc', label: 'হার (বেশি থেকে কম)' },
   { value: 'percentAsc', label: 'হার (কম থেকে বেশি)' },
@@ -43,6 +48,7 @@ export const SORT_OPTIONS = [
 export const GROUP_OPTIONS = [
   { value: 'none', label: 'ভাগ নেই' },
   { value: 'class', label: 'শ্রেণী অনুযায়ী' },
+  { value: 'subClass', label: 'সাব-ক্লাস অনুযায়ী' },
   { value: 'type', label: 'ইউজার টাইপ অনুযায়ী' },
   { value: 'shift', label: 'শিফট অনুযায়ী' },
   { value: 'residential', label: 'আবাসিক অবস্থা অনুযায়ী' },
@@ -181,12 +187,14 @@ export function prepare(data) {
 const col = (key, label, w, kind = 'text', align = 'left') => ({ key, label, w, kind, align });
 const USER_COLS = [
   col('code', 'আইডি', 1.1, 'code', 'center'),
+  col('admissionSerial', 'ভর্তি সিরিয়াল', 1, 'code', 'center'),
   col('name', 'নাম', 2.8),
   col('father', 'পিতার নাম', 2.4),
   col('mobile', 'মোবাইল', 1.6, 'code', 'center'),
   col('type', 'ইউজার টাইপ', 1.4),
   col('session', 'সেশন', 1, 'code', 'center'),
   col('class', 'শ্রেণী', 1.5),
+  col('subClass', 'সাব-ক্লাস', 1.5),
   col('residential', 'আবাসিক অবস্থা', 1.4),
   col('shift', 'শিফট', 1.5),
   col('designation', 'পদবি', 1.5),
@@ -284,6 +292,13 @@ export function normalizeColumns(saved, base, prepared) {
 // ---------------------------------------------------------------- সাজানো ও ভাগ
 const SORTERS = {
   code: (a, b) => Number(a.user.UserCode) - Number(b.user.UserCode) || String(a.user.UserCode).localeCompare(String(b.user.UserCode)),
+  // সিরিয়াল না থাকলে (শিক্ষক/স্টাফ) শেষে
+  admissionSerial: (a, b) => {
+    const x = a.user.AdmissionSerial;
+    const y = b.user.AdmissionSerial;
+    if (x == null || y == null) return (x == null) - (y == null);
+    return Number(x) - Number(y) || String(x).localeCompare(String(y));
+  },
   name: (a, b) => String(a.user.UserName || '').localeCompare(String(b.user.UserName || ''), 'bn'),
   percentDesc: (a, b) => (b.totals.percent ?? -1) - (a.totals.percent ?? -1),
   percentAsc: (a, b) => (a.totals.percent ?? 101) - (b.totals.percent ?? 101),
@@ -297,6 +312,7 @@ const sortPeople = (people, sortBy) => {
 
 const GROUPS = {
   class: (r) => ({ key: r._u.ClassID ?? '-', label: r._u.ClassName || 'শ্রেণী নেই', order: r._u.ClassID ?? Infinity }),
+  subClass: (r) => ({ key: r._u.SubClassID ?? '-', label: r._u.SubClassName || 'সাব-ক্লাস নেই', order: r._u.SubClassID ?? Infinity }),
   type: (r) => ({ key: r._u.UserTypeID ?? '-', label: r._u.UserTypeName || 'টাইপ নেই', order: r._u.UserTypeID ?? Infinity }),
   shift: (r) => ({ key: r._u.ShiftID ?? '-', label: r._u.ShiftName || 'শিফট নেই', order: r._u.ShiftID ?? Infinity }),
   residential: (r) => ({
@@ -310,12 +326,14 @@ const compareOrder = (a, b) => (typeof a === 'number' && typeof b === 'number' ?
 
 const userValues = (u) => ({
   code: u.UserCode,
+  admissionSerial: u.AdmissionSerial,
   name: u.UserName,
   father: u.FatherName,
   mobile: u.Mobile,
   type: u.UserTypeName,
   session: u.SessionName,
   class: u.ClassName,
+  subClass: u.SubClassName,
   residential: u.ResidentialName,
   shift: u.ShiftName,
   designation: u.Designation,
@@ -439,9 +457,11 @@ export function buildReport(prepared, settings) {
     out.info = [
       ['নাম', u.UserName],
       ['আইডি', u.UserCode, true],
+      ['ভর্তি সিরিয়াল', u.AdmissionSerial, true],
       ['পিতার নাম', u.FatherName],
       ['ইউজার টাইপ', u.UserTypeName],
       [u.Designation ? 'পদবি' : 'শ্রেণী', u.Designation || u.ClassName],
+      ['সাব-ক্লাস', u.SubClassName],
       ['শিফট', u.ShiftName],
       ['সেশন', u.SessionName, true],
       ['মোবাইল', u.Mobile, true],

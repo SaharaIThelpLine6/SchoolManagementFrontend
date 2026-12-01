@@ -153,6 +153,26 @@ export const rowHeightMm = (settings) => {
 
 export const langCode = (languageId) => (Number(languageId) === 2 ? 'ar' : 'bn');
 
+/* ───────────────────────────────────────────────────────────────────────────
+   Submission date label — the user types the leading words, the word
+   "তারিখ" is fixed and always printed after them.
+   ─────────────────────────────────────────────────────────────────────────── */
+export const SUBMISSION_DATE_SUFFIX = 'তারিখ';
+export const SUBMISSION_DATE_DEFAULT = 'জমার';
+
+/** Leading words only; strips the fixed suffix if an older saved value carries it. */
+export const submissionDatePrefix = (settings) => {
+  const raw = String(settings?.submissionDateText ?? '').trim();
+  if (!raw) return SUBMISSION_DATE_DEFAULT;
+
+  const cut = raw.replace(/\s*তারিখ\s*$/, '').trim();
+  return cut || SUBMISSION_DATE_DEFAULT;
+};
+
+/** Full label as printed, e.g. "শুরু হবার তারিখ". */
+export const submissionDateLabel = (settings) =>
+  `${submissionDatePrefix(settings)} ${SUBMISSION_DATE_SUFFIX}`;
+
 /** ডিফল্ট সেটিংস */
 export const defaultNumberSheetSettings = () => ({
   visible: NUMBER_SHEET_FIELDS.filter((f) => f.defaultOn).map((f) => f.key),
@@ -174,7 +194,7 @@ export const defaultNumberSheetSettings = () => ({
 
   // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
   showSubmissionDate: false,
-  submissionDateText: 'জমার তারিখ',
+  submissionDateText: SUBMISSION_DATE_DEFAULT,
 
   showWatermark: false,
   watermarkOpacity: WATERMARK_DEFAULT,
@@ -233,7 +253,7 @@ export const normalizeNumberSheetSettings = (saved) => {
 
     // ⭐ নতুন যোগ করা হলো
     showSubmissionDate: saved.showSubmissionDate === true,
-    submissionDateText: typeof saved.submissionDateText === 'string' ? saved.submissionDateText : 'জমার তারিখ',
+    submissionDateText: submissionDatePrefix(saved),
 
     showWatermark: saved.showWatermark === true,
     watermarkOpacity: clampWatermark(saved.watermarkOpacity),

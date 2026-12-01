@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import PropTypes from 'prop-types';
 import { Buffer } from 'buffer';
 import Swal from 'sweetalert2';
@@ -9,7 +9,7 @@ import SvgIcon from '../components/icons/SvgIcon';
 import DefaultSelect from '../components/Forms/DefaultSelect';
 import { useGetUserTypesQuery } from '../features/userType/userTypeSlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
-import { useGetClassListQuery } from '../features/class/classQuerySlice';
+import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetInstitutionInfoQuery, useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
 import { useGetAttendanceReportQuery, useGetTimeShiftingsQuery } from '../features/attendance/attendanceSlice';
 import bnBijoy2Unicode from '../utils/conveter';
@@ -20,7 +20,8 @@ import UserSearch from '../view/attendanceReport/UserSearch';
 import { exportExcel } from '../view/attendanceReport/exportExcel';
 import { loadTemplates, storeTemplates } from '../view/attendanceReport/templates';
 import {
-  REPORT_TYPES,
+  DEFAULT_REPORT_TYPE,
+  VISIBLE_REPORT_TYPES,
   baseOf,
   buildReport,
   defaultSettings,
@@ -66,6 +67,22 @@ const presetRange = (id) => {
 const dayCount = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
 const nameOf = (list, field, id, nameField) => list.find((x) => String(x[field]) === String(id))?.[nameField];
 
+// তারিখ + ফিল্টারের মান → API প্যারামিটার (খালি মান বাদ, শিক্ষার্থী ছাড়া সেশন/সাব-ক্লাস/আবাসিক বাদ)
+const buildParams = (range, v) => {
+  const params = { from: range.from, to: range.to };
+  const add = (key, value) => {
+    if (value !== '' && value != null) params[key] = String(value);
+  };
+  add('UserTypeID', v.UserTypeID);
+  if (String(v.UserTypeID ?? '') === STUDENT_TYPE) {
+    add('SessionID', v.SessionID);
+    add('SubClassID', v.SubClassID);
+    add('ResidentialID', v.ResidentialID);
+  }
+  add('ShiftID', v.ShiftID);
+  return params;
+};
+
 function TypeCard({ type, active, onClick }) {
   return (
     <button
@@ -92,81 +109,104 @@ TypeCard.propTypes = {
 const AttendenceReport = ({ pageTitle }) => {
   // ---------------- ফিল্টার
   const methods = useForm({
-    defaultValues: { UserTypeID: '', SessionID: '', ClassID: '', ResidentialID: '', ShiftID: '' },
+    // শুরুতে শিক্ষার্থী; সেশন তালিকা এলে active সেশন বসে (নিচের effect)
+    defaultValues: { UserTypeID: STUDENT_TYPE, SessionID: '', SubClassID: '', ResidentialID: '', ShiftID: '' },
   });
   const { watch, setValue, getValues } = methods;
-  const [userTypeId, sessionId, classId, residentialId, shiftId] = watch([
+  const [userTypeId, sessionId, subClassId, residentialId, shiftId] = watch([
     'UserTypeID',
     'SessionID',
-    'ClassID',
+    'SubClassID',
     'ResidentialID',
     'ShiftID',
   ]);
   const [reportUserId, setReportUserId] = useState(''); // ব্যক্তিগত রিপোর্টের ইউজার
   const isStudent = String(userTypeId ?? '') === STUDENT_TYPE;
 
-  const [preset, setPreset] = useState('thisMonth');
-  const [range, setRange] = useState(() => presetRange('thisMonth'));
+  // শুরুতে "আজ" নির্বাচিত — ছোট রিপোর্ট, দ্রুত খোলে
+  const DEFAULT_PRESET = 'today';
+  const [preset, setPreset] = useState(DEFAULT_PRESET);
+  const [range, setRange] = useState(() => presetRange(DEFAULT_PRESET));
   const choosePreset = (id) => {
     setPreset(id);
     setRange(presetRange(id));
   };
 
   const { data: userTypes = EMPTY } = useGetUserTypesQuery();
-  const { data: sessions = EMPTY } = useGetSessionsQuery();
-  const { data: classes = EMPTY } = useGetClassListQuery();
+  const { data: sessions = EMPTY, isSuccess: sessionsLoaded, isError: sessionsFailed } = useGetSessionsQuery();
+  const { data: subClasses = EMPTY } = useGetSubClassListQuery();
   const { data: residentials = EMPTY } = useGetResidentialQuery();
   const { data: shiftData } = useGetTimeShiftingsQuery();
   const shifts = shiftData?.data || EMPTY;
+  const activeSessionId = useMemo(() => {
+    const active = sessions.find((s) => Number(s.SessionStatus) === 1);
+    return active ? String(active.SessionID) : '';
+  }, [sessions]);
 
-  const currentParams = useMemo(() => {
-    const params = { from: range.from, to: range.to };
-    const add = (key, value) => {
-      if (value !== '' && value != null) params[key] = String(value);
-    };
-    add('UserTypeID', userTypeId);
-    if (isStudent) {
-      add('SessionID', sessionId);
-      add('ClassID', classId);
-      add('ResidentialID', residentialId);
-    }
-    add('ShiftID', shiftId);
-    return params;
-  }, [range, userTypeId, isStudent, sessionId, classId, residentialId, shiftId]);
+  const currentParams = useMemo(
+    () =>
+      buildParams(range, {
+        UserTypeID: userTypeId,
+        SessionID: sessionId,
+        SubClassID: subClassId,
+        ResidentialID: residentialId,
+        ShiftID: shiftId,
+      }),
+    [range, userTypeId, sessionId, subClassId, residentialId, shiftId]
+  );
 
-  const [applied, setApplied] = useState(() => ({ params: { ...presetRange('thisMonth') }, labels: [] }));
-  const dirty = JSON.stringify(currentParams) !== JSON.stringify(applied.params);
+  // যে ফিল্টারে রিপোর্ট আনা হয়েছে — null = এখনো প্রথম রিপোর্ট আনা হয়নি (সেশন তালিকার অপেক্ষা)
+  const [applied, setApplied] = useState(null);
+  const dirty = applied !== null && JSON.stringify(currentParams) !== JSON.stringify(applied);
+
+  // প্রথমবার: সেশন তালিকা এলে active সেশন বসিয়ে রিপোর্ট আনা (তালিকা না এলে সেশন ছাড়াই)
+  useEffect(() => {
+    if (applied || !(sessionsLoaded || sessionsFailed)) return;
+    if (activeSessionId && !getValues('SessionID')) setValue('SessionID', activeSessionId);
+    setApplied(buildParams(range, getValues()));
+  }, [applied, sessionsLoaded, sessionsFailed, activeSessionId, range, getValues, setValue]);
+
+  const appliedLabels = useMemo(() => {
+    if (!applied) return EMPTY;
+    return [
+      nameOf(userTypes, 'ID', applied.UserTypeID, 'TypeName'),
+      applied.SessionID && `সেশন: ${nameOf(sessions, 'SessionID', applied.SessionID, 'SessionName') || ''}`,
+      nameOf(subClasses, 'SubClassID', applied.SubClassID, 'SubClass'),
+      nameOf(residentials, 'RDID', applied.ResidentialID, 'ResidentialName'),
+      nameOf(shifts, 'ID', applied.ShiftID, 'ShiftNameBangla'),
+    ].filter(Boolean);
+  }, [applied, userTypes, sessions, subClasses, residentials, shifts]);
 
   const applyFilters = () => {
     const { from, to } = currentParams;
     if (!from || !to) return toast.warn('শুরু ও শেষ তারিখ দিন।');
     if (to < from) return toast.warn('শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।');
     if (dayCount(from, to) > MAX_DAYS) return toast.warn(`সর্বোচ্চ ${toBnDigits(MAX_DAYS)} দিনের রিপোর্ট করা যায়।`);
-    const v = getValues();
-    const labels = [
-      nameOf(userTypes, 'ID', currentParams.UserTypeID, 'TypeName'),
-      currentParams.SessionID && `সেশন: ${nameOf(sessions, 'SessionID', v.SessionID, 'SessionName') || ''}`,
-      nameOf(classes, 'ClassID', currentParams.ClassID, 'ClassName'),
-      nameOf(residentials, 'RDID', currentParams.ResidentialID, 'ResidentialName'),
-      nameOf(shifts, 'ID', currentParams.ShiftID, 'ShiftNameBangla'),
-    ].filter(Boolean);
-    setApplied({ params: currentParams, labels });
+    setApplied(currentParams);
   };
 
   const onUserTypeChange = () => {
     setValue('SessionID', '');
-    setValue('ClassID', '');
+    setValue('SubClassID', '');
     setValue('ResidentialID', '');
   };
 
-  const { data, isFetching, isLoading, error } = useGetAttendanceReportQuery(applied.params);
+  const { data, isFetching, isLoading, error } = useGetAttendanceReportQuery(applied, { skip: !applied });
 
   // ---------------- রিপোর্ট সেটিংস
-  const [settings, setSettings] = useState(() => defaultSettings('summary'));
+  const [settings, setSettings] = useState(() => defaultSettings(DEFAULT_REPORT_TYPE));
   const update = useCallback((patch) => setSettings((s) => ({ ...s, ...patch })), []);
   const type = typeOf(settings.reportType);
   const base = baseOf(settings.reportType);
-  const chooseType = (id) => setSettings((s) => defaultSettings(id, s));
+  // বড় রিপোর্টে নতুন ধরন বানাতে সময় লাগে — বাছাই করা ধরন সাথে সাথে চিহ্নিত হয়, রিপোর্ট পেছনে তৈরি হয়
+  const [isSwitching, startSwitch] = useTransition();
+  const [pendingType, setPendingType] = useState(null);
+  const chooseType = (id) => {
+    if (id === settings.reportType) return;
+    setPendingType(id);
+    startSwitch(() => setSettings((s) => defaultSettings(id, s)));
+  };
+  const activeType = isSwitching && pendingType ? pendingType : settings.reportType;
 
   const prepared = useMemo(() => (data?.success ? prepare(data) : null), [data]);
   const columns = useMemo(() => normalizeColumns(settings.columns, base, prepared), [settings.columns, base, prepared]);
@@ -188,20 +228,20 @@ const AttendenceReport = ({ pageTitle }) => {
   }, [data]);
 
   const meta = useMemo(() => {
-    const { from, to } = data?.success ? data : applied.params;
+    const { from, to } = data?.success ? data : applied || range;
     const datePart = digits(
       from === to ? `তারিখ: ${fmtDate(from)}, ${weekdayOf(from)}` : `তারিখ: ${fmtDate(from)} থেকে ${fmtDate(to)}`,
       settings
     );
     return {
       title: settings.title.trim() || type.title,
-      subtitle: settings.subtitle.trim() || [datePart, ...applied.labels].join('  ·  '),
+      subtitle: settings.subtitle.trim() || [datePart, ...appliedLabels].join('  ·  '),
       generatedAt,
       info: report.info,
       stats: report.stats,
       legend: report.legend,
     };
-  }, [data, applied, settings, type.title, generatedAt, report]);
+  }, [data, applied, range, appliedLabels, settings, type.title, generatedAt, report]);
 
   const { data: institutionData } = useGetInstitutionInfoQuery();
   const institution = useMemo(
@@ -259,7 +299,8 @@ const AttendenceReport = ({ pageTitle }) => {
     return true;
   };
   const loadTemplate = (t) => {
-    setSettings({ ...defaultSettings(t.settings.reportType), ...t.settings });
+    // লুকানো ধরনের পুরনো টেমপ্লেট হলে দেখানো ধরনে (typeOf এর ফলব্যাক) চলে যায়
+    setSettings({ ...defaultSettings(t.settings.reportType), ...t.settings, reportType: typeOf(t.settings.reportType).id });
     toast.info(`"${t.name}" টেমপ্লেট চালু হয়েছে।`);
   };
   const deleteTemplate = async (t) => {
@@ -295,9 +336,9 @@ const AttendenceReport = ({ pageTitle }) => {
       {/* ---------- রিপোর্টের ধরন ---------- */}
       <section className={`${CARD} p-4`}>
         <h4 className="mb-3 text-[16px] font-bold text-slate-800">রিপোর্টের ধরন</h4>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
-          {REPORT_TYPES.map((t) => (
-            <TypeCard key={t.id} type={t} active={t.id === settings.reportType} onClick={() => chooseType(t.id)} />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {VISIBLE_REPORT_TYPES.map((t) => (
+            <TypeCard key={t.id} type={t} active={t.id === activeType} onClick={() => chooseType(t.id)} />
           ))}
         </div>
       </section>
@@ -355,6 +396,7 @@ const AttendenceReport = ({ pageTitle }) => {
               valueField="ID"
               nameField="TypeName"
               defaultValue="সব"
+              initialValue={STUDENT_TYPE}
               onChange={onUserTypeChange}
             />
             <DefaultSelect label="শিফট" registerKey="ShiftID" options={shifts} valueField="ID" nameField="ShiftNameBangla" defaultValue="সব শিফট" />
@@ -367,15 +409,15 @@ const AttendenceReport = ({ pageTitle }) => {
                   valueField="SessionID"
                   nameField="SessionName"
                   defaultValue="সব সেশন"
+                  initialValue={activeSessionId}
                 />
-                <DefaultSelect label="শ্রেণী" registerKey="ClassID" options={classes} valueField="ClassID" nameField="ClassName" defaultValue="সব শ্রেণী" />
+                <DefaultSelect label="সাব-ক্লাস" registerKey="SubClassID" options={subClasses} valueField="SubClassID" nameField="SubClass" defaultValue="সব সাব-ক্লাস" />
                 <DefaultSelect
                   label="আবাসিক অবস্থা"
                   registerKey="ResidentialID"
                   options={residentials}
                   valueField="RDID"
                   nameField="ResidentialName"
-                  defaultValue="সব"
                 />
               </>
             )}
@@ -450,7 +492,7 @@ const AttendenceReport = ({ pageTitle }) => {
           </header>
 
           <div className="relative bg-slate-100 p-3 sm:p-5">
-            {isFetching && prepared && (
+            {(isFetching || isSwitching) && prepared && (
               <div className="absolute inset-0 z-10 flex items-start justify-center bg-white/60 pt-24 text-sm font-semibold text-slate-600">
                 রিপোর্ট তৈরি হচ্ছে…
               </div>
@@ -465,7 +507,8 @@ const AttendenceReport = ({ pageTitle }) => {
               <>
                 {rowCount > 5000 && (
                   <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-700">
-                    অনেক বড় রিপোর্ট ({toBnDigits(rowCount)} সারি) — প্রিভিউ ও PDF তৈরিতে একটু সময় লাগবে। তারিখ বা ফিল্টার ছোট করলে দ্রুত হবে।
+                    অনেক বড় রিপোর্ট ({toBnDigits(rowCount)} সারি, {toBnDigits(pageCount)} পৃষ্ঠা) — প্রিভিউতে স্ক্রল করলে পৃষ্ঠা আঁকা হবে।
+                    PDF-এ সব পৃষ্ঠা একসাথে আসবে, তবে তৈরিতে কিছুটা সময় লাগবে (বোতামে অগ্রগতি দেখাবে)।
                   </p>
                 )}
                 <ReportDocument

@@ -1373,7 +1373,6 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   valueField="SessionID"
                   nameField="SessionName"
                   registerKey="SessionID"
-                  unicode
                 />
                 <DefaultSelect
                   label={`${ui('examName')} :`}
@@ -1381,7 +1380,6 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   valueField="ExamID"
                   nameField="ExamName"
                   registerKey="ExamID"
-                  unicode
                 />
                 <DefaultSelect
                   label={`${ui('classJamaat')} :`}
@@ -1389,7 +1387,6 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   valueField="SubClassID"
                   nameField="SubClass"
                   registerKey="SubClassID"
-                  unicode
                 />
                 <DefaultSelect
                   label={`${ui('residential')} :`}
@@ -1397,7 +1394,6 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   valueField="RDID"
                   nameField="ResidentialName"
                   registerKey="RDID"
-                  unicode
                   hidePlaceholder
                   initialValue={5}
                 />

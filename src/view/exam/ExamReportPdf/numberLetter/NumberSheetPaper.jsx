@@ -13,6 +13,7 @@ import {
   rowHeightMm,
   signText,
   sortRows,
+  submissionDateLabel,
   titleText,
   toBn,
   toLogoSrc,
@@ -209,6 +210,7 @@ const NumberSheetPaper = ({
     cfg.showExaminer, cfg.showFooterSign,
     info.institutionName, info.address, info.examName, info.subClassName,
     titleText(cfg), info.examinerName,
+    cfg.showSubmissionDate, submissionDateLabel(cfg),
     printRows.length,
   ].join('|');
 
@@ -310,9 +312,9 @@ const NumberSheetPaper = ({
           {(info.examName || info.sessionName || info.sessionAraName) && (
             <div className="ns-meta-cell">
               <span className="ns-meta-lbl">শিক্ষাবর্ষ: </span>
-              {info.sessionAraName}
-              {info.sessionAraName && info.sessionName ? ' / ' : ''}
-              {info.sessionName}
+              {/* Only the session chosen in the filter. The Hijri name is a
+                  separate field and was being joined on with a slash. */}
+              {toBn(info.sessionName || info.sessionAraName)}
             </div>
           )}
           <div className="ns-meta-cell">
@@ -337,10 +339,12 @@ const NumberSheetPaper = ({
             তারিখ: <span className="ns-dotted">{info.printDate}</span>
           </span>
 
-          {/* ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য) */}
+          {/* Hand-written date line. The leading words come from the settings
+              modal; the word "তারিখ" after them is fixed. */}
           {cfg.showSubmissionDate && (
-            <span>
-              {cfg.submissionDateText || 'জমার তারিখ'}: <span className="ns-dotted" style={{ minWidth: '30mm' }}></span>
+            <span className="ns-submit">
+              {submissionDateLabel(cfg)}:{' '}
+              <span className="ns-dotted" style={{ minWidth: '30mm' }}></span>
             </span>
           )}
           
@@ -385,7 +389,7 @@ const NumberSheetPaper = ({
                   className={f.align === 'left' ? 'ns-txt' : ''}
                   style={{ textAlign: f.align }}
                 >
-                  {(row ? cellValue(f, row) : '') || '\u00A0'}
+                  {(row ? toBn(cellValue(f, row)) : '') || '\u00A0'}
                 </td>
               );
             })}
@@ -534,6 +538,8 @@ const NumberSheetPaper = ({
           padding: 0 1mm;
         }
         .ns-dotted-wide { min-width: 34mm; }
+
+        .ns-submit { white-space: nowrap; }
 
         .ns-cols {
           display: flex;

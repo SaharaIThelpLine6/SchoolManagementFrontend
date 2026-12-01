@@ -9,13 +9,11 @@ import useTranslate from "../utils/Translate";
 import { useGetUserTypesQuery } from "../features/userType/userTypeSlice";
 import { useGetSessionsQuery } from "../features/session/sessionSlice";
 import SvgIcon from "../components/icons/SvgIcon";
-import { useGetClassListQuery, useGetSubClassListQuery } from "../features/class/classQuerySlice";
+import { useGetSubClassListQuery } from "../features/class/classQuerySlice";
 import { useGetAllUserForAttendancesQuery, useUsersListCreateMutation, useGetAllUserListAttendancesQuery } from "../features/attendance/attendanceSlice";
 import { useGetDesignationQuery } from "../features/teachers/teachersSlice";
 
-// Stable references so default fallbacks don't create a NEW array
-// on every render (that new reference was re-triggering the
-// useEffect below on every single render -> infinite update loop).
+
 const EMPTY_ARRAY = [];
 
 const CreateAttendenceList = ({ pageTitle }) => {
@@ -77,7 +75,7 @@ const CreateAttendenceList = ({ pageTitle }) => {
   const [usersListCreate, { isLoading: isCreateLoading }] = useUsersListCreateMutation();
 
   const { data: sessionData } = useGetSessionsQuery();
-  const { data: classData } = useGetClassListQuery();
+  const { data: subClassData } = useGetSubClassListQuery(); // হাজিরা তালিকায় (Time_AllUser.ClassID) সাব-ক্লাস থাকে
   const { data: userType = [] } = useGetUserTypesQuery();
   // const { data: designationData = [] } = useGetDesignationQuery();
 
@@ -145,16 +143,12 @@ const CreateAttendenceList = ({ pageTitle }) => {
         UserID: s.UserID,
         UserTypeID: s.UserTypeID,
         SessionID: s.SessionID,
-        ClassID: s.ClassID,
+        SubClassID: s.SubClassID,
       })),
     };
 
     try {
       await usersListCreate(payload).unwrap();
-      // usersListCreate mutation should invalidate the tag that
-      // useGetAllUserListAttendancesQuery listens to, so userListData
-      // will refetch automatically and selectedData will re-sync via
-      // the useEffect above. We just clear the left pool locally.
       setUserData([]);
     } catch (err) {
       Swal.fire({
@@ -166,7 +160,6 @@ const CreateAttendenceList = ({ pageTitle }) => {
     }
   };
 
-  // per-row icon on LEFT: skip / delete a student from the left pool entirely (no transfer)
   const handleSkipOne = (student) => {
     setUserData((prev) => prev.filter((s) => s.UserID !== student.UserID));
   };
@@ -383,16 +376,16 @@ const CreateAttendenceList = ({ pageTitle }) => {
                           className="w-full rounded-md bg-blue-600 border border-blue-400 px-2 py-1.5 text-[12px] text-white focus:outline-none focus:ring-2 focus:ring-white focus:border-white"
                         >
                           <option value="" className="text-black">
-                            {translate("সকল শ্রেণি")}
+                            {translate("সকল সাব-ক্লাস")}
                           </option>
 
-                          {classData?.map((item) => (
+                          {subClassData?.map((item) => (
                             <option
-                              key={item.ClassID}
-                              value={item.ClassID}
+                              key={item.SubClassID}
+                              value={item.SubClassID}
                               className="text-black"
                             >
-                              {item.ClassName}
+                              {item.SubClass}
                             </option>
                           ))}
                         </select>

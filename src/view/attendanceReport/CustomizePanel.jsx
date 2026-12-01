@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { FormProvider, useForm } from 'react-hook-form';
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
+import { CSS } from '@dnd-kit/utilities';
 import SvgIcon from '../../components/icons/SvgIcon';
 import DefaultSelect from '../../components/Forms/DefaultSelect';
 import { PAPERS } from './paper';
@@ -88,16 +92,57 @@ function Segmented({ value, options, onChange }) {
 }
 Segmented.propTypes = { value: PropTypes.string, options: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired };
 
+// টেনে আগে-পরে নেওয়া যায় এমন একটি কলাম সারি
+function SortableColumn({ column, onToggle }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: column.key });
+  const style = { transform: CSS.Transform.toString(transform), transition };
+  // সারিটিই activator — ফলে টিক বক্সে Space চাপলে ড্র্যাগ শুরু হয় না, শুধু টিক বদলায়
+  const setRefs = (node) => {
+    setNodeRef(node);
+    setActivatorNodeRef(node);
+  };
+  return (
+    <li
+      ref={setRefs}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`relative flex cursor-grab touch-none select-none items-center gap-2 rounded-lg border px-2 py-[5px] outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
+        column.on ? 'border-blue-200 bg-blue-50/60' : 'border-slate-200 bg-white'
+      } ${isDragging ? 'z-10 cursor-grabbing shadow-lg ring-2 ring-blue-300' : ''}`}
+    >
+      <SvgIcon name="GrDrag" size={14} className="shrink-0 text-slate-400" />
+      <input
+        type="checkbox"
+        className="h-4 w-4 shrink-0 cursor-pointer accent-blue-600"
+        checked={column.on}
+        onChange={(e) => onToggle(column.key, e.target.checked)}
+      />
+      <span className={`min-w-0 flex-1 truncate text-sm ${column.on ? 'text-slate-800' : 'text-slate-500'}`}>{column.label}</span>
+    </li>
+  );
+}
+SortableColumn.propTypes = {
+  column: PropTypes.shape({ key: PropTypes.string.isRequired, label: PropTypes.string, on: PropTypes.bool }).isRequired,
+  onToggle: PropTypes.func.isRequired,
+};
+const DND_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
+
 const CustomizePanel = ({ settings, update, base, columns, setColumns, templates, onSaveTemplate, onLoadTemplate, onDeleteTemplate }) => {
   const [templateName, setTemplateName] = useState('');
   const type = typeOf(settings.reportType);
 
-  const move = (index, step) => {
-    const next = [...columns];
-    const target = index + step;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
-    setColumns(next);
+  // সামান্য না টানা পর্যন্ত ড্র্যাগ শুরু হয় না — তাই টিক বক্সে ক্লিক আগের মতোই কাজ করে
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const onDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return;
+    const from = columns.findIndex((c) => c.key === active.id);
+    const to = columns.findIndex((c) => c.key === over.id);
+    if (from < 0 || to < 0) return;
+    setColumns(arrayMove(columns, from, to));
   };
   const toggleColumn = (key, on) => setColumns(columns.map((c) => (c.key === key ? { ...c, on } : c)));
   const toggleStatus = (key, on) => {
@@ -161,36 +206,16 @@ const CustomizePanel = ({ settings, update, base, columns, setColumns, templates
       )}
 
       <Section title="কলাম" icon="TableShortcut">
-        <p className="mb-2 text-xs text-slate-500">টিক দিয়ে কলাম চালু/বন্ধ করুন, তীর দিয়ে আগে-পরে নিন।</p>
-        <ul className="max-h-[340px] space-y-1 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-slate-300">
-          {columns.map((c, i) => (
-            <li
-              key={c.key}
-              className={`flex items-center gap-2 rounded-lg border px-2 py-[5px] ${c.on ? 'border-blue-200 bg-blue-50/60' : 'border-slate-200 bg-white'}`}
-            >
-              <input type="checkbox" className="h-4 w-4 shrink-0 accent-blue-600" checked={c.on} onChange={(e) => toggleColumn(c.key, e.target.checked)} />
-              <span className={`min-w-0 flex-1 truncate text-sm ${c.on ? 'text-slate-800' : 'text-slate-500'}`}>{c.label}</span>
-              <button
-                type="button"
-                aria-label="উপরে"
-                disabled={i === 0}
-                onClick={() => move(i, -1)}
-                className="rounded p-1 text-slate-500 hover:bg-white hover:text-blue-700 disabled:opacity-30"
-              >
-                <SvgIcon name="FaChevronUp" size={12} />
-              </button>
-              <button
-                type="button"
-                aria-label="নিচে"
-                disabled={i === columns.length - 1}
-                onClick={() => move(i, 1)}
-                className="rounded p-1 text-slate-500 hover:bg-white hover:text-blue-700 disabled:opacity-30"
-              >
-                <SvgIcon name="FaChevronDown" size={12} />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p className="mb-2 text-xs text-slate-500">টিক দিয়ে কলাম চালু/বন্ধ করুন, টেনে (drag করে) আগে-পরে নিন।</p>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={DND_MODIFIERS} onDragEnd={onDragEnd}>
+          <SortableContext items={columns.map((c) => c.key)} strategy={verticalListSortingStrategy}>
+            <ul className="relative max-h-[340px] space-y-1 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-slate-300">
+              {columns.map((c) => (
+                <SortableColumn key={c.key} column={c} onToggle={toggleColumn} />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
         <button type="button" onClick={() => setColumns([])} className="mt-2 text-xs font-semibold text-blue-700 hover:underline">
           ডিফল্ট কলামে ফিরুন
         </button>
@@ -268,7 +293,7 @@ const CustomizePanel = ({ settings, update, base, columns, setColumns, templates
         )}
       </Section>
 
-      <Section title="আমার টেমপ্লেট" icon="Copy">
+      {/* <Section title="আমার টেমপ্লেট" icon="Copy">
         <p className="mb-2 text-xs text-slate-500">
           এই সাজানো রিপোর্টটি নাম দিয়ে রাখুন, পরে এক ক্লিকে আবার পাবেন (এই ব্রাউজারে সংরক্ষিত থাকে)।
         </p>
@@ -308,7 +333,7 @@ const CustomizePanel = ({ settings, update, base, columns, setColumns, templates
             ))}
           </ul>
         )}
-      </Section>
+      </Section> */}
     </aside>
   );
 };

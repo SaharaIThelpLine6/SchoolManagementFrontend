@@ -1,7 +1,7 @@
 // হাজিরা রিপোর্টের কাগজ — পৃষ্ঠা ভাগ করা প্রিভিউ এবং সেই পৃষ্ঠাগুলো থেকেই PDF।
 // প্রতিটি সারির উচ্চতা মেপে পৃষ্ঠা ভাগ হয়: প্রথম পৃষ্ঠায় প্রতিষ্ঠানের নাম ও শিরোনাম, প্রতি পৃষ্ঠায় টেবিলের হেডার,
 // শেষ পৃষ্ঠায় স্বাক্ষর। PDF ব্রাউজারের আঁকা পৃষ্ঠার ছবি — তাই বাংলা যুক্তাক্ষর ঠিক থাকে।
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { STATUS_META, cellText, digits, statText } from './reportEngine';
 import { MARGIN, pageSizeOf } from './paper';
@@ -55,10 +55,11 @@ function Footer({ meta, settings }) {
         .filter(Boolean)
     : [];
   if (!meta.legend && !signatures.length) return null;
+  // পৃষ্ঠার বাকি জায়গা জুড়ে থাকে — সংকেত টেবিলের নিচে, স্বাক্ষর পৃষ্ঠার একদম নিচে (mt-auto)
   return (
-    <div className="pt-2">
+    <div className="flex flex-1 flex-col pt-2">
       {meta.legend && (
-        <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded border border-slate-500 px-3 py-[5px] text-[11px]">
+        <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded border border-slate-500 px-3 py-[5px] text-[11px]">
           <span className="font-bold">সংকেত:</span>
           {meta.legend.map((k) => (
             <span key={k} className="inline-flex items-center gap-1">
@@ -69,7 +70,7 @@ function Footer({ meta, settings }) {
         </div>
       )}
       {signatures.length > 0 && (
-        <div className="flex justify-between gap-6 pt-14 text-[12px]">
+        <div className="mt-auto flex justify-between gap-6 pt-14 text-[12px]">
           {signatures.map((s) => (
             <div key={s} className="min-w-[110px] border-t border-slate-700 pt-1 text-center">
               {s}
@@ -163,7 +164,7 @@ function Head({ columns, settings }) {
   );
 }
 
-function Row({ row, columns, settings, nowrap }) {
+const Row = memo(function Row({ row, columns, settings, nowrap }) {
   if (row.kind === 'group') {
     return (
       <tr>
@@ -201,20 +202,21 @@ function Row({ row, columns, settings, nowrap }) {
       })}
     </tr>
   );
-}
+});
 
 const columnsShape = PropTypes.arrayOf(PropTypes.object).isRequired;
 ColGroup.propTypes = { columns: columnsShape, widths: PropTypes.arrayOf(PropTypes.number).isRequired };
 Head.propTypes = { columns: columnsShape, settings: PropTypes.object.isRequired };
 Row.propTypes = { row: PropTypes.object.isRequired, columns: columnsShape, settings: PropTypes.object.isRequired, nowrap: PropTypes.bool };
 
-function Table({ report, settings, layout, from, to }) {
+// rows দিলে সেগুলোই আঁকা হয় (মাপার জন্য শুধু আলাদা ধরনের সারি), নাহলে report.rows[from..to)
+function Table({ report, settings, layout, from, to, rows }) {
   return (
     <table className="w-full table-fixed border-collapse" style={{ fontSize: `${settings.fontSize}px` }}>
       <ColGroup columns={report.columns} widths={layout.widths} />
       <Head columns={report.columns} settings={settings} />
       <tbody>
-        {report.rows.slice(from, to).map((row, i) => (
+        {(rows || report.rows.slice(from, to)).map((row, i) => (
           <Row key={from + i} row={row} columns={report.columns} settings={settings} nowrap={layout.nowrap} />
         ))}
       </tbody>
@@ -225,9 +227,38 @@ Table.propTypes = {
   report: PropTypes.object.isRequired,
   settings: PropTypes.object.isRequired,
   layout: PropTypes.shape({ widths: PropTypes.array, nowrap: PropTypes.bool }).isRequired,
-  from: PropTypes.number.isRequired,
-  to: PropTypes.number.isRequired,
+  from: PropTypes.number,
+  to: PropTypes.number,
+  rows: PropTypes.array,
 };
+
+// ---------------------------------------------------------------- মাপার পরিকল্পনা
+// একটি সারির উচ্চতা ঠিক করে শুধু যে কলামের লেখা ভাঙতে পারে (নাম জাতীয়) তার লেখা — সংখ্যা/তারিখ কলাম এক লাইনেই থাকে।
+// তাই একই লেখার সারিগুলো একবারই মাপা হয়: ১৭,০০০ সারির রিপোর্টে সাধারণত কয়েকশো আলাদা সারি।
+// (জায়গা কম হলে সব কলামই ভাঙতে পারে — তখন সব কলামের লেখা মিলিয়ে দেখা হয়)
+function measurePlan(report, layout, settings) {
+  const wrapCols = report.columns.filter((c) => !(layout.nowrap && FIXED_KINDS.has(c.kind)));
+  const signature = (row) =>
+    row.kind === 'group'
+      ? `g\u0001${row.label}\u0001${row.count}`
+      : wrapCols
+          .map((c) => (c.kind === 'status' || c.kind === 'mark' ? `s:${row[c.key] ?? ''}` : cellText(c, row[c.key], settings)))
+          .join('\u0001');
+  const seen = new Map();
+  const unique = [];
+  const slot = new Array(report.rows.length);
+  report.rows.forEach((row, i) => {
+    const key = signature(row);
+    let k = seen.get(key);
+    if (k === undefined) {
+      k = unique.length;
+      seen.set(key, k);
+      unique.push(row);
+    }
+    slot[i] = k;
+  });
+  return { unique, slot };
+}
 
 // ---------------------------------------------------------------- পৃষ্ঠা ভাগ
 // rows[] এর উচ্চতা থেকে পৃষ্ঠা: [{ from, to, first, last }]
@@ -272,21 +303,64 @@ function liftText(page) {
   }
 }
 
+// ---------------------------------------------------------------- প্রিভিউর এক পৃষ্ঠা
+// বড় রিপোর্টে শত শত পৃষ্ঠা — সব একসাথে আঁকলে ব্রাউজার আটকে যায়। তাই শুধু স্ক্রিনে বা তার কাছাকাছি থাকা
+// পৃষ্ঠাই আঁকা হয়; বাকিগুলো একই মাপের ফাঁকা কাগজ (স্ক্রলবার ও পৃষ্ঠা সংখ্যা ঠিক থাকে)।
+const EAGER_PAGES = 4; // প্রথম কয়েকটি পৃষ্ঠা সবসময় আঁকা
+const NEAR_MARGIN = '1500px 0px'; // স্ক্রিনের এতটা উপরে-নিচে এলেই আঁকা শুরু
+
+function PreviewPage({ eager, width, height, label, render }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(eager);
+  useEffect(() => {
+    if (eager) {
+      setNear(true);
+      return undefined;
+    }
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: NEAR_MARGIN });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [eager]);
+  return (
+    <div
+      ref={ref}
+      className="mx-auto overflow-hidden rounded-sm bg-white shadow-[0_4px_18px_rgba(15,23,42,0.18)] ring-1 ring-slate-200"
+      style={{ width, height }}
+    >
+      {near ? render() : <div className="flex h-full items-center justify-center text-[13px] text-slate-400">{label}</div>}
+    </div>
+  );
+}
+PreviewPage.propTypes = {
+  eager: PropTypes.bool,
+  width: PropTypes.number.isRequired,
+  height: PropTypes.number.isRequired,
+  label: PropTypes.string,
+  render: PropTypes.func.isRequired,
+};
+
 // ---------------------------------------------------------------- মূল কম্পোনেন্ট
 const ReportDocument = forwardRef(function ReportDocument({ report, meta, settings, institution, onPageCount }, ref) {
   const size = pageSizeOf(settings);
   const measureRef = useRef(null);
   const previewRef = useRef(null);
   const exportRef = useRef(null);
-  const exportReady = useRef(null);
+  const exportWaiter = useRef(null);
   const [pages, setPages] = useState([{ from: 0, to: 0, first: true, last: true }]);
   const [fontTick, setFontTick] = useState(0);
   const [boxWidth, setBoxWidth] = useState(0);
-  const [exporting, setExporting] = useState(false);
+  // PDF তৈরির সময় যে পৃষ্ঠাটি আসল মাপে আঁকা আছে (একবারে একটি) — null = PDF তৈরি হচ্ছে না
+  const [exportPage, setExportPage] = useState(null);
   const layout = useMemo(
     () => columnWidths(report.columns, report.rows, settings, size.w - 2 * MARGIN),
     [report, settings, size.w]
   );
+  const plan = useMemo(() => measurePlan(report, layout, settings), [report, layout, settings]);
 
   // বাংলা ফন্ট লোড হলে আবার মাপা
   useEffect(() => {
@@ -310,33 +384,41 @@ const ReportDocument = forwardRef(function ReportDocument({ report, meta, settin
     const root = measureRef.current;
     if (!root) return;
     const h = (sel) => root.querySelector(sel)?.getBoundingClientRect().height || 0;
-    const rowEls = [...root.querySelectorAll('tbody > tr')];
+    // আলাদা ধরনের সারিগুলোর উচ্চতা → প্রতিটি সারির উচ্চতা
+    const uniqueH = [...root.querySelectorAll('tbody > tr')].map((el) => el.getBoundingClientRect().height);
     const next = paginate({
       avail: size.h - 2 * MARGIN - 4,
       headerH: h('[data-part="header"]'),
       theadH: h('thead'),
       footerH: h('[data-part="footer"]'),
-      rowH: rowEls.map((el) => el.getBoundingClientRect().height),
+      rowH: plan.slot.map((k) => uniqueH[k] || 0),
       isGroup: report.rows.map((r) => r.kind === 'group'),
     });
     setPages((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-  }, [report, meta, settings, institution, layout, size.h, size.w, fontTick]);
+  }, [report, meta, settings, institution, layout, plan, size.h, size.w, fontTick]);
 
   useEffect(() => {
     onPageCount?.(pages.length);
   }, [pages.length, onPageCount]);
 
+  // নতুন পৃষ্ঠা DOM-এ বসার পর PDF লুপকে জানানো
   useEffect(() => {
-    if (exporting && exportReady.current) {
-      exportReady.current();
-      exportReady.current = null;
+    if (exportWaiter.current) {
+      const done = exportWaiter.current;
+      exportWaiter.current = null;
+      done();
     }
-  }, [exporting]);
+  }, [exportPage]);
+  const showExportPage = (index) =>
+    new Promise((resolve) => {
+      exportWaiter.current = resolve;
+      setExportPage(index);
+    });
 
   const renderPage = useCallback(
     (page, index) => (
       <div
-        className="relative overflow-hidden bg-white font-SolaimanLipi text-black"
+        className="relative flex flex-col overflow-hidden bg-white font-SolaimanLipi text-black"
         style={{ width: size.w, height: size.h, padding: MARGIN }}
       >
         {page.first && <Header meta={meta} settings={settings} institution={institution} />}
@@ -359,29 +441,29 @@ const ReportDocument = forwardRef(function ReportDocument({ report, meta, settin
     [size.w, size.h, meta, settings, institution, report, layout, pages.length]
   );
 
-  // PDF: প্রতিটি পৃষ্ঠা আসল মাপে (স্ক্রিনের বাইরে) এঁকে ছবি করে PDF এ বসানো হয়
+  // PDF: একবারে একটি পৃষ্ঠা আসল মাপে (স্ক্রিনের বাইরে) এঁকে ছবি করে PDF এ বসানো হয়, তারপর পরেরটি —
+  // সব পৃষ্ঠা একসাথে আঁকলে বড় রিপোর্টে ব্রাউজার আটকে যায়
   useImperativeHandle(
     ref,
     () => ({
       pageCount: pages.length,
       async exportPdf(fileName, onProgress) {
         const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
-        await new Promise((resolve) => {
-          exportReady.current = resolve;
-          setExporting(true);
-        });
+        const total = pages.length;
         try {
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const nodes = [...(exportRef.current?.children || [])].map((wrap) => wrap.firstElementChild);
           const pdf = new jsPDF({
             orientation: settings.orientation === 'landscape' ? 'landscape' : 'portrait',
             unit: 'mm',
             format: [Math.min(size.wMm, size.hMm), Math.max(size.wMm, size.hMm)],
             compress: true,
           });
-          for (let i = 0; i < nodes.length; i += 1) {
-            onProgress?.(i + 1, nodes.length);
-            const canvas = await html2canvas(nodes[i], {
+          for (let i = 0; i < total; i += 1) {
+            onProgress?.(i + 1, total);
+            await showExportPage(i);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const node = exportRef.current?.firstElementChild;
+            if (!node) throw new Error('PDF page did not render');
+            const canvas = await html2canvas(node, {
               scale: 2,
               backgroundColor: '#ffffff',
               logging: false,
@@ -393,7 +475,8 @@ const ReportDocument = forwardRef(function ReportDocument({ report, meta, settin
           }
           pdf.save(fileName);
         } finally {
-          setExporting(false);
+          exportWaiter.current = null;
+          setExportPage(null);
         }
       },
     }),
@@ -414,33 +497,34 @@ const ReportDocument = forwardRef(function ReportDocument({ report, meta, settin
         <div data-part="header">
           <Header meta={meta} settings={settings} institution={institution} />
         </div>
-        <Table report={report} settings={settings} layout={layout} from={0} to={report.rows.length} />
+        <Table report={report} settings={settings} layout={layout} rows={plan.unique} />
         <div data-part="footer">
           <Footer meta={meta} settings={settings} />
         </div>
       </div>
 
-      {/* প্রিভিউ */}
+      {/* প্রিভিউ — শুধু কাছাকাছি পৃষ্ঠা আঁকা হয় */}
       <div ref={previewRef} className="w-full space-y-4">
         {pages.map((page, i) => (
-          <div
+          <PreviewPage
             key={`${i}-${page.from}`}
-            className="mx-auto overflow-hidden rounded-sm shadow-[0_4px_18px_rgba(15,23,42,0.18)] ring-1 ring-slate-200"
-            style={{ width: size.w * scale, height: size.h * scale }}
-          >
-            <div style={{ width: size.w, height: size.h, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-              {renderPage(page, i)}
-            </div>
-          </div>
+            eager={pages.length <= EAGER_PAGES || i < EAGER_PAGES}
+            width={size.w * scale}
+            height={size.h * scale}
+            label={digits(`পৃষ্ঠা ${i + 1} / ${pages.length}`, settings)}
+            render={() => (
+              <div style={{ width: size.w, height: size.h, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+                {renderPage(page, i)}
+              </div>
+            )}
+          />
         ))}
       </div>
 
-      {/* PDF তৈরির সময় আসল মাপের পৃষ্ঠা */}
-      {exporting && (
+      {/* PDF তৈরির সময় আসল মাপের একটি পৃষ্ঠা */}
+      {exportPage != null && pages[exportPage] && (
         <div ref={exportRef} aria-hidden="true" className="pointer-events-none fixed left-[-100000px] top-0">
-          {pages.map((page, i) => (
-            <div key={`${i}-${page.from}`}>{renderPage(page, i)}</div>
-          ))}
+          {renderPage(pages[exportPage], exportPage)}
         </div>
       )}
     </>

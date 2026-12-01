@@ -1,5 +1,5 @@
 // Device → Time Settings → ইউজারকে শিফটে যুক্ত করা
-// বাম: হাজিরা তালিকার যেসব ইউজার এই শিফটে এখনো নেই (Time_AllUser − Time_ShiftSetting)
+// বাম: ফিল্টারের (ইউজার টাইপ, সেশন, সাব-ক্লাস, আবাসিক) যেসব ইউজার কোনো শিফটে নেই — শিফটে যুক্ত করলে হাজিরা তালিকায় নিজে থেকেই যোগ হয়
 // ডান: যারা যুক্ত আছে (Time_ShiftSetting) — একটি সুইচ বা পুরো ইউজার সরানো যায়
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
@@ -10,7 +10,7 @@ import SvgIcon from '../../components/icons/SvgIcon';
 import DefaultSelect from '../../components/Forms/DefaultSelect';
 import { useGetUserTypesQuery } from '../../features/userType/userTypeSlice';
 import { useGetSessionsQuery } from '../../features/session/sessionSlice';
-import { useGetClassListQuery } from '../../features/class/classQuerySlice';
+import { useGetSubClassListQuery } from '../../features/class/classQuerySlice';
 import { useGetResidentialQuery } from '../../features/settings/settingsQuerySlice';
 import {
   useCreateTimeSettingMutation,
@@ -56,7 +56,7 @@ const groupAssigned = (rows) => {
     seen.add(r.ID);
     const key = `${r.UserID}-${r.ShiftID}`;
     if (!map.has(key)) {
-      map.set(key, { key, UserID: r.UserID, UserCode: r.UserCode, UserName: r.UserName, FatherName: r.FatherName, ClassName: r.ClassName, ShiftNameBangla: r.ShiftNameBangla, items: [] });
+      map.set(key, { key, UserID: r.UserID, UserCode: r.UserCode, UserName: r.UserName, FatherName: r.FatherName, ClassName: r.SubClassName || r.ClassName, ShiftNameBangla: r.ShiftNameBangla, items: [] });
     }
     map.get(key).items.push({ ID: r.ID, TypeNameBangla: r.TypeNameBangla });
   });
@@ -66,7 +66,7 @@ const groupAssigned = (rows) => {
 const pendingMessage = (error) => {
   const text = String(error?.data?.message || error?.data?.error || '');
   if (/switch/i.test(text)) return 'এই শিফটে এখনো কোনো সময়সূচি নেই — উপরে সময়সূচি যোগ করুন।';
-  if (/users/i.test(text)) return 'এই ফিল্টারে হাজিরা তালিকায় কোনো ইউজার নেই। আগে "List Create" থেকে তালিকা তৈরি করুন।';
+  if (/users/i.test(text)) return 'এই ফিল্টারে কোনো ইউজার নেই।';
   return errorText(error, 'তথ্য আনা যায়নি।');
 };
 
@@ -118,21 +118,21 @@ UserCell.propTypes = { user: PropTypes.object.isRequired, extra: PropTypes.strin
 const AssignUsersPanel = ({ shifts }) => {
   // সব ড্রপডাউন DefaultSelect (react-hook-form) — মান watch দিয়ে পড়া হয়
   const methods = useForm({
-    defaultValues: { ShiftID: '', UserTypeID: String(STUDENT_TYPE), SessionID: '', ClassID: '', ResidentialID: '', DeviceID: '' },
+    defaultValues: { ShiftID: '', UserTypeID: String(STUDENT_TYPE), SessionID: '', SubClassID: '', ResidentialID: '', DeviceID: '' },
   });
   const { watch, setValue } = methods;
-  const [shiftId, userTypeId, sessionId, classId, residentialId, deviceId] = watch([
+  const [shiftId, userTypeId, sessionId, subClassId, residentialId, deviceId] = watch([
     'ShiftID',
     'UserTypeID',
     'SessionID',
-    'ClassID',
+    'SubClassID',
     'ResidentialID',
     'DeviceID',
   ]);
   const shift = shifts.find((s) => String(s.ID) === String(shiftId ?? '')) || null;
   const filters = useMemo(
-    () => ({ userTypeId: String(userTypeId ?? ''), sessionId: String(sessionId ?? ''), classId: String(classId ?? ''), residentialId: String(residentialId ?? '') }),
-    [userTypeId, sessionId, classId, residentialId]
+    () => ({ userTypeId: String(userTypeId ?? ''), sessionId: String(sessionId ?? ''), subClassId: String(subClassId ?? ''), residentialId: String(residentialId ?? '') }),
+    [userTypeId, sessionId, subClassId, residentialId]
   );
   const [pendingSearch, setPendingSearch] = useState('');
   const [assignedSearch, setAssignedSearch] = useState('');
@@ -179,14 +179,14 @@ const AssignUsersPanel = ({ shifts }) => {
 
   const { data: userTypes = EMPTY } = useGetUserTypesQuery();
   const { data: sessions = EMPTY } = useGetSessionsQuery();
-  const { data: classes = EMPTY } = useGetClassListQuery();
+  const { data: subClasses = EMPTY } = useGetSubClassListQuery();
   const { data: residentials = EMPTY } = useGetResidentialQuery();
 
   const isStudent = Number(filters.userTypeId) === STUDENT_TYPE;
   const query = {
     UserTypeID: filters.userTypeId,
     SessionID: isStudent ? filters.sessionId : '',
-    ClassID: isStudent ? filters.classId : '',
+    SubClassID: isStudent ? filters.subClassId : '',
     ResidentialID: isStudent ? filters.residentialId : '',
     ShiftID: shift?.ID,
   };
@@ -198,7 +198,7 @@ const AssignUsersPanel = ({ shifts }) => {
   const assignedQuery = useGetTimeSettingsFilteredQuery({
     UserTypeID: query.UserTypeID,
     SessionID: query.SessionID,
-    ClassID: query.ClassID,
+    SubClassID: query.SubClassID,
     ResidentialStatusId: query.ResidentialID,
     ShiftID: shift?.ID ?? '',
   }, { skip: skipPending }); // ইউজার টাইপ (+ শিক্ষার্থীর সেশন) ছাড়া কিছু দেখাবে না
@@ -237,7 +237,7 @@ const AssignUsersPanel = ({ shifts }) => {
   // ইউজার টাইপ বদলালে শিক্ষার্থীর ফিল্টারগুলো খালি
   const onUserTypeChange = () => {
     setValue('SessionID', '');
-    setValue('ClassID', '');
+    setValue('SubClassID', '');
     setValue('ResidentialID', '');
   };
 
@@ -265,7 +265,7 @@ const AssignUsersPanel = ({ shifts }) => {
     if (!selectedPendingUsers.length) return;
     const settings = selectedPendingUsers.flatMap((u) => u.switches.map((sw) => ({ UserID: u.UserID, ShiftID: sw.ShiftID, SwitchID: sw.SwitchID })));
     try {
-      await createTimeSetting({ settings }).unwrap();
+      await createTimeSetting({ settings, SessionID: query.SessionID }).unwrap(); // সেশন: হাজিরা তালিকায় কোন ভর্তি ধরা হবে
       toast.success(`${selectedPendingUsers.length} জন ইউজার ${shift.ShiftNameBangla} শিফটে যুক্ত হয়েছে`);
       setPendingSel(new Set());
     } catch (error) {
@@ -341,12 +341,12 @@ const AssignUsersPanel = ({ shifts }) => {
               defaultValue="সেশন নির্বাচন করুন"
             />
             <DefaultSelect
-              label="শ্রেণী"
-              registerKey="ClassID"
-              options={classes}
-              valueField="ClassID"
-              nameField="ClassName"
-              defaultValue="সব শ্রেণী"
+              label="সাব-ক্লাস"
+              registerKey="SubClassID"
+              options={subClasses}
+              valueField="SubClassID"
+              nameField="SubClass"
+              defaultValue="সব সাব-ক্লাস"
             />
             <DefaultSelect
               label="আবাসিক অবস্থা"
@@ -381,7 +381,7 @@ const AssignUsersPanel = ({ shifts }) => {
               <p className={`p-8 text-center text-sm ${pendingQuery.data.listCount ? 'text-emerald-700' : 'text-slate-500'}`}>
                 {pendingQuery.data.listCount
                   ? 'সবাই কোনো না কোনো শিফটে যুক্ত আছে ✓'
-                  : 'এই ফিল্টারে হাজিরা তালিকায় কোনো ইউজার নেই। আগে "List Create" থেকে তালিকা তৈরি করুন।'}
+                  : 'এই ফিল্টারে কোনো ইউজার নেই।'}
               </p>
             )}
             {visiblePending.length > 0 && (
