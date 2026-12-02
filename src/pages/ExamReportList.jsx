@@ -68,8 +68,12 @@ import {
   NUMBER_SHEET_FIELDS,
   ORIENTATIONS,
   PAPERS,
+  SIGN_OFFSET_MAX,
+  SIGN_OFFSET_MIN,
+  SIGN_OFFSET_STEP,
   SORT_KEYS,
   TITLE_DEFAULT,
+  clampSignOffset,
   columnCount,
   loadNumberSheetSettings,
   maxFieldsFor,
@@ -227,6 +231,17 @@ const ExamReportList = ({ pageTitle }) => {
   const changeNumberSetting = (patch) => {
     setNumberSettings((prev) => ({ ...prev, ...patch }));
   };
+
+  /* The signature offset is nudged while watching the paper, so it is saved
+     straight away instead of waiting for the settings modal — the modal
+     reloads from storage when it opens and would otherwise drop it. */
+  const changeSignOffset = (value) => {
+    const next = { ...numberSettings, signOffset: clampSignOffset(value) };
+    saveNumberSheetSettings(langId, next);
+    setNumberSettings(next);
+  };
+
+  const signOffset = clampSignOffset(numberSettings.signOffset);
 
   // ⭐ সেটিংস মডাল যে তালিকা ও যে কি থেকে পড়ে, ড্রপডাউনও হুবহু সেটাই
   const numberFieldLimit = maxFieldsFor(numberSettings.columns);
@@ -1189,6 +1204,58 @@ const ExamReportList = ({ pageTitle }) => {
                               d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </div>
+                      </div>
+
+                      {/* স্বাক্ষরের ঘর দুইটা উপরে-নিচে — কাগজ দেখতে দেখতেই
+                          সরানো যায়, আর সাথে সাথেই সেভ হয়ে যায় */}
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[12px] font-medium text-slate-500 whitespace-nowrap">
+                          স্বাক্ষর:
+                        </span>
+
+                        <div className="flex items-center rounded-lg border border-violet-300 bg-white">
+                          <button
+                            type="button"
+                            onClick={() => changeSignOffset(signOffset - SIGN_OFFSET_STEP)}
+                            disabled={signOffset <= SIGN_OFFSET_MIN}
+                            title="স্বাক্ষর উপরে ওঠান"
+                            className="h-[34px] w-8 rounded-l-lg text-lg font-bold leading-none text-slate-600 transition hover:bg-violet-50 hover:text-violet-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            −
+                          </button>
+
+                          <input
+                            type="number"
+                            min={SIGN_OFFSET_MIN}
+                            max={SIGN_OFFSET_MAX}
+                            step={1}
+                            value={signOffset}
+                            onChange={(e) => changeSignOffset(e.target.value)}
+                            title="ঋণাত্মক উপরে, ধনাত্মক নিচে"
+                            className="w-14 border-x border-violet-200 py-1.5 text-center text-sm font-semibold text-slate-700 outline-none"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => changeSignOffset(signOffset + SIGN_OFFSET_STEP)}
+                            disabled={signOffset >= SIGN_OFFSET_MAX}
+                            title="স্বাক্ষর নিচে নামান"
+                            className="h-[34px] w-8 rounded-r-lg text-lg font-bold leading-none text-slate-600 transition hover:bg-violet-50 hover:text-violet-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        {signOffset !== 0 && (
+                          <button
+                            type="button"
+                            onClick={() => changeSignOffset(0)}
+                            title="আগের জায়গায়"
+                            className="text-[12px] font-medium text-slate-500 hover:text-violet-700 whitespace-nowrap"
+                          >
+                            রিসেট
+                          </button>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1.5">

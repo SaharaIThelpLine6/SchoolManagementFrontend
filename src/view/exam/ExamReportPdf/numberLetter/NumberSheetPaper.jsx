@@ -4,6 +4,7 @@ import {
   cellValue,
   clampBlankRows,
   clampFont,
+  clampSignOffset,
   clampWatermark,
   columnCount,
   defaultNumberSheetSettings,
@@ -59,6 +60,7 @@ const NumberSheetPaper = ({
   const cols = columnCount(cfg.columns);
   const font = clampFont(cfg.fontSize);
   const rowH = rowHeightMm(cfg);
+  const signOffset = clampSignOffset(cfg.signOffset);
 
   const fields = useMemo(() => resolveFields(cfg), [cfg]);
   const widths = useMemo(() => fieldPercents(fields), [fields]);
@@ -209,7 +211,7 @@ const NumberSheetPaper = ({
     cfg.showHeader, cfg.showLogo, cfg.showExamBand, cfg.showMeta,
     cfg.showExaminer, cfg.showFooterSign,
     info.institutionName, info.address, info.examName, info.subClassName,
-    titleText(cfg), info.examinerName,
+    titleText(cfg), info.examinerName, info.kitabName,
     cfg.showSubmissionDate, submissionDateLabel(cfg),
     printRows.length,
   ].join('|');
@@ -315,6 +317,12 @@ const NumberSheetPaper = ({
               {/* Only the session chosen in the filter. The Hijri name is a
                   separate field and was being joined on with a slash. */}
               {toBn(info.sessionName || info.sessionAraName)}
+            </div>
+          )}
+          {info.examName && (
+            <div className="ns-meta-cell">
+              <span className="ns-meta-lbl">পরীক্ষা: </span>
+              {info.examName}
             </div>
           )}
           <div className="ns-meta-cell">
@@ -520,7 +528,17 @@ const NumberSheetPaper = ({
           border-right: 0.3mm solid ${RULE};
           background: ${HEAD_BG};
           -webkit-print-color-adjust: exact; print-color-adjust: exact;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+
+          /* A long name wraps onto a second line instead of being cut off
+             with an ellipsis; past two lines it is still clipped, so the
+             header cannot grow without bound. */
+          white-space: normal;
+          overflow-wrap: anywhere;
+          line-height: 1.25;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
         .ns-meta-cell:last-child { border-right: 0; }
         .ns-meta-total { flex: 0.6; text-align: center; }
@@ -566,6 +584,13 @@ const NumberSheetPaper = ({
           background: ${HEAD_BG};
           -webkit-print-color-adjust: exact; print-color-adjust: exact;
           font-weight: 700;
+
+          /* Headings wrap; body cells deliberately do not, so every row keeps
+             the exact height the page count was measured with. */
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-overflow: clip;
+          height: auto;
         }
         .ns-table .ns-txt { padding-left: 1.5mm; }
 
@@ -579,7 +604,16 @@ const NumberSheetPaper = ({
         .ns-foot { background: transparent; }
 
         .ns-foot { margin-top: auto; padding-top: 2mm; }
-        .ns-signs { display: flex; justify-content: space-between; gap: 8mm; }
+        .ns-signs {
+          display: flex; justify-content: space-between; gap: 8mm;
+
+          /* Offset with position, not transform or margin. A margin would
+             change the page height and so the row count measured earlier,
+             and Chrome drops some transforms when printing; an offset box
+             moves on screen and on paper alike and shifts nothing else. */
+          position: relative;
+          top: ${signOffset}px;
+        }
         .ns-sign {
           width: 40mm; text-align: center;
           border-top: 0.35mm solid ${RULE};
