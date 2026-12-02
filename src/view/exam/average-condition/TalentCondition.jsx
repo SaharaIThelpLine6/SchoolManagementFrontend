@@ -56,11 +56,11 @@ const TalentCondition = ({ sharedStepData, setSharedStepData }) => {
   useEffect(() => {
     if (sharedStepData?.examDivitions && sharedStepData?.examDivitions.length > 0) {
       const conditionById = new Map(
-        (sharedStepData.telenetCondition || []).map(({ DivisionID, checked }) => [DivisionID, checked])
+        (sharedStepData.telenetCondition || []).map(({ DivisionID, checked }) => [String(DivisionID), checked])
       );
 
       const updatedChecked = sharedStepData.examDivitions.map((division) =>
-        Boolean(conditionById.get(division.ID))
+        Boolean(conditionById.get(String(division.ID)))
       );
 
       sharedStepData.examDivitions.forEach((division, index) => {

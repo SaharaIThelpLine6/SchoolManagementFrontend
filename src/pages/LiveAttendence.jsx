@@ -328,7 +328,7 @@ export default function LiveAttendence() {
     [date]
   );
   const updatedAt = fulfilledTimeStamp
-    ? new Date(fulfilledTimeStamp).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    ? toBnDisplay(new Date(fulfilledTimeStamp).toTimeString().slice(0, 8))
     : null;
 
   const metaOf = (u, extra) => [`আইডি: ${toBnDigits(u.UserCode)}`, classOf(u), extra].filter(Boolean).join(" · ");

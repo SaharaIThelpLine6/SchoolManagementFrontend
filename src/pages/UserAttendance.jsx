@@ -6,6 +6,7 @@ import { useGetSessionsQuery } from '../features/session/sessionSlice';
 import { useGetClassListQuery, useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import DatePickerOne from '../components/Forms/DatePicker/DatePickerOne';
 import DefaultInput from '../components/Forms/DefaultInput';
+import { toBnDisplay } from '../view/deviceTimeSettings/timeUtils';
 
 const UserAttendance = () => {
   const methods = useForm();
@@ -52,21 +53,7 @@ const UserAttendance = () => {
     )
     : currentData;
 
-  const formatTime = (time) => {
-    if (!time) return "-";
-
-    const [hour, minute, second] = time.split(":");
-
-    const d = new Date();
-    d.setHours(+hour, +minute, +second);
-
-    return d.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true,
-    });
-  };
+  const formatTime = (time) => (time ? toBnDisplay(time) : "-");
 
   const maskPhone = (phone) => {
     if (!phone) return "";

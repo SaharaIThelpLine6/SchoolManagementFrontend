@@ -14,6 +14,11 @@ export const toMinutes = (hhmm) => {
   return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
 };
 
+// সুইচের ক্রম: আগে শুরুর সময়, শুরু একই হলে শেষের সময়; সময় না থাকলে সবার শেষে
+const orderMinutes = (value) => toMinutes(toHHMM(value)) ?? 24 * 60;
+export const bySwitchTime = (a, b) =>
+  orderMinutes(a.StartTime) - orderMinutes(b.StartTime) || orderMinutes(a.EndTime) - orderMinutes(b.EndTime);
+
 // "06:30" → "6:30 AM"
 export const toDisplay = (hhmm) => {
   if (!hhmm) return '--:--';
@@ -25,12 +30,21 @@ export const toDisplay = (hhmm) => {
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 export const toBnDigits = (value) => String(value ?? '').replace(/\d/g, (d) => BN_DIGITS[d]);
 
-// "06:30" → "০৬:৩০ পূর্বাহ্ণ"
-export const toBnDisplay = (hhmm) => {
-  if (!hhmm) return '--:--';
-  const [h, m] = hhmm.split(':').map(Number);
-  const hour12 = String(h % 12 || 12).padStart(2, '0');
-  return `${toBnDigits(`${hour12}:${String(m).padStart(2, '0')}`)} ${h >= 12 ? 'অপরাহ্ণ' : 'পূর্বাহ্ণ'}`;
+// দিনের ভাগ (২৪ ঘণ্টার হিসাবে): ০৪–১১ সকাল · ১২–১৪ দুপুর · ১৫–১৮ বিকাল · ১৯–০৩ রাত
+// হাজিরার সব পেজ ও রিপোর্টে সময় এখান থেকেই আসে
+export const dayPart = (hour) => {
+  if (hour >= 4 && hour < 12) return 'সকাল';
+  if (hour >= 12 && hour < 15) return 'দুপুর';
+  if (hour >= 15 && hour < 19) return 'বিকাল';
+  return 'রাত';
+};
+
+// "06:30" → "সকাল ০৬:৩০"; সেকেন্ড থাকলে সেটাও: "06:30:15" → "সকাল ০৬:৩০:১৫"
+export const toBnDisplay = (time) => {
+  if (!time) return '--:--';
+  const [h, ...rest] = time.split(':').map(Number);
+  const clock = [h % 12 || 12, ...rest].map((n) => String(n).padStart(2, '0')).join(':');
+  return `${dayPart(h)} ${toBnDigits(clock)}`;
 };
 
 // সার্ভার (routes/attendance.js → toBangladeshSqlTime) ISO সময় নিয়ে তার সাথে ৬ ঘণ্টা যোগ করে।
