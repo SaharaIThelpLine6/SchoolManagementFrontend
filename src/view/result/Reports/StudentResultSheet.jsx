@@ -687,6 +687,21 @@ const THEMES = {
 
 const SHEET_FONT = '"SolaimanLipiNormal", "SolaimanLipi", serif';
 
+// ✅ নাম + শর্ট ঠিকানা এক লাইনে আঁটবে কি না বুঝতে canvas দিয়ে টেক্সটের চওড়া মাপা
+//    (প্রিভিউ ও প্রিন্ট একই JS থেকে রেন্ডার হয়, তাই দুই জায়গায় একই ফল)
+let _measureCtx = null;
+const measureTextPx = (text, px, weight = 400) => {
+    if (!text) return 0;
+    try {
+        if (!_measureCtx) _measureCtx = document.createElement("canvas").getContext("2d");
+        if (_measureCtx) {
+            _measureCtx.font = `${weight} ${px}px ${SHEET_FONT}`;
+            return _measureCtx.measureText(text).width;
+        }
+    } catch (e) { }
+    return String(text).length * px * 0.55; // canvas না পেলে আনুমানিক
+};
+
 const bg = (color) => ({
     backgroundColor: color,
     boxShadow: `inset 0 0 0 1000px ${color}`,
@@ -917,6 +932,14 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     useEffect(() => { localStorage.setItem(LS_NAME_WEIGHT, nameWeight); }, [nameWeight]);
     useEffect(() => { localStorage.setItem(LS_NAME_SIZE, String(nameSize)); }, [nameSize]);
     useEffect(() => { localStorage.setItem(LS_SHORT_ADDR, String(showShortAddr)); }, [showShortAddr]);
+
+    // SolaimanLipi লোড হওয়ার আগে মাপলে fallback ফন্টের মাপ আসে — লোড শেষে আবার রেন্ডার
+    const [fontsReadyTick, setFontsReadyTick] = useState(0);
+    useEffect(() => {
+        let alive = true;
+        document.fonts?.ready?.then(() => { if (alive) setFontsReadyTick((n) => n + 1); }).catch(() => { });
+        return () => { alive = false; };
+    }, []);
     useEffect(() => { localStorage.setItem(LS_BN_ADDR_TYPE, bnAddrType); }, [bnAddrType]);
 
     const fs = (px) => `${(px * fontScale) / 100}px`;
@@ -1103,6 +1126,25 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         showCol.total, showCol.gpa, showCol.grade, showCol.pos,
     ]);
 
+    const nameColW = useMemo(() => {
+        if (isLandscape) return nameW;
+        const fixedNoName =
+            (showCol.sl ? COL.sl : 0) +
+            (showCol.admission ? COL.admission : 0) +
+            (showCol.id ? COL.id : 0) +
+            (hasJoint ? JOINT_LABEL_W : 0) +
+            (showCol.total ? COL.total : 0) +
+            (showCol.gpa ? COL.gpa : 0) +
+            (showCol.grade ? COL.grade : 0) +
+            (showCol.pos ? COL.pos : 0);
+        // pageBox এর দুই পাশে ৩px প্যাডিং
+        const rest = PAGE_W - 6 - fixedNoName - (subjectColW || 0) * subjectPassNumbers.length;
+        return Math.max(nameW, rest);
+    }, [
+        isLandscape, nameW, PAGE_W, COL, JOINT_LABEL_W, hasJoint, subjectColW, subjectPassNumbers.length,
+        showCol.sl, showCol.admission, showCol.id, showCol.total, showCol.gpa, showCol.grade, showCol.pos,
+    ]);
+
     const studentResultsDetails = Array.isArray(transformedData?.studentResults)
         ? transformedData.studentResults
         : [];
@@ -1226,11 +1268,45 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     /* ═══════════════════════════════════════════════════════════
        PAGE BREAK / ROW CAPACITY
        ═══════════════════════════════════════════════════════════ */
+    // ✅ শর্ট ঠিকানা সহ নাম এক লাইনে না আঁটলে সেই শিক্ষার্থীর সারি উঁচু হবে (লেখা ছোট হবে না)
+    //    Map: student object → true (দুই লাইন)
+    const twoLineMap = useMemo(() => {
+        const map = new Map();
+        if (!showShortAddr || !showCol.name) return map;
+        if (!isShort && hasExtras) return map; // পিতার নাম সহ মোড আগে থেকেই ২ লাইনের
+        const scale = fontScale / 100;
+        const base = isShort ? Math.min(nameSize, 15) : nameSize;
+        // ঘরের ভেতরের জায়গা: নরমাল = ৮px+৩px প্যাডিং, সংক্ষিপ্ত = ৬px+৩px, সাথে বর্ডার
+        const availW = (isShort ? SHORT_NAME_W - 10 : nameColW - 12) * 0.97;
+        studentResultsDetails.forEach((s) => {
+            const addr = getShortAddress(s?.User, lang, bnAddrType);
+            if (!addr) return;
+            const w =
+                measureTextPx(getStudentName(s?.User, lang), base * scale, nameFontWeight) +
+                measureTextPx(` - ${addr}`, Math.max(10, base - 2) * scale, 400);
+            if (w > availW) map.set(s, true);
+        });
+        return map;
+        // fontsReadyTick: ফন্ট লোড হলে আবার মাপা
+    }, [
+        showShortAddr, showCol.name, isShort, hasExtras, fontScale, nameSize, nameFontWeight,
+        SHORT_NAME_W, nameColW, studentResultsDetails, lang, bnAddrType, fontsReadyTick,
+    ]);
+
+    // দুই লাইনের সারির উচ্চতা = নামের লাইন + ঠিকানার লাইন (line-height 1.3) + উপরে-নিচে ফাঁকা
+    const twoLineRowH = (base) =>
+        Math.ceil((base + Math.max(10, base - 2)) * (fontScale / 100) * 1.3) + 6;
+
+    /* ═══════════════════════════════════════════════════════════
+       PAGE BREAK / ROW CAPACITY (প্রতি সারির নিজস্ব উচ্চতা)
+       ═══════════════════════════════════════════════════════════ */
     const pagesInfo = useMemo(() => {
         const list = studentResultsDetails;
         const baseRow = isShort ? SHORT_ROW_H : ROW_H;
+        const tallRow = Math.max(baseRow, twoLineRowH(isShort ? Math.min(nameSize, 15) : nameSize));
+        const heightOf = (s) => (twoLineMap.get(s) ? tallRow : baseRow);
 
-        if (!list.length) return [{ students: [], rowH: baseRow, perCol: 1 }];
+        if (!list.length) return [{ students: [], rowHs: [], perCol: 1 }];
 
         const getAvail = (headerOn, sigOn) => {
             const top = isShort
@@ -1239,9 +1315,25 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             const sig = sigOn ? SIGNATURE_H + SIGNATURE_MARGIN : 0;
             return PAGE_H - top - sig - FOOTER_RESERVE - SAFETY;
         };
-        const perColOf = (avail) => Math.max(1, Math.floor(avail / SHORT_ROW_H));
-        const capOf = (avail) =>
-            isShort ? perColOf(avail) * 2 : Math.max(1, Math.floor(avail / ROW_H));
+
+        // একটা কলামে (avail উচ্চতায়) items[from..] থেকে কয়টা আঁটে
+        const fitCol = (items, from, avail) => {
+            let sum = 0;
+            let n = 0;
+            for (let i = from; i < items.length; i++) {
+                const h = heightOf(items[i]);
+                if (sum + h > avail) break;
+                sum += h;
+                n += 1;
+            }
+            return n;
+        };
+        // পুরো পেজে কয়টা আঁটে (সংক্ষিপ্তে বাম কলাম ভরে তারপর ডান কলাম)
+        const capOf = (items, avail) => {
+            const left = Math.max(1, fitCol(items, 0, avail));
+            if (!isShort) return left;
+            return left + fitCol(items, left, avail);
+        };
 
         const infos = [];
         let remaining = [...list];
@@ -1252,7 +1344,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             const sigOn = pageOptions.everyPageSignature;
 
             const availWith = getAvail(headerOn, true);
-            const capWith = capOf(availWith);
+            const capWith = capOf(remaining, availWith);
 
             let take;
             let availUsed;
@@ -1267,46 +1359,40 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                 availUsed = availWith;
             } else {
                 const availNo = getAvail(headerOn, false);
-                const capNo = capOf(availNo);
-                if (remaining.length <= capNo) {
-                    take = capWith;
-                } else {
-                    take = capNo;
-                }
+                const capNo = capOf(remaining, availNo);
+                // বাকি সব এই পেজে আঁটলেও সিগনেচারের জায়গা রাখতে capWith নিই, যাতে শেষ পেজে সিগনেচার বসে
+                take = remaining.length <= capNo ? capWith : capNo;
                 availUsed = availNo;
             }
+            take = Math.max(1, take);
 
             const students = remaining.slice(0, take);
             remaining = remaining.slice(take);
 
-            let perCol = 1;
-            let rowH = baseRow;
+            const baseHs = students.map(heightOf);
+            const full = !isLast || take === capWith;
 
+            let perCol = take;
+            let colSum = baseHs.reduce((a, b) => a + b, 0);
             if (isShort) {
-                perCol = isLast ? perColOf(availUsed) : Math.max(1, Math.ceil(take / 2));
-                const full = !isLast || take === capWith;
-                if (full) {
-                    rowH = Math.max(
-                        SHORT_ROW_H,
-                        Math.min(SHORT_ROW_H * MAX_STRETCH, Math.floor(availUsed / perCol))
-                    );
-                }
-            } else {
-                const full = !isLast || take === capWith;
-                if (full) {
-                    rowH = Math.max(
-                        ROW_H,
-                        Math.min(ROW_H * MAX_STRETCH, Math.floor(availUsed / take))
-                    );
-                }
+                perCol = Math.min(take, Math.max(1, fitCol(students, 0, availUsed)));
+                const leftSum = baseHs.slice(0, perCol).reduce((a, b) => a + b, 0);
+                const rightSum = baseHs.slice(perCol).reduce((a, b) => a + b, 0);
+                colSum = Math.max(leftSum, rightSum);
             }
 
-            infos.push({ students, rowH, perCol });
+            // পেজ ভরা থাকলে ফাঁকা জায়গা ভরাতে সব সারি সমান অনুপাতে লম্বা (সর্বোচ্চ MAX_STRETCH)
+            const stretch = full && colSum > 0
+                ? Math.max(1, Math.min(MAX_STRETCH, availUsed / colSum))
+                : 1;
+            const rowHs = baseHs.map((h) => Math.floor(h * stretch));
+
+            infos.push({ students, rowHs, perCol });
             idx += 1;
         }
 
         return infos;
-    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H]);
+    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize]);
 
     const pages = useMemo(() => pagesInfo.map((p) => p.students), [pagesInfo]);
 
@@ -1560,9 +1646,29 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             </span>
         ) : null;
 
+    // দুই লাইন: উপরে নাম, নিচে ঠিকানা — ফন্ট সাইজ এক লাইনের মতোই, সারি উঁচু হয়
+    const renderTwoLineName = (name, addr, baseSize) => {
+        const line = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.3 };
+        return (
+            <>
+                <div style={{ ...line, fontSize: fs(baseSize), fontWeight: nameFontWeight }}>{name}</div>
+                <div style={{ ...line, fontSize: fs(Math.max(10, baseSize - 2)), fontWeight: 400, color: C.muted }}>{addr}</div>
+            </>
+        );
+    };
+
     const renderNameCell = (studentResult, rowBg, tdBase, rowSpan = 1) => {
         const studentName = getStudentName(studentResult?.User, lang);
         const shortAddr = getShortAddrText(studentResult);
+        // padding: শুরুতে ৮px + শেষে ৩px + বর্ডার
+        if (!hasExtras && twoLineMap.get(studentResult)) {
+            return (
+                <td rowSpan={rowSpan} style={{
+                    ...tdBase, ...bg(rowBg), textAlign: "start",
+                    paddingInlineStart: "8px", whiteSpace: "normal", lineHeight: "normal",
+                }}>{renderTwoLineName(studentName, shortAddr, nameSize)}</td>
+            );
+        }
         if (!hasExtras) {
             return (
                 <td rowSpan={rowSpan} style={{
@@ -1757,6 +1863,11 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         const divFg = gc.fg;
         const fatherOpt = NAME_EXTRA_OPTIONS.find((o) => o.key === "father");
         const fatherName = fatherOpt ? getExtraValue(studentResult, fatherOpt) : "";
+        const shortName = getStudentName(studentResult?.User, lang);
+        const shortAddr = getShortAddrText(studentResult);
+        const shortBase = Math.min(nameSize, 15);
+        // padding: শুরুতে ৬px + শেষে ৩px + বর্ডার
+        const shortTwoLine = !!twoLineMap.get(studentResult);
 
         return (
             <tr key={studentResult.ID ?? globalIndex} style={{ background: rowBg, height: `${rowH}px` }}>
@@ -1767,9 +1878,11 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                     // ✅ নামের সেটিং এখানেও প্রযোজ্য (সংক্ষিপ্ত মোডে সর্বোচ্চ ১৫px)
                     fontSize: fs(Math.min(nameSize, 15)),
                     fontWeight: nameFontWeight,
+                    ...(shortTwoLine ? { whiteSpace: "normal", lineHeight: "normal" } : {}),
                 }}>
-                    {getStudentName(studentResult?.User, lang)}
-                    {renderShortAddr(getShortAddrText(studentResult), Math.min(nameSize, 15))}
+                    {shortTwoLine
+                        ? renderTwoLineName(shortName, shortAddr, shortBase)
+                        : <>{shortName}{renderShortAddr(shortAddr, shortBase)}</>}
                 </td>
                 <td style={{
                     ...shortTd, ...bg(rowBg), textAlign: "start",
@@ -1783,7 +1896,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         );
     };
 
-    const renderShortTable = (rows, startIndex, rowH) => (
+    const renderShortTable = (rows, startIndex, rowHs) => (
         <div style={{ width: `${SHORT_TABLE_W}px`, flexShrink: 0 }}>
             <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
                 <colgroup>
@@ -1802,7 +1915,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                         <th style={thStrong}>{LABELS.grade}</th>
                     </tr>
                 </thead>
-                <tbody>{rows.map((s, i) => renderShortRow(s, startIndex + i, rowH))}</tbody>
+                <tbody>{rows.map((s, i) => renderShortRow(s, startIndex + i, rowHs[i] ?? SHORT_ROW_H))}</tbody>
             </table>
         </div>
     );
@@ -1816,7 +1929,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         const offset = pages.slice(0, pageIndex).reduce((sum, chunk) => sum + chunk.length, 0);
         const headerVisible = showHeaderOnPage(pageIndex);
         const signatureVisible = showSignatureOnPage(pageIndex);
-        const info = pagesInfo[pageIndex] || { rowH: isShort ? SHORT_ROW_H : ROW_H, perCol: 1 };
+        const info = pagesInfo[pageIndex] || { rowHs: [], perCol: 1 };
 
         const signature = signatureVisible ? (
             <SignatureSection
@@ -1851,8 +1964,8 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                         alignItems: "flex-start", justifyContent: "space-between",
                         gap: `${SHORT_COL_GAP}px`,
                     }}>
-                        {renderShortTable(leftRows, offset, info.rowH)}
-                        {renderShortTable(rightRows, offset + leftRows.length, info.rowH)}
+                        {renderShortTable(leftRows, offset, info.rowHs.slice(0, info.perCol))}
+                        {renderShortTable(rightRows, offset + leftRows.length, info.rowHs.slice(info.perCol))}
                     </div>
                     {signature}
                     {pageFooter}
@@ -1866,7 +1979,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                 <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
                     {renderColGroup()}
                     <thead>{renderColumnHeaderRow()}</thead>
-                    <tbody>{students.map((s, i) => renderRow(s, offset + i, info.rowH))}</tbody>
+                    <tbody>{students.map((s, i) => renderRow(s, offset + i, info.rowHs[i] ?? ROW_H))}</tbody>
                 </table>
                 {signature}
                 {pageFooter}

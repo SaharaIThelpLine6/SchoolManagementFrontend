@@ -15,7 +15,9 @@ export const LANGUAGE_OPTIONS = [
 ];
 export const DEFAULT_LANGUAGE = "bn";
 
-const SHEET_FONT = "'SolaimanLipi', 'Noto Sans Bengali', 'Kalpurush', sans-serif";
+// ✅ অ্যাপে SolaimanLipi ফন্ট "SolaimanLipiNormal" নামে রেজিস্টার করা (StudentResultSheet এর মতো) —
+//    তাই সেটা আগে, না পেলে "SolaimanLipi", তারপর fallback
+const SHEET_FONT = "'SolaimanLipiNormal', 'SolaimanLipi', 'Noto Sans Bengali', 'Kalpurush', sans-serif";
 
 const TRANSLATIONS = {
     bn: {
@@ -93,6 +95,22 @@ const TRANSLATIONS = {
         present: "উপ :",
         absent: "অনু :",
         noStudent: "কোনো শিক্ষার্থী পাওয়া যায়নি",
+        // ✅ Active / Inactive (StudentStatusSheet এর মতো)
+        statusTitle: "শিক্ষার্থীর অবস্থা",
+        statusSub: "রিপোর্ট ফিল্টারের Status অনুযায়ী তালিকা আসছে",
+        allStatus: "সব",
+        active: "সক্রিয়",
+        inactive: "নিষ্ক্রিয়",
+        unknown: "অজানা",
+        totalLabel: "মোট",
+        unmatchedLabel: "ভর্তি তথ্য মেলেনি",
+        statusNote: "ভর্তি তথ্যের সাথে যাদের ফলাফল মেলেনি, তারা তালিকার শেষে থাকবে।",
+        // ✅ ফিল্টারে কোনো শিক্ষার্থী না থাকলে
+        emptyTitle: "কোনো তথ্য পাওয়া যায়নি",
+        emptyActive: "নির্বাচিত ফিল্টারে কোনো সক্রিয় শিক্ষার্থী নেই।",
+        emptyInactive: "নির্বাচিত ফিল্টারে কোনো নিষ্ক্রিয় শিক্ষার্থী নেই।",
+        emptyAll: "নির্বাচিত ফিল্টারে কোনো শিক্ষার্থী নেই।",
+        emptyHint: "উপরের ফিল্টার (স্ট্যাটাস / আবাসিক) বা সাইডবারের বিভাগ ফিল্টার বদলে আবার দেখুন।",
     },
     en: {
         title: "Daily Student Attendance Register",
@@ -221,6 +239,33 @@ const getDivisionNameBn = (division) =>
 const getStudentDivisionId = (s) => {
     const id = Number(getFirstValue(s?.DivisionID, s?.Division?.ID));
     return Number.isNaN(id) ? null : id;
+};
+
+/* ✅ Active / Inactive: backend row.status ("Active"/"Inactive"/"Unknown") বা UserAction থেকে key */
+const getStatusKey = (s) => {
+    const st = String(s?.status || "").toLowerCase();
+    if (st === "active" || st === "inactive") return st;
+    const raw = getFirstValue(s?.UserAction, s?.User?.UserAction);
+    if (raw === true || Number(raw) === 1) return "active";
+    if (raw === false || (isFilled(raw) && Number(raw) === 0)) return "inactive";
+    return "unknown";
+};
+
+// backend isAdmissionMatched না পাঠালে আগের মতো matched ধরা হবে
+const isMatched = (s) => s?.isAdmissionMatched !== false;
+
+// ✅ backend এর row.AdmissionSerial আগে, না থাকলে nested Admission
+const serialOfStudent = (s) => {
+    const adm = Array.isArray(s?.User?.Admission) ? s.User.Admission[0] : s?.User?.Admission;
+    return Number(getFirstValue(s?.AdmissionSerial, adm?.AdmissionSerial)) || 0;
+};
+
+// ✅ Status ফিল্টার ফ্রন্টএন্ডেও প্রয়োগ — backend ফিল্টার না করলেও ভুল ডাটা দেখাবে না
+//    "1" = শুধু সক্রিয়, "0" = শুধু নিষ্ক্রিয়, বাকি সব = সবাই
+const matchesStatusFilter = (s, filter) => {
+    if (filter === "1") return getStatusKey(s) === "active";
+    if (filter === "0") return getStatusKey(s) === "inactive";
+    return true;
 };
 
 const isKerat = (subject) => {
@@ -591,9 +636,14 @@ export default function AttendanceSheet({ reportData, query }) {
 
     const excludedSet = useMemo(() => new Set(excludedDivs), [excludedDivs]);
 
+    // ✅ রিপোর্ট ফিল্টারের Status (all | 1 | 0)
+    const statusFilter = String(reportData?.selectedStatus ?? query?.status ?? "all");
+
     const studentResultsDetails = useMemo(() => {
         const all = Array.isArray(reportData?.studentResults) ? reportData.studentResults : [];
-        const serialOf = (s) => Number(s?.User?.Admission?.[0]?.AdmissionSerial) || 0;
+        const serialOf = serialOfStudent;
+        // ✅ unmatched (ভর্তি তথ্য মেলেনি) যেকোনো ক্রমেই শেষে
+        const matchRank = (a, b) => (isMatched(a) ? 0 : 1) - (isMatched(b) ? 0 : 1);
         const totalOf = (s) => {
             const n = calcTotal(s, subjectPassNumbers);
             return Number.isNaN(n) ? -Infinity : n;
@@ -604,6 +654,7 @@ export default function AttendanceSheet({ reportData, query }) {
         };
 
         const filtered = all.filter((s) => {
+            if (!matchesStatusFilter(s, statusFilter)) return false;
             const id = getStudentDivisionId(s);
             return id === null || !excludedSet.has(id);
         });
@@ -613,18 +664,46 @@ export default function AttendanceSheet({ reportData, query }) {
             case "byDivision":
                 return list.sort(
                     (a, b) =>
+                        matchRank(a, b) ||
                         rankOf(a) - rankOf(b) ||
                         (getStudentDivisionId(a) ?? 0) - (getStudentDivisionId(b) ?? 0) ||
                         totalOf(b) - totalOf(a) ||
                         serialOf(a) - serialOf(b)
                 );
             case "byNumber":
-                return list.sort((a, b) => totalOf(b) - totalOf(a) || serialOf(a) - serialOf(b));
+                return list.sort((a, b) => matchRank(a, b) || totalOf(b) - totalOf(a) || serialOf(a) - serialOf(b));
             case "idSerial":
             default:
-                return list.sort((a, b) => serialOf(a) - serialOf(b));
+                // unmatched নিজেদের মধ্যে backend এর ক্রম রাখে (stable sort)
+                return list.sort((a, b) => matchRank(a, b) || (isMatched(a) ? serialOf(a) - serialOf(b) : 0));
         }
-    }, [reportData?.studentResults, subjectPassNumbers, orderMode, excludedSet, divisionOrderMap]);
+    }, [reportData?.studentResults, subjectPassNumbers, orderMode, excludedSet, divisionOrderMap, statusFilter]);
+
+    // ✅ ফিল্টারের পর কেউ না থাকলে শিট নয়, খালি বার্তা
+    const noData = studentResultsDetails.length === 0;
+
+    /* ✅ Active / Inactive সারাংশ — backend summary থাকলে সেটা, নাহলে নিজে গোনা */
+    const statusSummary = useMemo(() => {
+        const all = Array.isArray(reportData?.studentResults) ? reportData.studentResults : [];
+        const sm = reportData?.summary;
+        if (sm && typeof sm === "object") {
+            return {
+                total: Number(sm.totalStudents) || 0,
+                active: Number(sm.activeCount) || 0,
+                inactive: Number(sm.inactiveCount) || 0,
+                unknown: Number(sm.unknownCount) || 0,
+                unmatched: Number(sm.unmatchedCount) || 0,
+            };
+        }
+        const out = { total: all.length, active: 0, inactive: 0, unknown: 0, unmatched: 0 };
+        all.forEach((s) => {
+            out[getStatusKey(s)] += 1;
+            if (!isMatched(s)) out.unmatched += 1;
+        });
+        return out;
+    }, [reportData?.studentResults, reportData?.summary]);
+
+    const selectedStatus = statusFilter;
 
     const [printRoot, setPrintRoot] = useState(null);
     useEffect(() => {
@@ -866,6 +945,8 @@ export default function AttendanceSheet({ reportData, query }) {
         if (!document.fonts) return;
         let cancelled = false;
         const run = () => { if (!cancelled) measureHead(); };
+        // ✅ প্রিন্টের আগে SolaimanLipi লোড নিশ্চিত (না হলে প্রিন্টে fallback ফন্ট আসে)
+        document.fonts.load("16px 'SolaimanLipiNormal'").then(run).catch(() => { });
         document.fonts.load("16px 'SolaimanLipi'").then(run).catch(() => { });
         document.fonts.ready.then(run);
         const timer = setTimeout(run, 600);
@@ -1103,6 +1184,7 @@ export default function AttendanceSheet({ reportData, query }) {
     const settingsPanels = (
         <>
             <LanguageSelector t={tUI} value={lang} onChange={setLang} />
+            <StatusSummary t={tUI} num={numUI} summary={statusSummary} selectedStatus={selectedStatus} />
             <SheetInfoSettings
                 t={tUI}
                 lang={lang}
@@ -1203,24 +1285,28 @@ export default function AttendanceSheet({ reportData, query }) {
                     </div>
                 </div>
 
-                <div className="result-sheet-wrapper w-full p-4 lg:p-6">
-                    <div className="sheet-scroll overflow-x-auto pb-2">
-                        <div
-                            className="sheet-pages"
-                            style={{
-                                width: "fit-content", margin: "0 auto",
-                                display: "flex", flexDirection: "column", gap: "16px",
-                            }}
-                        >
-                            {flatPages.map((p) => renderPage(p))}
+                {noData ? (
+                    <EmptyData t={tUI} statusFilter={statusFilter} />
+                ) : (
+                    <div className="result-sheet-wrapper w-full p-4 lg:p-6">
+                        <div className="sheet-scroll overflow-x-auto pb-2">
+                            <div
+                                className="sheet-pages"
+                                style={{
+                                    width: "fit-content", margin: "0 auto",
+                                    display: "flex", flexDirection: "column", gap: "16px",
+                                }}
+                            >
+                                {flatPages.map((p) => renderPage(p))}
+                            </div>
                         </div>
                     </div>
-                </div>
+                )}
             </main>
 
             {printRoot && createPortal(
                 <div className="sheet-pages-print">
-                    {flatPages.map((p) => renderPage(p, true))}
+                    {!noData && flatPages.map((p) => renderPage(p, true))}
                 </div>,
                 printRoot
             )}
@@ -1235,6 +1321,7 @@ export default function AttendanceSheet({ reportData, query }) {
         }
 
         .sheet-page, .sheet-page * { font-family: ${SHEET_FONT} !important; }
+        .print-portal, .print-portal * { font-family: ${SHEET_FONT} !important; }
 
         .print-portal { display: none; }
         .rs-scroll { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; scroll-behavior: smooth; }
@@ -1312,6 +1399,69 @@ const PreviewInfo = ({ t, num, count, days, pages }) => (
     </div>
 );
 
+/* ✅ ফিল্টারে কোনো শিক্ষার্থী না থাকলে সুন্দর খালি বার্তা (প্রিভিউতে; প্রিন্টে কিছু যাবে না) */
+const EmptyData = ({ t, statusFilter }) => {
+    const sub =
+        statusFilter === "1" ? t.emptyActive : statusFilter === "0" ? t.emptyInactive : t.emptyAll;
+    return (
+        <div className="flex items-center justify-center py-16 px-4">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div className="h-1 bg-gradient-to-r from-emerald-400 to-teal-500" />
+                <div className="p-6 text-center">
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-500">
+                        <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <p className="text-base font-bold text-slate-800">{t.emptyTitle}</p>
+                    <p className="mt-1.5 text-sm text-slate-600">{sub}</p>
+                    <p className="mt-3 rounded-lg bg-slate-50 px-4 py-2.5 text-xs leading-relaxed text-slate-500">{t.emptyHint}</p>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+/* ✅ Active / Inactive সারাংশ (শুধু সাইডবারে, প্রিন্টে আসবে না) */
+const StatusSummary = ({ t, num, summary, selectedStatus }) => {
+    const items = [
+        { key: "total", label: t.totalLabel, cls: "text-slate-700 bg-white border-slate-200" },
+        { key: "active", label: t.active, cls: "text-emerald-700 bg-emerald-50 border-emerald-200" },
+        { key: "inactive", label: t.inactive, cls: "text-rose-700 bg-rose-50 border-rose-200" },
+        { key: "unknown", label: t.unknown, cls: "text-slate-500 bg-slate-100 border-slate-200" },
+    ];
+    const filterLabel =
+        selectedStatus === "1" ? t.active : selectedStatus === "0" ? t.inactive : t.allStatus;
+    return (
+        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+                <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-700 leading-tight">{t.statusTitle}</p>
+                    <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{t.statusSub}</p>
+                </div>
+                <span className="shrink-0 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-1.5 py-0.5">
+                    {filterLabel}
+                </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+                {items.map((it) => (
+                    <div key={it.key} className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs font-medium ${it.cls}`}>
+                        <span className="truncate">{it.label}</span>
+                        <span className="font-bold">{num(summary?.[it.key] ?? 0)}</span>
+                    </div>
+                ))}
+            </div>
+            {summary?.unmatched > 0 && (
+                <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-xs font-medium text-amber-800">
+                    <span className="truncate">{t.unmatchedLabel}</span>
+                    <span className="font-bold">{num(summary.unmatched)}</span>
+                </div>
+            )}
+            <p className="text-[10px] text-slate-400 leading-snug">{t.statusNote}</p>
+        </div>
+    );
+};
+
 const SegmentedControl = ({ label, options, value, onChange }) => (
     <div>
         <p className="text-[11px] font-semibold text-slate-500 mb-1.5">{label}</p>
@@ -1352,6 +1502,7 @@ const SelectField = ({ label, value, onChange, options, placeholder }) => (
 const OrderSettings = ({ t, value, onChange }) => {
     const groupName = useId();
     const list = [
+        { key: "idSerial", label: t.idSerial }, // ✅ সিরিয়াল অপশন
         { key: "byDivision", label: t.byDivision },
         { key: "byNumber", label: t.byNumber },
     ];

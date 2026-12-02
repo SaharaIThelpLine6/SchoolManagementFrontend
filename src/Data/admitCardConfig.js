@@ -65,7 +65,7 @@ export const WATERMARK_DEFAULTS = { size: 230, opacity: 0.07 };
 // ছাঁকা তালিকাটা নয়। শুধু নতুন করে বাছা যাবে না।
 // ---------------------------------------------------------------------------
 const ALL_ADMIT_TEMPLATES = [
-  
+
 
   {
     id: '1',
@@ -1396,7 +1396,7 @@ export const ADMIT_FIELDS = [
   {
     id: 'RollNo',
     name: 'Roll No',
-    nameAr: 'رقم الجلوس',
+    nameAr: 'التسلسل',
     label: 'রোল নং',
     demo: '07',
   },

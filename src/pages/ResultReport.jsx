@@ -44,11 +44,14 @@ const SUBCLASS_REPORTS = [1, 2, 4, 6, 7];
 
 // ✅ Report 7: Active / Inactive ফিল্টার (backend: status = all | 1 | 0)
 const STATUS_OPTIONS = [
-  { StatusID: 'all', StatusName: 'সব' },
-  { StatusID: '1', StatusName: 'সক্রিয় (Active)' },
-  { StatusID: '0', StatusName: 'নিষ্ক্রিয় (Inactive)' },
+  { StatusID: 'all', StatusName: 'সকল' },
+  { StatusID: '1', StatusName: 'সক্রিয়' },
+  { StatusID: '0', StatusName: 'নিষ্ক্রিয়' },
 ];
 const DEFAULT_STATUS = 'all';
+
+// ✅ যেসব রিপোর্টে Active / Inactive ফিল্টার চলবে (2 = হাজিরা খাতা, 6 = বিষয়ভিত্তিক হাজিরা, 7 = স্ট্যাটাস)
+const STATUS_REPORTS = [2, 6, 7];
 
 // ✅ "উভয়" এর RDID — এটা সিলেক্ট করলে সবাই আসবে (ফিল্টার পাঠানো হবে না)
 const RESIDENTIAL_ALL_ID = 5;
@@ -154,8 +157,8 @@ const ResultReport = () => {
       ...(RESIDENTIAL_REPORTS.includes(rid) && isSpecificResidential(RDID)
         ? { residential_id: Number(RDID) }
         : {}),
-      // ✅ Report 7: খালি থাকলে 'all' (backend default ও all)
-      ...(rid === 7 ? { status: isEmpty(statusID) ? DEFAULT_STATUS : String(statusID) } : {}),
+      // ✅ Report 2, 6, 7: খালি থাকলে 'all' (backend default ও all)
+      ...(STATUS_REPORTS.includes(rid) ? { status: isEmpty(statusID) ? DEFAULT_STATUS : String(statusID) } : {}),
     };
 
     if (required.some((key) => isEmpty(params[key]))) return null;
@@ -181,7 +184,7 @@ const ResultReport = () => {
       case 1:
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID'].includes(fieldName);
       case 2:
-        return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'UserCode', 'RDID'].includes(fieldName);
+        return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'UserCode', 'RDID', 'Status'].includes(fieldName);
       case 3:
         return ['ReportID', 'SessionID', 'ExamID', "LAN"].includes(fieldName);
       case 4:
@@ -189,7 +192,7 @@ const ResultReport = () => {
       case 5:
         return ['ReportID', 'SessionID', 'ExamID', "LAN"].includes(fieldName);
       case 6:
-        return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID'].includes(fieldName);
+        return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Status'].includes(fieldName);
       case 7:
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Status'].includes(fieldName);
       default:
@@ -397,7 +400,7 @@ const ResultReport = () => {
                     options={sessionData ?? []}
                     require="This Field is required"
                     defaultSelect={false}
-                    
+
                   />
                 </div>
               )}
@@ -411,7 +414,7 @@ const ResultReport = () => {
                     valueField="ExamID"
                     options={examNameData ?? []}
                     require="This Field is required"
-                    
+
                   />
                 </div>
               )}
@@ -425,7 +428,7 @@ const ResultReport = () => {
                     valueField="ClassID"
                     options={classListData ?? []}
                     require="This Field is required"
-                    
+
                   />
                 </div>
               )}
@@ -441,7 +444,7 @@ const ResultReport = () => {
                     // toArray: API object দিলেও .map crash করবে না
                     options={subclassListData ?? []}
                     require="This Field is required"
-                    
+
                   />
                 </div>
               )}
@@ -455,7 +458,7 @@ const ResultReport = () => {
                     valueField="RDID"
                     options={residentialData ?? []} // ১-৪ = নির্দিষ্ট, ৫ (উভয়) = সবাই
                     require={false} // খালি রাখলেও All
-                    
+
                   />
                 </div>
               )}
