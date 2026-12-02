@@ -135,6 +135,20 @@ export const clampFont = (value) => {
   return Math.min(Math.max(Math.round(n * 10) / 10, FONT_MIN), FONT_MAX);
 };
 
+/* ───────────────────────────────────────────────────────────────────────────
+   Signature block offset — how far up or down the two signature lines sit
+   at the foot of the page, in pixels. Negative moves them up, positive down.
+   ─────────────────────────────────────────────────────────────────────────── */
+export const SIGN_OFFSET_MIN = -120;
+export const SIGN_OFFSET_MAX = 120;
+export const SIGN_OFFSET_STEP = 2;
+
+export const clampSignOffset = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(Math.max(Math.round(n), SIGN_OFFSET_MIN), SIGN_OFFSET_MAX);
+};
+
 export const ROW_HEIGHT_MAX = 15;
 
 export const clampRowHeight = (value) => {
@@ -201,6 +215,7 @@ export const defaultNumberSheetSettings = () => ({
 
   signLeft: '',
   signRight: '',
+  signOffset: 0,
 
   blankRows: 0,
   rowHeight: 0,
@@ -259,6 +274,7 @@ export const normalizeNumberSheetSettings = (saved) => {
     watermarkOpacity: clampWatermark(saved.watermarkOpacity),
     signLeft: typeof saved.signLeft === 'string' ? saved.signLeft : '',
     signRight: typeof saved.signRight === 'string' ? saved.signRight : '',
+    signOffset: clampSignOffset(saved.signOffset),
     blankRows: clampBlankRows(saved.blankRows),
     rowHeight: clampRowHeight(saved.rowHeight),
     title: typeof saved.title === 'string' ? saved.title : '',

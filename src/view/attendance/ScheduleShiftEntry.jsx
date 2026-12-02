@@ -18,6 +18,7 @@ import SvgIcon from '../../components/icons/SvgIcon';
 import TimePicker from '../../components/Forms/DatePicker/TimePicker';
 import DefaultSelect from '../../components/Forms/DefaultSelect';
 import { attendanceFormatTime, formatTime } from '../../helper/formatTime';
+import { toBnDisplay, toHHMM } from '../deviceTimeSettings/timeUtils';
 
 const ScheduleShiftEntry = () => {
   const methods = useForm();
@@ -254,14 +255,14 @@ const ScheduleShiftEntry = () => {
                         {item.TypeNameBangla}
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-700">
-                        {attendanceFormatTime(item.StartTime)}
+                        {toBnDisplay(toHHMM(item.StartTime))}
                       </td>
 
                       <td className="px-4 py-3 text-slate-600">
-                        {attendanceFormatTime(item.StartLate)}
+                        {toBnDisplay(toHHMM(item.StartLate))}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
-                        {attendanceFormatTime(item.EndTime)}
+                        {toBnDisplay(toHHMM(item.EndTime))}
                       </td>
                     </tr>
                   ))

@@ -12,6 +12,7 @@ import {
 } from '../../features/attendance/attendanceSlice';
 
 import { hideModal } from '../../utils/ModalControlar';
+import { toBnDisplay, toHHMM } from '../deviceTimeSettings/timeUtils';
 import useTranslate from '../../utils/Translate';
 import SvgIcon from '../../components/icons/SvgIcon';
 import DefaultSelect from '../../components/Forms/DefaultSelect';
@@ -147,19 +148,7 @@ const TimeSettingEntry = () => {
   };
 
   // Format time for display
-  const formatDisplayTime = (timeString) => {
-    if (!timeString) return '--:--';
-    try {
-      const date = new Date(timeString);
-      return date.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      });
-    } catch (error) {
-      return timeString;
-    }
-  };
+  const formatDisplayTime = (timeString) => toBnDisplay(toHHMM(timeString));
 
   return (
     <div className="bg-white rounded-lg border p-5">

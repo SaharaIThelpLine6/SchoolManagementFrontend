@@ -59,6 +59,8 @@ export const userStudentSlice = createApi({
       },
 
       merge: (currentCache, newItems) => {
+        // page ছাড়া ডাকলে সরাসরি array আসে — নতুন তালিকাই বসে
+        if (!newItems?.pagination) return newItems;
         if (newItems.pagination.currentPage === 1) {
           currentCache.data = newItems.data;
         } else {

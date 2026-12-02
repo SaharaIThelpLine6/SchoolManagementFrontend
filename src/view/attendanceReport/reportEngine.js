@@ -1,7 +1,7 @@
 // হাজিরা রিপোর্ট — /attendance_report এর ডাটা থেকে রিপোর্টের কলাম ও সারি তৈরি।
 // সব ধরনের রিপোর্ট (সারাংশ, দৈনিক, রেজিস্টার, পাঞ্চ লগ, ব্যক্তিগত …) এখানেই তৈরি হয়;
 // প্রিভিউ / PDF (ReportDocument) আর Excel (exportExcel) শুধু এর ফলাফল দেখায়।
-import { toBnDigits } from '../deviceTimeSettings/timeUtils';
+import { dayPart, toBnDigits } from '../deviceTimeSettings/timeUtils';
 
 // ---------------------------------------------------------------- অবস্থা
 // symbol = Excel এ চিহ্ন (প্রিভিউ / PDF এ StatusIcon এর রঙিন ছবি)
@@ -79,7 +79,7 @@ export const fmtTime = (hms, timeFormat) => {
   if (!hms) return '';
   const [h, m] = String(hms).split(':').map(Number);
   if (timeFormat === '24') return `${pad(h)}:${pad(m)}`;
-  return `${pad(h % 12 || 12)}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+  return `${dayPart(h)} ${pad(h % 12 || 12)}:${pad(m)}`;
 };
 export const digits = (value, settings) => (settings.digits === 'bn' ? toBnDigits(value) : String(value ?? ''));
 

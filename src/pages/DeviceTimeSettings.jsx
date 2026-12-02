@@ -5,7 +5,7 @@ import { useGetTimeShiftingsQuery, useGetTimeSwitchesQuery } from '../features/a
 import SwitchForm from '../view/deviceTimeSettings/SwitchForm';
 import ShiftScheduleTable from '../view/deviceTimeSettings/ShiftScheduleTable';
 import AssignUsersPanel from '../view/deviceTimeSettings/AssignUsersPanel';
-import { toHHMM } from '../view/deviceTimeSettings/timeUtils';
+import { bySwitchTime, toHHMM } from '../view/deviceTimeSettings/timeUtils';
 
 const DeviceTimeSettings = ({ pageTitle }) => {
   const { data: shiftData, isLoading: shiftsLoading } = useGetTimeShiftingsQuery();
@@ -18,7 +18,7 @@ const DeviceTimeSettings = ({ pageTitle }) => {
         start: toHHMM(sw.StartTime),
         late: toHHMM(sw.StartLate),
         end: toHHMM(sw.EndTime),
-      })),
+      })).sort(bySwitchTime),
     [switchData]
   );
 

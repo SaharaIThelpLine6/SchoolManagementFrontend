@@ -564,7 +564,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
               valueField="SessionID"
               nameField="SessionName"
               registerKey="SessionID"
-              unicode={true}
+
               require={true}
             />
             <DefaultSelect
@@ -573,7 +573,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
               valueField="ExamID"
               nameField="ExamName"
               registerKey="ExamID"
-              unicode={true}
+  
               require={true}
             />
             <DefaultSelect
@@ -582,7 +582,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
               valueField="SubClassID"
               nameField="SubClass"
               registerKey="SubClassID"
-              unicode={true}
+
               require={true}
             />
 

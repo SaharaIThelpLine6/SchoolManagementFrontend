@@ -1,11 +1,14 @@
 // Device → হাজিরা খাতা: ডিভাইস ছাড়া হাতে হাজিরা (মূলত মোবাইলে — শিক্ষক ক্লাসে ক্লাসে হাজিরা নেবেন)
 // তারিখ + শিফট + সেশন + সাব-ক্লাস + হাজিরার ধরন (সুইচ) বেছে প্রত্যেককে উপস্থিত / অনুপস্থিত / ছুটি দিয়ে সেভ।
+// হাজিরা না নেওয়া থাকলে সবাই আগে থেকেই উপস্থিত দেখায় (শুধু পেজে) — শিক্ষক শুধু অনুপস্থিতদের চাপেন, সেভ দিলে ডাটাবেসে যায়।
+// ছুটি চাপলে মডাল আসে (ধরণ, সম্পর্ক, মন্তব্য, এই পিরিয়ড / সারাদিন) — সেভ দিলে ছুটির তালিকাতেও যায়।
 // ডিভাইসের হাজিরার মতো একই টেবিলে সেভ হয় — লাইভ হাজিরা, রিপোর্ট, দেরি ও এসএমএস একইভাবে কাজ করে
 // (backend/helper/manualAttendanceSave.js)
 //
 // মোবাইল নকশা: সাব-ক্লাস বাছাই হলে ফিল্টার এক লাইনে গুটিয়ে যায়; উপরে হিসাব + অগ্রগতি স্ক্রলেও দেখা যায়;
 // প্রতিটি ছাত্র কার্ডে, বড় তিনটি বোতাম; নিচে বড় সেভ বোতাম। (main নিজেই স্ক্রল করে, তাই sticky — fixed নয়)
 import { useEffect, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 import { toast } from 'react-toastify';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -20,7 +23,9 @@ import {
   useGetTimeSwitchesQuery,
   useSaveManualBookMutation,
 } from '../features/attendance/attendanceSlice';
-import { errorText, toBnDigits, toBnDisplay, toHHMM } from '../view/deviceTimeSettings/timeUtils';
+import { userStudentSlice, useGetStudentsVacationTypeListQuery } from '../features/student/studentQuerySlice';
+import LeaveModal from '../view/manualAttendance/LeaveModal';
+import { bySwitchTime, errorText, toBnDigits, toBnDisplay, toHHMM } from '../view/deviceTimeSettings/timeUtils';
 
 const EMPTY = [];
 const CONFIRM_DISCARD = 'সেভ না করা পরিবর্তন মুছে যাবে। চালিয়ে যাবেন?';
@@ -66,6 +71,18 @@ const STATUS = {
 const STATUS_KEYS = ['present', 'absent', 'leave'];
 const DAY_LABEL = { holiday: 'ছুটির দিন', weekend: 'সাপ্তাহিক বন্ধ' };
 
+// কারা আগে থেকে উপস্থিত দেখাবে: UserID → { status, time } (ডাটাবেসে কিছু লেখা হয় না)
+//   এই সুইচে কারও হাজিরা আছে      → কেউ না (সেভ করা অবস্থাই দেখায়)
+//   দিনের অন্য সুইচে হাজিরা আছে   → শুধু যারা সেখানে উপস্থিত ছিল, বা শুধু ওই পিরিয়ডের ছুটিতে ছিল
+//   আজ কোনো হাজিরাই নেই          → সবাই। মাসিক শিটের ০ তখন শুধু খালি ঘর, অনুপস্থিত নয়
+// ছুটি, ছুটির দিন ও সাপ্তাহিক বন্ধ কখনো বদলায় না
+const defaultPresents = (users, time) => {
+  if (!time || users.some((u) => u.status === 'present')) return {};
+  const dayTaken = users.some((u) => u.dayPresent);
+  const picked = users.filter((u) => (dayTaken ? u.status == null && (u.dayPresent || u.otherPeriodLeave) : u.status == null || u.status === 'absent'));
+  return Object.fromEntries(picked.map((u) => [u.UserID, { status: 'present', time }]));
+};
+
 const matches = (u, q) =>
   !q ||
   String(u.UserName || '').toLowerCase().includes(q) ||
@@ -74,7 +91,7 @@ const matches = (u, q) =>
   String(u.AdmissionSerial ?? '') === q;
 
 // ---------- একজন ছাত্রের কার্ড ----------
-const StudentCard = ({ u, cur, changed, late, onMark, onTime }) => {
+const StudentCard = ({ u, cur, changed, late, leaveText, onMark, onTime }) => {
   const st = STATUS[cur.status];
   return (
     <li
@@ -112,6 +129,7 @@ const StudentCard = ({ u, cur, changed, late, onMark, onTime }) => {
                 />
               </label>
             )}
+            {leaveText && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700">{leaveText}</span>}
             {late > 0 && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">দেরি {toBnDigits(late)} মি.</span>
             )}
@@ -144,6 +162,7 @@ StudentCard.propTypes = {
   cur: PropTypes.object.isRequired,
   changed: PropTypes.bool,
   late: PropTypes.number,
+  leaveText: PropTypes.string,
   onMark: PropTypes.func.isRequired,
   onTime: PropTypes.func.isRequired,
 };
@@ -167,7 +186,7 @@ const ManualAttendance = ({ pageTitle }) => {
 
   const { data: switchData } = useGetTimeSwitchesQuery(shift?.ID, { skip: !shift });
   const allSwitches = useMemo(() => (shift ? switchData?.data || EMPTY : EMPTY), [switchData, shift]);
-  const switches = useMemo(() => allSwitches.filter(hasTimes), [allSwitches]);
+  const switches = useMemo(() => allSwitches.filter(hasTimes).sort(bySwitchTime), [allSwitches]);
   useEffect(() => {
     if (!switches.some((s) => s.ID === switchId)) setSwitchId(switches[0]?.ID ?? null);
   }, [switches, switchId]);
@@ -189,7 +208,8 @@ const ManualAttendance = ({ pageTitle }) => {
     ResidentialStatusId: residentialId,
   };
   const argsKey = JSON.stringify(args);
-  const { data, isFetching, error } = useGetManualBookQuery(args, { skip, refetchOnMountOrArgChange: true });
+  // currentData: ফিল্টার বদলালে আগের ক্লাসের তালিকা থেকে যায় না (নাহলে ভুল ক্লাস/তারিখে সেভ হতে পারত)
+  const { currentData: data, isFetching, error } = useGetManualBookQuery(args, { skip, refetchOnMountOrArgChange: true });
   const book = skip ? null : data?.data;
   const users = useMemo(() => book?.users || EMPTY, [book]);
   const sw = book?.switch;
@@ -198,10 +218,31 @@ const ManualAttendance = ({ pageTitle }) => {
 
   // সেভ না হওয়া পরিবর্তন: UserID → { status, time }
   const [edits, setEdits] = useState({});
-  useEffect(() => setEdits({}), [argsKey]);
+  const [leaveFor, setLeaveFor] = useState(null); // যার ছুটির মডাল খোলা
+  useEffect(() => {
+    setEdits({});
+    setLeaveFor(null);
+  }, [argsKey]);
+  const dispatch = useDispatch();
+  const { data: vacationTypes = EMPTY } = useGetStudentsVacationTypeListQuery();
+  const leaveText = (cur) => {
+    if (cur.status !== 'leave' || !cur.vacation) return '';
+    const type = vacationTypes.find((t) => Number(t.ID) === Number(cur.vacation.VacationID))?.VacationList;
+    return [type, cur.vacation.scope === 'all' ? 'সারাদিন' : 'এই পিরিয়ড'].filter(Boolean).join(' · ');
+  };
   const [saveBook, { isLoading: isSaving }] = useSaveManualBookMutation();
 
-  const dirtyCount = Object.keys(edits).length;
+  // এইমাত্র সেভ হওয়া তালিকায় আর ডিফল্ট বসে না
+  const [savedKey, setSavedKey] = useState(null);
+  const defaults = useMemo(
+    () => (savedKey === argsKey ? {} : defaultPresents(users, defaultTime)),
+    [savedKey, argsKey, users, defaultTime]
+  );
+  // সেভ দিলে যা যাবে: ডিফল্ট উপস্থিত + শিক্ষকের পরিবর্তন
+  const pending = useMemo(() => ({ ...defaults, ...edits }), [defaults, edits]);
+  const pendingCount = Object.keys(pending).length;
+
+  const dirtyCount = Object.keys(edits).length; // শিক্ষকের নিজের পরিবর্তন — শুধু এগুলোর জন্য সতর্ক করা হয়
   useEffect(() => {
     if (!dirtyCount) return undefined;
     const warn = (e) => {
@@ -212,18 +253,24 @@ const ManualAttendance = ({ pageTitle }) => {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirtyCount]);
 
-  const current = (u) => edits[u.UserID] || { status: u.status, time: toHHMM(u.time) };
+  const base = (u) => defaults[u.UserID] || { status: u.status, time: toHHMM(u.time), vacation: u.vacation };
+  const current = (u) => edits[u.UserID] || base(u);
 
   const setEntry = (u, next) =>
     setEdits((prev) => {
       const copy = { ...prev };
-      const same = next.status === u.status && (next.status !== 'present' || next.time === toHHMM(u.time));
+      const b = base(u);
+      const same = next.status === b.status && (next.status !== 'present' || next.time === b.time);
       if (same) delete copy[u.UserID];
       else copy[u.UserID] = next;
       return copy;
     });
 
   const mark = (u, status) => {
+    if (status === 'leave') {
+      setLeaveFor(u);
+      return;
+    }
     const cur = current(u);
     if (cur.status === status && edits[u.UserID]) {
       // একই বোতাম আবার চাপলে পরিবর্তন বাতিল
@@ -237,15 +284,25 @@ const ManualAttendance = ({ pageTitle }) => {
     setEntry(u, { status, time: status === 'present' ? cur.time || defaultTime : null });
   };
 
+  // যাদের কোনো অবস্থা নেই তাদের সবাইকে একসাথে উপস্থিত
+  const markRest = () =>
+    setEdits((prev) => {
+      const copy = { ...prev };
+      users.forEach((u) => {
+        if (!STATUS[current(u).status]) copy[u.UserID] = { status: 'present', time: defaultTime };
+      });
+      return copy;
+    });
+
   const counts = useMemo(() => {
     const c = { present: 0, absent: 0, leave: 0, none: 0 };
     users.forEach((u) => {
-      const s = (edits[u.UserID] || { status: u.status }).status;
+      const s = (pending[u.UserID] || u).status;
       if (s === 'present' || s === 'absent' || s === 'leave') c[s]++;
       else c.none++;
     });
     return c;
-  }, [users, edits]);
+  }, [users, pending]);
   const markedPct = users.length ? Math.round(((users.length - counts.none) / users.length) * 100) : 0;
 
   const visible = useMemo(() => {
@@ -259,14 +316,16 @@ const ManualAttendance = ({ pageTitle }) => {
   };
 
   const save = async () => {
-    const entries = Object.entries(edits).map(([UserID, e]) => ({ UserID: Number(UserID), status: e.status, time: e.time || null }));
+    const entries = Object.entries(pending).map(([UserID, e]) => ({ UserID: Number(UserID), status: e.status, time: e.time || null, vacation: e.vacation || null }));
     if (entries.some((e) => e.status === 'present' && !e.time)) {
       toast.error('উপস্থিতদের সময় দিন');
       return;
     }
     try {
-      const res = await saveBook({ date, ShiftID: shift.ID, SwitchID: switchId, entries }).unwrap();
+      const res = await saveBook({ date, ShiftID: shift.ID, SwitchID: switchId, SessionID: sessionId, entries }).unwrap();
       toast.success(res?.message || 'সেভ হয়েছে');
+      dispatch(userStudentSlice.util.invalidateTags(['StudentVacation'])); // ছুটির তালিকা নতুন করে আসবে
+      setSavedKey(argsKey);
       setEdits({});
     } catch (err) {
       toast.error(errorText(err, 'সেভ করা যায়নি'));
@@ -450,6 +509,15 @@ const ManualAttendance = ({ pageTitle }) => {
                   উপস্থিত দিলে সময় বসবে {toBnDisplay(defaultTime)} · দেরি ধরা হবে {toBnDisplay(toHHMM(sw.StartLate))}-এর পরে
                 </p>
               )}
+              {counts.none > 0 && (
+                <button
+                  type="button"
+                  onClick={markRest}
+                  className="mt-2 h-10 w-full rounded-xl bg-emerald-50 font-SolaimanLipi text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  বাকি {toBnDigits(counts.none)} জনকে উপস্থিত দিন
+                </button>
+              )}
             </div>
           </div>
 
@@ -462,8 +530,9 @@ const ManualAttendance = ({ pageTitle }) => {
                   key={u.UserID}
                   u={u}
                   cur={cur}
-                  changed={Boolean(edits[u.UserID])}
+                  changed={Boolean(pending[u.UserID])}
                   late={cur.status === 'present' ? lateMinutes(cur.time, sw?.StartLate) : 0}
+                  leaveText={leaveText(cur)}
                   onMark={(status) => mark(u, status)}
                   onTime={(time) => setEntry(u, { status: 'present', time })}
                 />
@@ -478,9 +547,9 @@ const ManualAttendance = ({ pageTitle }) => {
           <div className="fixed inset-x-2 bottom-[50px] z-[100] lg:sticky lg:inset-x-auto lg:bottom-[52px]">
             <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_-4px_20px_rgba(15,23,42,0.18)]">
               <div className="min-w-0 flex-1 px-1">
-                {dirtyCount ? (
+                {pendingCount ? (
                   <p className="text-sm text-slate-700">
-                    <b className="text-amber-700">{toBnDigits(dirtyCount)}</b> জনের পরিবর্তন
+                    <b className="text-amber-700">{toBnDigits(pendingCount)}</b> জনের হাজিরা সেভ হয়নি
                     {counts.none > 0 && <span className="block text-[12px] text-amber-700">{toBnDigits(counts.none)} জন এখনো বাকি</span>}
                   </p>
                 ) : (
@@ -503,7 +572,7 @@ const ManualAttendance = ({ pageTitle }) => {
               <button
                 type="button"
                 onClick={save}
-                disabled={!dirtyCount || isSaving}
+                disabled={!pendingCount || isSaving || isFetching}
                 className="flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-5 text-[15px] font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <SvgIcon name="TbCheck" size={17} />
@@ -512,6 +581,22 @@ const ManualAttendance = ({ pageTitle }) => {
             </div>
           </div>
         </>
+      )}
+
+      {leaveFor && sw && (
+        <LeaveModal
+          key={leaveFor.UserID}
+          student={leaveFor}
+          initial={current(leaveFor).vacation || leaveFor.vacation}
+          types={vacationTypes}
+          period={{ name: sw.TypeNameBangla, from: toHHMM(sw.StartTime), to: toHHMM(sw.EndTime) }}
+          day={{ from: toHHMM(sw.DayStart), to: toHHMM(sw.DayEnd) }}
+          onClose={() => setLeaveFor(null)}
+          onSubmit={(vacation) => {
+            setEdits((prev) => ({ ...prev, [leaveFor.UserID]: { status: 'leave', time: null, vacation } }));
+            setLeaveFor(null);
+          }}
+        />
       )}
     </div>
   );

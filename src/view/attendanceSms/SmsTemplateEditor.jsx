@@ -5,7 +5,7 @@ import Swal from 'sweetalert2';
 import { toast } from 'react-toastify';
 import SvgIcon from '../../components/icons/SvgIcon';
 import { useSaveAttendanceSmsTemplateMutation } from '../../features/attendance/attendanceSlice';
-import { errorText, toBnDigits } from '../deviceTimeSettings/timeUtils';
+import { errorText, toBnDigits, toBnDisplay, toHHMM } from '../deviceTimeSettings/timeUtils';
 import {
   DEFAULT_ABSENT,
   DEFAULT_LATE,
@@ -206,7 +206,7 @@ const SmsTemplateEditor = ({ sw, shiftName }) => {
       <MessageBox
         id={`sms-late-${sw.SwitchID}`}
         label="দেরিতে উপস্থিত হলে"
-        hint={sw.StartLate ? `দেরির সময়সীমা ${toBnDigits(sw.StartLate.slice(0, 5))} · খালি রাখলে উপরের মেসেজই যাবে` : 'খালি রাখলে উপরের মেসেজই যাবে'}
+        hint={sw.StartLate ? `দেরির সময়সীমা ${toBnDisplay(toHHMM(sw.StartLate))} · খালি রাখলে উপরের মেসেজই যাবে` : 'খালি রাখলে উপরের মেসেজই যাবে'}
         value={late}
         onChange={setLate}
         onFocus={() => (lastFocused.current = 'late')}
