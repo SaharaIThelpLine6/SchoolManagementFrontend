@@ -81,7 +81,7 @@ const AdminAllMaddrasahPaymentHistory = ({ pageTitle }) => {
 
   /* ---------------- HELPERS ---------------- */
   const getIntentName = (intentId) => {
-    const intents = { 1: 'Renew', 2: 'Quota', 3: 'SMS' };
+    const intents = { 1: 'Renew', 2: 'Quota', 3: 'SMS', 4: 'Module' };
     return intents[intentId] || intentId || 'Unknown';
   };
 
@@ -135,7 +135,9 @@ const AdminAllMaddrasahPaymentHistory = ({ pageTitle }) => {
           <span className="bg-blue-100 text-blue-800 text-sm px-2 py-0.5 rounded font-medium inline-block mb-1">
             {getIntentName(row.IntentID)}
           </span>
-          <div className="text-gray-500 text-sm">Size: {row.size || 0}</div>
+          <div className="text-gray-500 text-sm">
+            {Number(row.IntentID) === 4 ? row.Intent : `Size: ${row.size || 0}`}
+          </div>
         </div>
       ),
     },
@@ -248,6 +250,7 @@ const AdminAllMaddrasahPaymentHistory = ({ pageTitle }) => {
                 <option value="1">{translate('Renew (1)')}</option>
                 <option value="2">{translate('Quota (2)')}</option>
                 <option value="3">{translate('SMS (3)')}</option>
+                <option value="4">{translate('Module (4)')}</option>
               </select>
             </div>
 

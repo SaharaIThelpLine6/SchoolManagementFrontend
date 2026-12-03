@@ -203,6 +203,7 @@ import ExamRoutineEdit from '../pages/ExamRoutineEdit';
 import ExamAllClassRoutine from '../pages/ExamAllClassRoutine';
 import StudentInfo from '../components/Tables/StudentInfo';
 import ModuleLists from '../pages/ModuleLists';
+import ModulePaymentConfirm from '../pages/ModulePaymentConfirm';
 import VoiceSMS from '../pages/VoiceSMS';
 import JointResultEntry from '../pages/JointResultEntry';
 import JointResultList from '../pages/JointResultList';
@@ -283,6 +284,10 @@ const Router = createBrowserRouter([
           {
             path: 'module-lists',
             element: <ModuleLists />,
+          },
+          {
+            path: 'module-payment/:invoiceNumber',
+            element: <ModulePaymentConfirm />,
           },
           {
             path: 'general-info',
