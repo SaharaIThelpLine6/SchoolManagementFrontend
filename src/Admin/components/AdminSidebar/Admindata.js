@@ -41,6 +41,12 @@ export const AdminmenuData = [
     icon: 'LuWarehouse',
   },
   {
+    id: '7',
+    name: 'মডিউল ব্যবস্থাপনা',
+    route: '/admin/modules',
+    icon: 'SubModules',
+  },
+  {
     id: '3',
     name: 'Payment Info',
     route: '/Payment-info',
