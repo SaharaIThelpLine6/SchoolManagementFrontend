@@ -25,7 +25,9 @@ export const userTypeSlice = createApi({
       query: (UserTypeID) => `user_code_check?UserTypeID=${UserTypeID}`,
       providesTags: ['UserCodeCheck'],
     }),
-
+    getGuardianOccupationType: builder.query({
+      query: () => `guardian_occupation_type`,
+    }),
     getUserBySearch: builder.query({
       query: ({ search, ClassID, SessionID, UserTypeID }) => {
         const params = new URLSearchParams();
@@ -97,6 +99,14 @@ export const userTypeSlice = createApi({
       }),
       invalidatesTags: ['LoginUsers'],
     }),
+    updatePassword: builder.mutation({
+      query: (data) => ({
+        url: "updat_password",
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["LoginUsers"],
+    }),
     updateLoginUserStatusChange: builder.mutation({
       query: ({ id, data }) => ({
         url: `update_login_user_status/${id}`,
@@ -121,7 +131,7 @@ export const userTypeSlice = createApi({
           console.error(err);
         }
       },
-      invalidatesTags: ['User'],
+      invalidatesTags: ['Users'],
     }),
     getAllUsers: builder.query({
       query: ({ page = 1, limit = 10, userTypeID }) => {
@@ -181,6 +191,59 @@ export const userTypeSlice = createApi({
       },
       providesTags: ['Users'],
     }),
+
+    getUserInfoBySearch: builder.query({
+      query: ({
+        page = 1,
+        limit = 10,
+        search,
+        FilterTypeId,
+      }) => {
+
+        const params = new URLSearchParams();
+
+        params.append("page", page);
+        params.append("limit", limit);
+
+        if (search) {
+          params.append("search", search);
+        }
+
+        if (FilterTypeId) {
+          params.append("FilterTypeId", FilterTypeId);
+        }
+
+        return `/get_user_by_filter?${params.toString()}`;
+      },
+
+      providesTags: ["Users"],
+    }),
+    getTeacherInfoBySearch: builder.query({
+      query: ({
+        page = 1,
+        limit = 10,
+        search,
+        FilterTypeId,
+      }) => {
+
+        const params = new URLSearchParams();
+
+        params.append("page", page);
+        params.append("limit", limit);
+
+        if (search) {
+          params.append("search", search);
+        }
+
+        if (FilterTypeId) {
+          params.append("FilterTypeId", FilterTypeId);
+        }
+
+        return `/get_teacher_by_filter?${params.toString()}`;
+      },
+
+      providesTags: ["Users"],
+    }),
     getNewAccessToken: builder.mutation({
       query: ({ user_code }) => {
         const params = new URLSearchParams();
@@ -190,13 +253,27 @@ export const userTypeSlice = createApi({
           method: 'GET'
         };
       }
-    })
+    }),
+    updateUserStatus: builder.mutation({
+      query: ({ id, UserAction }) => ({
+        url: `user_status_update/${id}`,
+        method: 'PUT',
+        body: {
+          UserAction,
+        },
+      }),
+      invalidatesTags: ['Users'],
+    }),
+    getUserFullInfo: builder.query({
+      query: (UserCode) => `${API_URL}/api/academic/user_full_info/${UserCode}`,
+    }),
   }),
 });
 
 export const {
   useGetUserTypesQuery,
   useGetUserBySearchQuery,
+  useLazyGetUserBySearchQuery,
   useGetAllMadrasahQuery,
   useGetMadrasahStatsQuery,
   useToggleMadrasahActionMutation,
@@ -213,5 +290,11 @@ export const {
   useGetAllUsersQuery,
   useGetSingleUserQuery,
   useGetFilteredUsersQuery,
+  useLazyGetUserInfoBySearchQuery,
   useGetNewAccessTokenMutation,
+  useUpdateUserStatusMutation,
+  useGetGuardianOccupationTypeQuery,
+  useGetUserFullInfoQuery,
+  useUpdatePasswordMutation,
+  useLazyGetTeacherInfoBySearchQuery
 } = userTypeSlice;

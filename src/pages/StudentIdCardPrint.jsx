@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useDispatch } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -15,7 +15,6 @@ import {
   usePostChnageStudentGroupMutation,
 } from '../features/student/studentQuerySlice';
 import { ViewPermission } from '../Routes/ViewPermission';
-import bnBijoy2Unicode from '../utils/conveter';
 import useTranslate from '../utils/Translate';
 import { setPrintableStudentList } from '../features/student/studentSlice';
 import { showModal } from '../utils/ModalControlar';
@@ -23,6 +22,8 @@ import { useGetInstitutionInfoQuery } from '../features/settings/settingsQuerySl
 import StudentIdCardGenerate from './StudentIdCardGenerate';
 import { ResizableBox } from "react-resizable";
 import { Buffer } from 'buffer';
+import StudentIdCardGeneratePos from './StudentIdCardGeneratePos';
+import SvgIcon from '../components/icons/SvgIcon';
 const PAGE_SIZE = 10;
 
 const StudentIdCardPrint = ({ pageTitle }) => {
@@ -31,6 +32,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
   const [selectedLayout, setSelectedLayout] = useState(null);
+  const [testData, setTestData] = useState(null);
   const methods = useForm({
     defaultValues: {
       [`schoolname_color_field_${selectedLayout}`]: "#ffffff",
@@ -38,7 +40,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
     }
   });
-  const { register, watch, handleSubmit } = methods;
+  const { register, watch, handleSubmit, setValue } = methods;
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState([]);
 
@@ -46,6 +48,8 @@ const StudentIdCardPrint = ({ pageTitle }) => {
   const [checkboxState, setCheckboxState] = useState([]);
 
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
+
+  console.log(institutionInfo, "institutionInfo =========================================")
 
   const SessionID = watch('SessionID');
   const ClassID = watch('ClassID');
@@ -56,6 +60,19 @@ const StudentIdCardPrint = ({ pageTitle }) => {
   const SchoolNameColor = watch(`schoolname_color_field_${selectedLayout}`) || "#ffffff";
   const SchoolAddressSize = watch(`schooladdress_fontside_${selectedLayout}`);
   const SchoolAddressColor = watch(`schooladdress_color_field_${selectedLayout}`) || "#ffffff";
+
+  const selectedLayoutFromState = location.state?.layoutId != null ? String(location.state.layoutId) : null;
+  useEffect(()=>{
+    console.log(selectedLayoutFromState);
+    setSelectedLayout(selectedLayoutFromState)
+  }, [selectedLayoutFromState])
+
+  useEffect(() => {
+    if (!selectedLayout || !institutionInfo) return;
+
+    setValue(`institute_name_${selectedLayout}`, institutionInfo.InstitutionName || '');
+    setValue(`institute_address_${selectedLayout}`, institutionInfo.Address || '');
+  }, [institutionInfo, selectedLayout, setValue]);
 
 
   const { data: sessionData } = useGetSessionsQuery();
@@ -70,6 +87,8 @@ const StudentIdCardPrint = ({ pageTitle }) => {
       refetchOnFocus: false,
     }
   );
+
+  console.log(searchStudentInfo, "searchStudentInfo");
   useEffect(() => {
     if (pageTitle) dispatch(setPageName(pageTitle));
   }, [dispatch, pageTitle]);
@@ -142,41 +161,107 @@ const StudentIdCardPrint = ({ pageTitle }) => {
       if (!data.SubClassID || selectedRows.length === 0) {
         Swal.fire({
           icon: 'warning',
-          title: 'ফর্ম অসম্পূর্ণ',
+          title: 'শিক্ষার্থী সিলেক্ট করুন',
           text: 'অনুগ্রহ করে সাব ক্লাস নির্বাচন করুন এবং অন্তত একজন শিক্ষার্থী সিলেক্ট করুন।',
         });
         return;
       }
-      const updatedSelectedRows = selectedRows.map(row => {
-        const newRow = { ...row };
-        checkboxState.forEach(key => {
+
+      const updatedSelectedRows = selectedRows.map((row) => {
+        // প্রতিটি নেস্টেড অবজেক্ট null হলে খালি অবজেক্ট ব্যবহার করুন
+        const user = row.User || {};
+        const classInfo = row.Class || {};
+        const sessionInfo = row.AcademicSession || {};
+        const residentialInfo = row.userResidential || {};
+
+        const newRow = {
+          ...row,
+          StudentCode: user.UserCode || '',
+          StudentName: user.UserName || '',
+          FatherName: user.FatherName || '',
+          MotherName: user.MotherName || '',
+          Mobile1: user.Mobile1 || '',
+          UserImage: user.UserImage || '',
+          ClassName: classInfo.ClassName || '',
+          SessionName: sessionInfo.SessionName || '',
+          BloodGroup: user.BloodGroup || '',
+          ResidentialName: residentialInfo.ResidentialName || '',
+          NIDNO: user.NIDNO || '',
+          DateOfBirth: user.DateOfBirth || '',
+          NewOldId: residentialInfo.ResidentialName || '',
+        };
+
+        // ফিল্ড কী যোগ করুন
+        checkboxState.forEach((key) => {
           const fieldKeyName = `fieldkey_${key}`;
           if (data[fieldKeyName]) {
             newRow[`fieldkey_${key}`] = data[fieldKeyName];
           }
         });
-        newRow[`institute_name`] = data[`institute_name_${selectedLayout}`]
-        newRow[`schoolname_color_field`] = SchoolNameColor
-        newRow[`schoolname_fontside`] = SchoolNameSize
 
-
-        newRow[`institute_address`] = data[`institute_address_${selectedLayout}`]
-        newRow[`schooladdress_color_field`] = SchoolAddressColor
-        newRow[`schooladdress_fontside`] = SchoolAddressSize
-        newRow[`SignaturePrincipal`] = institutionInfo?.SignaturePrincipal
-        newRow[`PrincipalName`] = institutionInfo?.PrincipalName
-       
-
+        // প্রতিষ্ঠানের তথ্য যোগ করুন
+        newRow[`institute_name`] = data[`institute_name_${selectedLayout}`] || institutionInfo?.InstitutionName || '';
+        newRow[`schoolname_color_field`] = SchoolNameColor;
+        newRow[`schoolname_fontside`] = SchoolNameSize;
+        newRow[`institute_address`] = data[`institute_address_${selectedLayout}`] || institutionInfo?.Address || '';
+        newRow[`schooladdress_color_field`] = SchoolAddressColor;
+        newRow[`schooladdress_fontside`] = SchoolAddressSize;
+        newRow[`SignaturePrincipal`] = institutionInfo?.SignaturePrincipal;
+        newRow[`PrincipalName`] = institutionInfo?.PrincipalName;
 
         return newRow;
       });
       console.log(updatedSelectedRows);
-      
+
       dispatch(setPrintableStudentList(updatedSelectedRows));
+      setTestData(updatedSelectedRows)
       // showModal('', 'STUDENT_ID_CARD', checkboxState);
+      // setTimeout(() => {
+      //   window.print()
+      // }, 300)
+
+
+      // hideModal();
+
+      // Inject ZC300-specific print style
+      const style = document.createElement('style');
+
+      style.id = 'zc300-print-style';
+      style.innerHTML = `
+        @media print {
+          @page {
+            size: 55mm 86mm;
+            margin: 0px;
+          }
+          .print-id-card-wrapper {
+            display: block !important; 
+          }
+          .print-id-card {
+            width: 56mm !important;
+            height: 87mm !important;
+            overflow: hidden;
+            page-break-after: always;
+            
+          }
+        }
+      `;
+      if(institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189) {
+          document.head.appendChild(style);
+      }
+      
+      /**
+       * 
+       * position: fixed;
+                  top: 0;
+                  left: 0;
+       */
       setTimeout(() => {
-        window.print()
-      }, 300)
+        window.print();
+        // Remove after print dialog closes
+        // const el = document.getElementById('zc300-print-style');
+        // if (el) el.remove();
+      }, 300);
+
 
 
     } catch (error) {
@@ -190,17 +275,17 @@ const StudentIdCardPrint = ({ pageTitle }) => {
   };
 
   const handleLayoutSelect = (layoutId) => {
-    setSelectedLayout(layoutId);
+    // setSelectedLayout(layoutId);
   };
   const layouts = [
     // { id: "1", image: "/student_id_image.png" },
-    { id: "2", image: "/card2.png" },
-    { id: "3", image: "/card3.jpeg" },
-    { id: "4", image: "/card4.jpeg" },
-    { id: "5", image: "/card5.jpeg" },
-    { id: "6", image: "/card6.jpeg" },
-    { id: "7", image: "/card7.jpeg" },
-    { id: "8", image: "/card8.jpeg" },
+    { id: "2", image: "/idcard/card2.png" },
+    { id: "3", image: "/idcard/card3.jpeg" },
+    { id: "4", image: "/idcard/card4.jpeg" },
+    { id: "5", image: "/idcard/card5.jpeg" },
+    { id: "6", image: "/idcard/card6.jpeg" },
+    { id: "7", image: "/idcard/card7.jpeg" },
+    { id: "8", image: "/idcard/card8.jpeg" },
 
   ];
 
@@ -313,21 +398,33 @@ const StudentIdCardPrint = ({ pageTitle }) => {
     return customizeableFields[fieldId]?.includes(String(layoutId));
   };
 
+  const handleIdCardModal = ()=>{
+    showModal("STUDENT ID CARD TEMPLATE", "STUDENT_ID_CARD", null, {closeOnOutSide: true})
+  }
+
   return (
     <div>
       <div className="font-SolaimanLipi bg-white p-6 md:p-4 rounded-xl shadow-lg hidden_in_print">
-        <div className="filter_header border-b border-[#e9edf4] flex items-center justify-between py-5 hidden_in_print">
-          <h3 className="font-SolaimanLipi text-base sm:text-[20px] font-bold">
-            {translate('Id Card Print')}
-          </h3>
+
+        <div className="quick_action bg-white font-default grid grid-cols-[1fr_auto_1fr] gap-3 items-center">
+          <div className="flex items-center justify-start gap-2">
+            <button className='border border-blue-600 text-blue-600 rounded-[10px] py-1 px-4 flex items-center gap-1 whitespace-nowrap' onClick={handleIdCardModal}> <SvgIcon name={"TbPlus"} />  {translate("Add Design")}</button>
+          </div>
+
+          <div className="flex flex-col items-center justify-center gap-2">
+            <h2 className="text-[16px] text-center font-bold">{translate(pageTitle)}</h2>
+          </div>
         </div>
+
+
+
         <div className='flex gap-[50px] flex-nowrap lg:flex-wrap pt-[20px] w-full overflow-x-auto'>
           {layouts.map((layout) => (
             <button
               key={layout.id}
               onClick={() => handleLayoutSelect(layout.id)}
-              style={{boxShadow: "rgb(0 0 0 / 37%) 0px 0px 14px -2px"}}
-              className={`border rounded-[10px] hidden_in_print mx-2 ${selectedLayout === layout.id ? "border-blue-500" : ""
+              style={{ boxShadow: "rgb(0 0 0 / 37%) 0px 0px 14px -2px" }}
+              className={`border rounded-[10px] hidden_in_print mx-2 ${selectedLayout === layout.id ? "border-blue-500" : "hidden"
                 }`}
             >
 
@@ -354,7 +451,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                        defaultValue={institutionInfo?.InstitutionName}
+                        value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                         style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                         {...register(`institute_name_${layout.id}`)}
                       />
@@ -374,7 +471,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                       <textarea
                         id='school-address'
                         className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                        defaultValue={institutionInfo?.Address}
+                        value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                         style={{ color: `${SchoolAddressColor}` }}
                         {...register(`institute_address_${layout.id}`)}
                       />
@@ -417,7 +514,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                   <img src="/student_id_card_bottom.jpeg" alt="card footer" className='h-[15px] w-full' />
                 </div>
               )}
-              
+
 
               {layout.id == 2 && (
                 <div className='w-[250px] mb-[1px] rounded-[10px] relative print-id-card'>
@@ -427,7 +524,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                   
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -441,7 +538,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -461,7 +558,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -499,10 +596,10 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                       </div>
                     </div>
                     <div className="w-[100px] h-[60px] absolute -bottom-[40px] right-1/2 transform translate-x-1/2">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p className='text-white'> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                      <p className='text-white'> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -527,7 +624,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -547,7 +644,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: SchoolAddressColor, fontSize: `${SchoolAddressSize}px`, lineHeight: `${SchoolAddressSize}px` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -586,22 +683,22 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                       </div>
                     </div>
                     <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
               {layout.id == 4 && (
                 <div className='w-[250px] mb-[1px] relative print-id-card'>
-                    <div className="overflow-hidden h-full w-full rounded-[10px]">
+                  <div className="overflow-hidden h-full w-full rounded-[10px]">
                     <img src={`${layout.image}`} alt="card header" className='h-full w-full' />
                   </div>
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                  
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -615,7 +712,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -635,7 +732,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -672,24 +769,24 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         })}
                       </div>
                     </div>
-                    
-                      <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                    <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
-               {layout.id == 5 && (
+              {layout.id == 5 && (
                 <div className='w-[250px] mb-[1px] relative print-id-card'>
-                    <div className="overflow-hidden h-full w-full rounded-[10px]">
+                  <div className="overflow-hidden h-full w-full rounded-[10px]">
                     <img src={`${layout.image}`} alt="card header" className='h-full w-full' />
                   </div>
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                  
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -703,7 +800,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -723,7 +820,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -760,24 +857,24 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         })}
                       </div>
                     </div>
-                    
-                      <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                    <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
-               {layout.id == 6 && (
+              {layout.id == 6 && (
                 <div className='w-[250px] mb-[1px] relative print-id-card'>
-                    <div className="overflow-hidden h-full w-full rounded-[10px]">
+                  <div className="overflow-hidden h-full w-full rounded-[10px]">
                     <img src={`${layout.image}`} alt="card header" className='h-full w-full' />
                   </div>
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                  
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -791,7 +888,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -811,7 +908,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -848,24 +945,24 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         })}
                       </div>
                     </div>
-                    
-                      <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                    <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
-               {layout.id == 7 && (
+              {layout.id == 7 && (
                 <div className='w-[250px] mb-[1px] relative print-id-card'>
-                    <div className="overflow-hidden h-full w-full rounded-[10px]">
+                  <div className="overflow-hidden h-full w-full rounded-[10px]">
                     <img src={`${layout.image}`} alt="card header" className='h-full w-full' />
                   </div>
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                  
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -879,7 +976,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -899,7 +996,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -936,24 +1033,24 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         })}
                       </div>
                     </div>
-                    
-                      <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                    <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
               {layout.id == 8 && (
                 <div className='w-[250px] mb-[1px] relative print-id-card'>
-                    <div className="overflow-hidden h-full w-full rounded-[10px]">
+                  <div className="overflow-hidden h-full w-full rounded-[10px]">
                     <img src={`${layout.image}`} alt="card header" className='h-full w-full' />
                   </div>
                   <div className="absolute top-[5px]  w-full px-[10px]">
 
                     <div className='h-[80px]'>
-                  
+
                       <h2 className="group text-center text-[18px] text-white font-bold truncate">
                         <textarea
                           ref={textareaRef}
@@ -967,7 +1064,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                           resize-y
                           cursor-ns-resize
                         `}
-                          defaultValue={institutionInfo?.InstitutionName}
+                          value={watch(`institute_name_${layout.id}`) ?? institutionInfo?.InstitutionName ?? ''}
                           style={{ color: SchoolNameColor, fontSize: `${SchoolNameSize}px`, lineHeight: `${SchoolNameSize}px` }}
                           {...register(`institute_name_${layout.id}`)}
                         />
@@ -987,7 +1084,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         <textarea
                           id='school-address'
                           className={`w-full border-black inline-block bg-transparent text-center outline-none text-[${SchoolAddressSize}px] leading-[${SchoolAddressSize}px]]`}
-                          defaultValue={institutionInfo?.Address}
+                          value={watch(`institute_address_${layout.id}`) ?? institutionInfo?.Address ?? ''}
                           style={{ color: `${SchoolAddressColor}` }}
                           {...register(`institute_address_${layout.id}`)}
                         />
@@ -1024,25 +1121,25 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                         })}
                       </div>
                     </div>
-                    
-                      <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
-                        <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
 
-                        <p> প্রিন্সিপাল স্বাক্ষর </p>
-                      </div>
+                    <div className="w-[100px] h-[60px] absolute bottom-0 right-[15px]">
+                      <img className='object-cover h-full mx-auto' src={convert_logto_buffer(institutionInfo?.SignaturePrincipal)} alt="" />
+
+                      <p> প্রিন্সিপাল স্বাক্ষর </p>
+                    </div>
                   </div>
                 </div>
               )}
             </button>
           ))}
         </div>
-        
+
         <FormProvider {...methods}>
           <form className="w-full space-y-4 hidden_in_print" onSubmit={handleSubmit(onSubmit)}>
             <p className='mt-4 font-bold text-[18px]'>{checkboxState.length == 0 ? "সর্বাধিক ৫টি এন্ট্রি নির্বাচন করুন" : checkboxState.length < 5 ? `আরও ${convertToBanglaDisplay(String(5 - checkboxState.length))}টি ফিল্ড নির্বাচন করতে পারবেন` : "সর্বোচ্চ এন্ট্রি নির্বাচন করা হয়েছে"}</p>
             <div className='flex flex-wrap gap-4 mt-[40px] mb-[40px]'>
               {[
-                  { ID: "StudentCode", Name: "Student Code" },
+                { ID: "StudentCode", Name: "Student Code" },
                 { ID: "StudentName", Name: "User Name" },
                 { ID: "FatherName", Name: "Father Name" },
                 { ID: "MotherName", Name: "Mother Name" },
@@ -1054,7 +1151,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                 { ID: "NIDNO", Name: "NID" },
                 { ID: "DateOfBirth", Name: "Date Of Birth" },
                 { ID: "NewOldId", Name: "Position" },
-              
+
               ].filter((i) => isFieldAllowedForLayout(i.ID, selectedLayout))
                 .map((i) => (
                   <div key={i.ID} className='flex items-center gap-2'>
@@ -1179,11 +1276,11 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                       )}
                     />
                   </td>
-                  <td className="p-2">{student.StudentCode}</td>
-                  <td className="p-2">{bnBijoy2Unicode(student.StudentName)}</td>
-                  <td className="p-2">{bnBijoy2Unicode(student.ClassName)}</td>
-                  <td className="p-2">{bnBijoy2Unicode(student.SubClass)}</td>
-                  <td className="p-2">{student.ResidentialName}</td>
+                  <td className="p-2">{student?.User?.UserCode}</td>
+                  <td className="p-2">{student?.User?.UserName}</td>
+                  <td className="p-2">{student?.Class?.ClassName || ''}</td>
+                  <td className="p-2">{student?.SubClass?.SubClass}</td>
+                  {/* <td className="p-2">{student.ResidentialName}</td> */}
                 </tr>
               ))}
               {paginatedData.length === 0 && (
@@ -1203,8 +1300,13 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           onPageChange={setCurrentPage}
         />
       </div>
-      <div className=''>
-        <StudentIdCardGenerate layoutId={selectedLayout} fields={checkboxState} />
+      {/* print-only */}
+      <div className='print-only'>
+        {
+          institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189 ? <StudentIdCardGeneratePos layoutId={selectedLayout} fields={checkboxState} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} /> : <StudentIdCardGenerate layoutId={selectedLayout} fields={checkboxState} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} />
+        }
+        
+
       </div>
     </div>
   );

@@ -27,66 +27,111 @@ export const examReports = [
   },
   {
     ReportID: 3,
-    ReportName: '3. দস্তখত পত্র',
+    ReportName: '3. সিট প্ল্যান অনুযায়ী স্বাক্ষরপত্র',
+  },
+  {
+    ReportID: 12,
+    ReportName: '4. সিট প্ল্যান ছাড়া স্বাক্ষরপত্র',
   },
   {
     ReportID: 4,
-    ReportName: '4. নম্বর পত্র',
+    ReportName: '5. নম্বর পত্র',
   },
   {
     ReportID: 5,
-    ReportName: '5. নম্বরপত্র ভর্তি সিরিয়ালে',
+    ReportName: '6. নম্বরপত্র ভর্তি সিরিয়ালে',
   },
   {
     ReportID: 6,
-    ReportName: '6. নম্বরপত্র মূল ক্লাস ভিক্তিক',
+    ReportName: '7. নম্বরপত্র মূল ক্লাস ভিক্তিক',
   },
   {
     ReportID: 7,
-    ReportName: '7. সিট নং',
+    ReportName: '8. সিট নং',
   },
   {
     ReportID: 8,
-    ReportName: '8. স্বাক্ষরপত্র ও নম্বরসীট',
+    ReportName: '9. স্বাক্ষরপত্র ও নম্বরসীট',
   },
   {
     ReportID: 9,
-    ReportName: '9. সকল পরীক্ষার্থীর পরিসংখ্যান',
+    ReportName: '10. সকল পরীক্ষার্থীর পরিসংখ্যান',
+  },
+  {
+    ReportID: 10,
+    ReportName: '11. পরীক্ষা কক্ষের আসন বিন্যাস',
+  },
+  {
+    ReportID: 11,
+    ReportName: '12. প্রতিষ্ঠানের আসন বিন্যাস',
   },
 ];
 export const resultReports = [
   {
     ReportID: 1,
-    ReportName: '1. আইডি সিরিয়ালে ফলাফল',
+    ReportName: '1. ফলাফল সকল পরীক্ষার্থী',
   },
-  // {
-  //   ReportID: 2,
-  //   ReportName: '2. আইডি সিরিয়ালে ফলাফল লিগেল',
-  // },
+  {
+    ReportID: 2,
+    ReportName: '2. প্রাপ্ত নম্বার অনুসারে হাজিরা খাতা',
+  },
   {
     ReportID: 3,
-    ReportName: '2. বিভাগ অনুসারে ফলাফল',
+    ReportName: '3. ফলাফল পরিসংখ্যান',
   },
   {
     ReportID: 4,
-    ReportName: '4. নাম্বার অনুসারে ফলাফল',
+    ReportName: '4. কিতাব ভিত্তিক ফলাফল',
   },
   {
     ReportID: 5,
-    ReportName: '5. সংক্ষিপ্ত ফলাফল',
+    ReportName: '5. শিক্ষক ভিত্তিক ফলাফল',
   },
   {
     ReportID: 6,
-    ReportName: '6. ভর্তি ফরম লিগেল',
+    ReportName: '6. বিষয় ওয়ারী প্রাপ্ত নাম্বার অনুসারে হাজিরা খাতা',
   },
   {
     ReportID: 7,
-    ReportName: '7. ভর্তি ফরম আইডি দিয়ে',
+    ReportName: '7. জামাত পরিবর্তনের পর ফলাফল ভিত্তিক হাজিরা খাতা',
   },
-   {
-    ReportID: 8,
-    ReportName: '8. প্রাপ্ত নম্বার অনুসারে হাজিরা খাতা',
+];
+export const resultReportsOld = [
+  {
+    ReportID: 1,
+    ReportName: '1. আইডি সিরিয়ালে ফলাফল',
   },
+  {
+    ReportID: 2,
+    ReportName: '2. বিভাগ অনুসারে ফলাফল',
+  },
+  {
+    ReportID: 3,
+    ReportName: '3. নাম্বার অনুসারে ফলাফল',
+  },
+  {
+    ReportID: 4,
+    ReportName: '4. সংক্ষিপ্ত ফলাফল',
+  },
+  {
+    ReportID: 5,
+    ReportName: '5. প্রাপ্ত নম্বার অনুসারে হাজিরা খাতা',
+  },
+  {
+    ReportID: 6,
+    ReportName: '6. সেশন ভিওিক ফলাফল পরিসংখ্যান',
+  },
+];
+
+export const markSheetResultReports = [
+  {
+    ReportID: 1,
+    ReportName: '1. মার্কসীট',
+  },
+  {
+    ReportID: 2,
+    ReportName: '2. প্রেসে ছাপা মার্কশিট',
+  }
 ];
 
 export const genders = [
@@ -111,6 +156,11 @@ export const userStatus = [
 export const language = [
   { id: 1, name: 'বাংলা' },
   { id: 2, name: 'আরবী' },
+];
+export const languageResultReport = [
+  { id: 1, name: 'বাংলা' },
+  { id: 2, name: 'ইংরেজি' },
+  { id: 3, name: 'আরবী' },
 ];
 export const examVacationStatus = [
   { id: 1, name: 'পরীক্ষার রুটিন থেকে' },
@@ -326,20 +376,14 @@ export const fourLanguageExamReport = [
     id: 1,
     pdfList: [
       { name: 'শিক্ষার্থীর নামসহ দুই কলামে', PdfID: 1 },
-      { name: 'শিক্ষার্থীর নাম ছাড়া দুই কলামে', PdfID: 2 },
-      { name: 'শিক্ষার্থীর নামসহ A5', PdfID: 3 },
-      { name: 'শিক্ষার্থীর নাম ছাড়া A5', PdfID: 4 },
+      { name: 'শিক্ষার্থীর নাম ছাড়া দুই কলামে', PdfID: 2 }
     ],
   },
   {
     id: 2,
     pdfList: [
       { name: 'শিক্ষার্থীর নামসহ দুই কলামে', PdfID: 1 },
-      { name: 'শিক্ষার্থীর নাম ছাড়া দুই কলামে', PdfID: 2 },
-      { name: 'শিক্ষার্থীর নাম ছাড়া A5', PdfID: 3 },
-      { name: 'নামসহ দুই কলামে দুই হেডিং', PdfID: 4 },
-      { name: 'নামসহ এক কলাম Legal', PdfID: 5 },
-      { name: 'নম্বর ও স্বাক্ষরপত্র একত্রে', PdfID: 6 },
+      { name: 'শিক্ষার্থীর নাম ছাড়া দুই কলামে', PdfID: 2 }
     ],
   },
 ];
@@ -364,15 +408,14 @@ export const sevenLanguageExamReport = [
     pdfList: [
       { name: 'সাদা-কালো', PdfID: 1 },
       { name: 'রঙিন', PdfID: 2 },
-      { name: 'সীট প্লান', PdfID: 3 },
+      { name: 'সাদা-কালো (আসন নং ছাড়া)', PdfID: 3 },
     ],
   },
   {
     id: 2,
     pdfList: [
       { name: 'সাদা-কালো', PdfID: 1 },
-      { name: 'রঙিন', PdfID: 2 },
-      { name: 'সীট প্লান', PdfID: 3 },
+      { name: 'রঙিন', PdfID: 2 }
     ],
   },
 ];

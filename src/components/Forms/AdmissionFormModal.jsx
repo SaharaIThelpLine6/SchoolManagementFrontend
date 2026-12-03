@@ -280,30 +280,45 @@ const AdmissionFormModal = ({ userId }) => {
     setLastSearchedCode('');
   };
 
-  const filteredSubClassList = (subClassList || [])
-    .filter((sub) => {
-      if (!ClassID) return true;
-      return sub?.ClassID?.toString() === ClassID.toString();
-    })
-    .map((sub) => ({
-      SubClassID: sub.SubClassID,
-      SubClassName: sub.SubClass,
-      SubClassAra: sub.SubClassAra,
-      SubClassEng: sub.SubClassEng,
-      Serial: sub.Serial,
-    }))
-    .sort((a, b) => (a.Serial || 0) - (b.Serial || 0));
+  const filteredSubClassList = ClassID
+    ? (subClassList || [])
+      .filter((sub) => sub?.ClassID?.toString() === ClassID.toString())
+      .map((sub) => ({
+        SubClassID: sub.SubClassID,
+        SubClassName: sub.SubClass,
+        SubClassAra: sub.SubClassAra,
+        SubClassEng: sub.SubClassEng,
+        Serial: sub.Serial,
+      }))
+      .sort((a, b) => (a.Serial || 0) - (b.Serial || 0))
+    : [];
+
+  useEffect(() => {
+    if (ClassID && filteredSubClassList.length > 0) {
+      const firstSubClassId = filteredSubClassList[0].SubClassID;
+      setValue('SubClassID', firstSubClassId);
+    } else {
+      setValue('SubClassID', ''); // ClassID না থাকলে SubClassID খালি করে দিন
+    }
+  }, [filteredSubClassList, ClassID, setValue]);
+
+  console.log(ClassID, "ClassID")
+  console.log(filteredSubClassList, "filteredSubClassList")
 
   const AdmissionType = [
-    { id: 1, name: 'New' },
-    { id: 2, name: 'Old' },
+    { id: 1, name: 'নতুন' },
+    { id: 2, name: 'পুরাতন' },
   ];
 
-  useEffect(()=>{
+  useEffect(() => {
     console.log(data);
-    
-    methods.setValue("UserID", userId)
-    methods.setValue("StudentCode", data?.UserCode || 0)
+
+    methods.setValue("UserID", userId);
+    methods.setValue("StudentCode", data?.UserCode || 0);
+    methods.setValue(
+      'CreateAt',
+      data?.CreateAt ? new Date(data.CreateAt) : new Date()
+    );
   }, [data])
 
   const onSubmit = async (formData) => {
@@ -352,7 +367,7 @@ const AdmissionFormModal = ({ userId }) => {
 
   return (
     <FormProvider {...methods}>
-      <form onSubmit={handleSubmit(onSubmit)} className="font-SolaimanLipi">
+      <form onSubmit={handleSubmit(onSubmit)} className="font-SolaimanLipi pb-12 sm:pb-0">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           {/* PHOTO + STUDENT CODE + RADIO */}
           <div className="col-span-1 rounded-xl border bg-white p-4 shadow-sm">
@@ -383,7 +398,7 @@ const AdmissionFormModal = ({ userId }) => {
                   <input
                     {...methods.register('StudentCode', {
                       required: true,
-                    
+
                     })}
                     className="h-[38px] w-full rounded-lg border border-gray-300 bg-gray-100 px-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     onKeyDown={handleEnter}
@@ -440,7 +455,7 @@ const AdmissionFormModal = ({ userId }) => {
                 registerKey="FatherName"
                 label="Father Name"
                 placeholder="Father Name"
-                require="Father Name is required"
+                // require="Father Name is required"
                 defaultValue={data?.FatherName || ''}
                 disable={true}
               />

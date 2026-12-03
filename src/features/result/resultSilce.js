@@ -14,7 +14,7 @@ export const resultSilce = createApi({
       return headers;
     },
   }),
-  tagTypes: ["ExamList", "Result"],
+  tagTypes: ["ExamList", "Result", "getResultReportData", "StudentMarksheetNote", "ExamDivisionNameResult", "ExamDivisionSetting", "MarkSheetSettings"],
   endpoints: (builder) => ({
     getExamList: builder.query({
       query: ({ session_id, exam_id, subclass_id } = {}) => {
@@ -53,13 +53,28 @@ export const resultSilce = createApi({
       }),
       invalidatesTags: ["ExamList"],
     }),
+    setJointResultExam: builder.mutation({
+      query: (body) => ({
+        url: "joint-result-selection",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["ExamList", "Result", "getResultReportData"],
+    }),
+    deleteJointResultSetup: builder.mutation({
+      query: ({ SessionID, SubClassID, ExamID }) => ({
+        url: `joint-result-selection/${SessionID}/${SubClassID}/${ExamID}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["ExamList", "Result", "getResultReportData"],
+    }),
     updateAndPostResult: builder.mutation({
       query: (body) => ({
         url: `update_result`,
         method: "POST",
         body: body,
       }),
-      invalidatesTags: ["Result"],
+      invalidatesTags: ["Result", "getResultReportData"],
     }),
     getUserSingleResult: builder.query({
       query: ({ session_id, exam_id, class_id, user_id }) => {
@@ -71,6 +86,225 @@ export const resultSilce = createApi({
       },
       providesTags: ["Result"],
     }),
+    getResultReportData: builder.query({
+      query: ({
+        session_id,
+        exam_id,
+        subclass_id,
+        teacher_id,
+        residential_id,
+        report_data,
+        status,
+      }) => {
+        const params = new URLSearchParams();
+
+        if (report_data) params.append("reportid", report_data);
+        if (session_id) params.append("sessionid", session_id);
+        if (exam_id) params.append("examid", exam_id);
+        if (subclass_id) params.append("subclassid", subclass_id);
+        if (teacher_id) params.append("teacherid", teacher_id);
+        if (residential_id) params.append("residentialID", residential_id);
+
+        // Report 7: Student Active / Inactive Filter
+        if (report_data == 7 && status) {
+          params.append("status", status);
+        }
+
+        const queryString = params.toString();
+
+        return queryString
+          ? `result_report?${queryString}`
+          : "result_report";
+      },
+      providesTags: ["getResultReportData"],
+    }),
+    getTeacherSubjectInfo: builder.query({
+      query: ({
+        session_id,
+        exam_id,
+        subclass_id,
+        subject_id,
+      }) => {
+        const params = new URLSearchParams();
+
+        if (session_id) params.append("sessionid", session_id);
+        if (exam_id) params.append("examid", exam_id);
+        if (subclass_id) params.append("subclassid", subclass_id);
+        if (subject_id) params.append("subjectid", subject_id);
+
+        const queryString = params.toString();
+
+        return queryString
+          ? `teacher-subject-info?${queryString}`
+          : "teacher-subject-info";
+      },
+      providesTags: ["getTeacherSubjectInfo"],
+    }),
+
+    getExamRoutineSubjectList: builder.query({
+      query: ({ session_id, exam_id, subclass_id }) => {
+        const params = new URLSearchParams();
+
+        if (session_id) params.append("sessionid", session_id);
+        if (exam_id) params.append("examid", exam_id);
+        if (subclass_id) params.append("subclassid", subclass_id);
+
+        const queryString = params.toString();
+
+        return queryString
+          ? `exam-routine-subject-list?${queryString}`
+          : "exam-routine-subject-list";
+      },
+      providesTags: ["getExamRoutineSubjectList"],
+    }),
+
+    getMarkSheet: builder.query({
+      query: ({ sessionid, examid, classid, recordName, UserCode1, UserCode2 }) => ({
+        url: "/mark-sheet",
+        method: "GET",
+        params: { sessionid, examid, classid, recordName, UserCode1, UserCode2 },
+      }),
+      providesTags: (result, error, arg) => [
+        { type: "MarkSheet", id: `${arg.sessionid}-${arg.examid}-${arg.classid}` },
+      ],
+    }),
+    getLabelNameLists: builder.query({
+      query: () => `get_label_names`,
+    }),
+
+    // Mark sheet settings — stored in the Report_Template table,
+    // the same way admit_card_settings are stored
+    getMarkSheetSettings: builder.query({
+      query: () => `mark_sheet_settings`,
+      providesTags: ["MarkSheetSettings"],
+    }),
+    saveMarkSheetSettings: builder.mutation({
+      query: (setup) => ({
+        url: `mark_sheet_settings`,
+        method: "POST",
+        body: { setup },
+      }),
+      invalidatesTags: ["MarkSheetSettings"],
+    }),
+
+
+    getExamDivisionName: builder.query({
+      query: ({ ExamType }) => ({
+        url: '/get_exam_division_name',
+        method: 'GET',
+        params: {
+          ExamType,
+        },
+      }),
+    }),
+
+    // GET: /get_exam_division_note/:ExamType/:ID
+    getExamDivisionNote: builder.query({
+      query: ({ ExamType, ID }) => ({
+        url: `/get_exam_division_note/${ExamType}/${ID}`, // apnar baseUrl/prefix onujayi
+        method: 'GET',
+      }),
+      providesTags: (result, error, { ExamType, ID }) => [
+        { type: 'ExamDivisionNote', id: `${ExamType}-${ID}` },
+      ],
+    }),
+
+    // PUT: /update_exam_division_note
+    updateExamDivisionNote: builder.mutation({
+      query: ({ DivisionID, ExamType, Note }) => ({
+        url: `/update_exam_division_note`,
+        method: 'PUT',
+        body: { DivisionID, ExamType, Note },
+      }),
+      invalidatesTags: (result, error, { ExamType, DivisionID }) => [
+        { type: 'ExamDivisionNote', id: `${ExamType}-${DivisionID}` },
+      ],
+    }),
+    getSmsPublishedResult: builder.query({
+      query: ({ sessionid, examid, classid, query }) => ({
+        url: "/sms-published-result",
+        method: "GET",
+        params: { sessionid, examid, classid, query },
+      }),
+      providesTags: (result, error, arg) => [
+        { type: "SmsPublishedResult", id: `${arg.sessionid}-${arg.examid}-${arg.classid}-${arg.query ?? ""}` },
+      ],
+    }),
+    getExamDivisionNameResults: builder.query({
+      query: () => `exam_division_result_setting`,
+      providesTags: ["ExamDivisionNameResult"],
+
+    }),
+    createExamDivisionNameResult: builder.mutation({
+      query: (data) => ({
+        url: 'exam_division_result',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['ExamDivisionNameResult'],
+    }),
+
+    updateExamDivisionNameResult: builder.mutation({
+      query: ({ id, ...updatedData }) => ({
+        url: `exam_division_result/${id}`,
+        method: 'PUT',
+        body: updatedData,
+      }),
+      invalidatesTags: ['ExamDivisionNameResult'],
+    }),
+
+
+    deleteExamDivisionNameResult: builder.mutation({
+      query: (id) => ({
+        url: `exam_division_result/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ExamDivisionNameResult'],
+    }),
+
+
+    // GET ALL
+    getExamDivisionSetting: builder.query({
+      query: () => ({
+        url: 'exam_division_setting',
+        method: 'GET',
+      }),
+      providesTags: ['ExamDivisionSetting'],
+    }),
+
+    // CREATE
+    createExamDivisionSetting: builder.mutation({
+      query: (data) => ({
+        url: 'exam_division_setting',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['ExamDivisionSetting'],
+    }),
+
+    // UPDATE
+    updateExamDivisionSetting: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `exam_division_setting/${id}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: ['ExamDivisionSetting'],
+    }),
+
+    // DELETE
+    deleteExamDivisionSetting: builder.mutation({
+      query: (id) => ({
+        url: `exam_division_setting/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ExamDivisionSetting'],
+    }),
+    getExamType: builder.query({
+      query: ({ examid }) =>
+        `exam_type?examid=${examid}`,
+      providesTags: ['ExamNames'],
+    }),
   }),
 });
 
@@ -78,6 +312,29 @@ export const {
   useGetExamListQuery,
   useGetUserResultQuery,
   useUpdateExamListStatusUpdateMutation,
+  useSetJointResultExamMutation,
+  useDeleteJointResultSetupMutation,
   useUpdateAndPostResultMutation,
   useGetUserSingleResultQuery,
+  useGetResultReportDataQuery,
+  useGetMarkSheetQuery,
+  useGetLabelNameListsQuery,
+  useGetMarkSheetSettingsQuery,
+  useSaveMarkSheetSettingsMutation,
+
+  useGetExamDivisionNameQuery,
+  useGetExamDivisionNoteQuery,
+  useUpdateExamDivisionNoteMutation,
+  useGetSmsPublishedResultQuery,
+  useGetExamTypeQuery,
+  useCreateExamDivisionNameResultMutation,
+  useDeleteExamDivisionNameResultMutation,
+  useUpdateExamDivisionNameResultMutation,
+  useGetExamDivisionNameResultsQuery,
+  useGetTeacherSubjectInfoQuery,
+  useGetExamRoutineSubjectListQuery,
+  useGetExamDivisionSettingQuery,
+  useCreateExamDivisionSettingMutation,
+  useUpdateExamDivisionSettingMutation,
+  useDeleteExamDivisionSettingMutation,
 } = resultSilce;

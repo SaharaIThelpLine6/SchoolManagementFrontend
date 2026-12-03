@@ -19,6 +19,7 @@ import {
 import { ViewPermission } from '../Routes/ViewPermission';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import SvgIcon from '../components/icons/SvgIcon';
 
 const PAGE_SIZE = 10;
 
@@ -193,18 +194,21 @@ const Session = ({ pageTitle }) => {
   ];
 
   return (
-    <div className="font-lato bg-white p-6 md:p-4 rounded-xl shadow-lg">
+    <div className="font-default bg-white p-6 md:p-4 rounded-xl shadow-lg">
       {/* 🔹 Header */}
       <div className="filter_header border-b border-[#e9edf4] flex items-center justify-between sm:px-5 py-5 pt-0 sm:pt-5 mb-6">
-        <h3 className="font-SolaimanLipi text-[20px] font-bold">
+        <h3 className="font-default text-[20px] font-bold">
           {translate('Session')}
         </h3>
         <ViewPermission
           permissionId={permissionsDataList.academic_year}
           permissionType="insert"
         >
-          <Button onClick={handleCreateOpenForm}>
-            {translate('Create Session')}
+          <Button onClick={handleCreateOpenForm}
+            className="flex items-center gap-2"
+          >
+            <SvgIcon name="FaPlus" size={16} />
+            {translate('Create new')}
           </Button>
         </ViewPermission>
       </div>

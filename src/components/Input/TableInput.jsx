@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import useTranslate from "../../utils/Translate";
 import bnBijoy2Unicode from "../../utils/conveter";
@@ -15,6 +15,7 @@ const TableInput = ({
   defaultValue,
   min,
   max,
+  saveStatus = "idle",
   onKeyDown = undefined,
   ...rest   // ← এটা যোগ হয়েছে: data-row, data-col সহ যেকোনো extra prop ধরবে
 }) => {
@@ -25,6 +26,7 @@ const TableInput = ({
     formState: { errors },
   } = useFormContext();
   const translate = useTranslate();
+  const firstMouseClick = useRef(false);
   const [hasChanged, setHasChanged] = useState(false);
   const currentValue = useWatch({ name: registerKey, control });
 
@@ -46,12 +48,66 @@ const TableInput = ({
   }, [currentValue, defaultValue, registerKey, setValue, type, unicode]);
 
   const handleChange = (e) => {
-    const value = e.target.value;
+    const isNumericInput = type === "number" || type === "phone";
+    const value = isNumericInput
+      ? e.target.value.replace(type === "number" ? /[^0-9.]/g : /[^0-9]/g, "")
+      : e.target.value;
+
+    if (isNumericInput) {
+      e.target.value = value;
+      setValue(registerKey, value, { shouldValidate: true, shouldDirty: true });
+    }
+
     const isChanged =
       type === "number"
         ? Number(value) !== Number(defaultValue)
         : value !== defaultValue;
     setHasChanged(isChanged);
+  };
+
+  const handleKeyDown = (event) => {
+    onKeyDown?.(event);
+
+    if (event.defaultPrevented || (type !== "number" && type !== "phone")) {
+      return;
+    }
+
+    const allowedKeys = [
+      "Backspace",
+      "Delete",
+      "Tab",
+      "Enter",
+      "ArrowLeft",
+      "ArrowRight",
+      "Home",
+      "End",
+    ];
+    const isDecimalPoint = type === "number" && event.key === ".";
+
+    if (
+      !/^[0-9]$/.test(event.key) &&
+      !allowedKeys.includes(event.key) &&
+      !isDecimalPoint &&
+      !(event.ctrlKey || event.metaKey)
+    ) {
+      event.preventDefault();
+    }
+  };
+
+  const selectInputValue = (event) => {
+    event.currentTarget.select();
+  };
+
+  const handleMouseDown = (event) => {
+    firstMouseClick.current = document.activeElement !== event.currentTarget;
+  };
+
+  const keepInputValueSelected = (event) => {
+    if (firstMouseClick.current) {
+      event.preventDefault();
+      event.currentTarget.select();
+    }
+    firstMouseClick.current = false;
   };
 
   return (
@@ -73,12 +129,19 @@ const TableInput = ({
 
       <div className={labelPosition === "left" ? "flex-1" : "w-full"}>
         <input
-          type={type === "number" || type === "phone" ? "number" : type}
+          type={type === "number" || type === "phone" ? "text" : type}
+          inputMode={type === "number" || type === "phone" ? "numeric" : undefined}
           placeholder={translate(placeholder)}
           className={`w-full rounded px-2 h-[38px] outline-none text-[14px] transition
-            ${hasChanged ? "bg-green-100 border-green-300" : "bg-white border-gray-300"}
+            ${saveStatus === "failed"
+              ? "bg-red-100 border-red-300"
+              : hasChanged
+                ? "bg-green-100 border-green-300"
+                : "bg-white border-gray-300"}
             ${errors[registerKey] ? "border-red-400 placeholder:text-red-400" : "border"}
-            focus:ring-2 focus:ring-green-200 focus:border-green-500
+            ${saveStatus === "failed"
+              ? "focus:ring-red-200 focus:border-red-500"
+              : "focus:ring-2 focus:ring-green-200 focus:border-green-500"}
             disabled:cursor-not-allowed disabled:bg-slate-200`}
           {...register(registerKey, {
             required: require && "This field is required",
@@ -100,8 +163,11 @@ const TableInput = ({
           min={min}
           max={max}
           onChange={handleChange}
-          onKeyDown={onKeyDown}
+          onKeyDown={handleKeyDown}
           {...rest}  // ← data-row, data-col এখানে input-এ বসবে
+          onFocus={selectInputValue}
+          onMouseDown={handleMouseDown}
+          onMouseUp={keepInputValueSelected}
         />
 
         {errors[registerKey] && (

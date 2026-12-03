@@ -13,6 +13,7 @@ import { useGetSubclassesQuery } from '../features/session/sessionSlice';
 import { ViewPermission } from '../Routes/ViewPermission';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import SvgIcon from '../components/icons/SvgIcon';
 
 const PAGE_SIZE = 10;
 
@@ -126,12 +127,6 @@ const Section = ({ pageTitle }) => {
       render: (row) => <p>{row.SubClassID}</p>,
     },
     {
-      title: translate('Class ID'),
-      field: 'ClassID',
-      hozAlign: 'center',
-      render: (row) => <p>{row.ClassID}</p>,
-    },
-    {
       title: translate('Sub Class'),
       field: 'SubClass',
       hozAlign: 'center',
@@ -141,7 +136,7 @@ const Section = ({ pageTitle }) => {
       title: translate('English'),
       field: 'SubClassEng',
       hozAlign: 'center',
-      render: (row) => <p>{row.SubClassEng || '-'}</p>,
+      render: (row) => <p className="font-PlusJakarta">{row.SubClassEng || '-'}</p>,
     },
     {
       title: translate('Arabic'),
@@ -187,18 +182,21 @@ const Section = ({ pageTitle }) => {
   ];
 
   return (
-    <div className="font-lato bg-white p-6 md:p-4 rounded-xl shadow-lg">
+    <div className="font-default bg-white p-6 md:p-4 rounded-xl shadow-lg">
       {/* 🔹 Header */}
       <div className="filter_header border-b border-[#e9edf4] flex items-center justify-between sm:px-5 py-5 pt-0 sm:pt-5 mb-6">
-        <h3 className="font-SolaimanLipi text-[20px] font-bold">
-          {translate('Session')}
+        <h3 className="font-default text-[20px] font-bold">
+          {translate('Section Lists')}
         </h3>
         <ViewPermission
           permissionId={permissionsDataList.sub_class}
           permissionType="insert"
         >
-          <Button onClick={handleCreateOpenForm}>
-            {translate('Create Session')}
+          <Button onClick={handleCreateOpenForm}
+            className="flex items-center gap-2"
+          >
+            <SvgIcon name="FaPlus" size={16} />
+            {translate('Create new')}
           </Button>
         </ViewPermission>
       </div>

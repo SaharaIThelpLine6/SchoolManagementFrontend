@@ -8,8 +8,6 @@ import UpdateUser from '../../view/user/UpdateUser';
 const AddStudentForm = () => {
   const dispatch = useDispatch();
   const { editUserID } = useSelector((state) => state.settings);
-
-  // ✅ Fetch single user data only when editUserID exists
   const {
     data: singleUserData,
     isLoading: isSingleUserLoading,
@@ -24,11 +22,10 @@ const AddStudentForm = () => {
       dispatch(setEditUserID(null));
     };
   }, [dispatch]);
-
   // ✅ Loading state UI
   if (isSingleUserLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[300px]">
+      <div className="flex flex-col items-center justify-center min-h-[300px] font-SolaimanLipi">
         <div className="animate-spin rounded-full h-10 w-10 border-t-4 border-green-500 border-solid"></div>
         <p className="mt-3 text-gray-600 font-medium">ডেটা লোড হচ্ছে...</p>
       </div>

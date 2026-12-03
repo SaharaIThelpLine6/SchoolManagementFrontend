@@ -202,7 +202,7 @@ const UpdateUser = ({ singleUserData }) => {
   };
 
   const onSubmit = async (data) => {
-    console.log("Submitting data:", data);
+    // console.log("Submitting data:", data);
 
     // ✅ Date format fix
     const formattedDate = data.DateOfBirth
@@ -215,7 +215,7 @@ const UpdateUser = ({ singleUserData }) => {
       DateOfBirth: formattedDate,
     };
 
-    console.log("payload:", payload);
+    // console.log("payload:", payload);
 
     try {
       const response = await updateUser({
@@ -234,7 +234,7 @@ const UpdateUser = ({ singleUserData }) => {
       reset();
       dispatch(setEditUserID(null));
 
-      console.log("User updated:", response);
+      // console.log("User updated:", response);
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -246,7 +246,7 @@ const UpdateUser = ({ singleUserData }) => {
     }
   };
 
- 
+
   const handleResetForm = () => {
     dispatch(setEditUserID(null));
     reset();
@@ -274,7 +274,7 @@ const UpdateUser = ({ singleUserData }) => {
     <FormProvider {...methods}>
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="font-SolaimanLipi bg-gray-50 min-h-screen py-6"
+        className="font-default bg-gray-50 min-h-screen py-6"
       >
         <div className="space-y-8">
           {/* Section: User Info */}
@@ -305,7 +305,6 @@ const UpdateUser = ({ singleUserData }) => {
                 labelColor="text-red-500"
                 // defaultValue={userCodeData ? userCodeData : ''}
                 defaultValue={singleUserData?.UserCode || ''}
-                disable
               />
 
               <DefaultSelect
@@ -328,8 +327,8 @@ const UpdateUser = ({ singleUserData }) => {
                   labelColor="text-red-500"
                   defaultValue={singleUserData?.UserName || ''}
                 />
-               
-                {singleUserData.UserTypeID == 1 ?  <p className='text-rose-600 text-[13px] pt-1'> নাম এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে</p> : null}
+
+                {singleUserData.UserTypeID == 1 ? <p className='text-rose-600 text-[13px] pt-1'> নাম এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে</p> : null}
               </div>
 
               <DefaultInput

@@ -20,6 +20,14 @@ export const sessionSlice = createApi({
       query: () => 'academic_session',
       providesTags: ['Sessions'], // ✅ Refetch when invalidated
     }),
+    getSessionsWithStudent: builder.query({
+      query: () => 'academic_session_with_student',
+      providesTags: ['Sessions'], // ✅ Refetch when invalidated
+    }),
+    getBloodGroupStudentCount: builder.query({
+      query: () => 'blood_group_student_count',
+      providesTags: ['Sessions'], // ✅ Refetch when invalidated
+    }),
 
     getSession: builder.query({
       query: (id) => `get_session/${id}`,
@@ -112,5 +120,7 @@ export const {
   useUpdateSubClassMutation,
   useDeleteSubclassMutation,
   useGetSubclassQuery,
-  useGetLastSubclassQuery
+  useGetLastSubclassQuery,
+  useGetBloodGroupStudentCountQuery,
+  useGetSessionsWithStudentQuery,
 } = sessionSlice;

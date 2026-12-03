@@ -7,10 +7,13 @@ const Button = ({
   type = "button",
   onClick,
   disabled = false,
-  loading = false, // NEW: loading prop
+  loading = false,
+  tooltip_message="",
+  tooltip_position="top",
   ...rest
 }) => {
   const baseClasses = `
+    text-white
     font-medium
     rounded-lg
     text-sm
@@ -26,19 +29,25 @@ const Button = ({
     focus:ring-green-300
     bg-blue-500
     hover:bg-blue-600
-    text-white
   `;
 
   const combinedClasses = clsx(baseClasses, className, {
-    "from-green-400 via-green-500 to-green-600 font-SolaimanLipi": !className.includes("bg-"),
+    "from-green-400 via-green-500 to-green-600 font-default": !className.includes("bg-"),
   });
 
   return (
     <button
+        {...(tooltip_message
+      ? {
+          "data-tooltip-id": "my-tooltip",
+          "data-tooltip-content": tooltip_message,
+          "data-tooltip-place": tooltip_position,
+        }
+      : {})}
       type={type}
       onClick={onClick}
       className={combinedClasses}
-      disabled={disabled || loading} // prevent click during loading
+      disabled={disabled || loading}
       {...rest}
     >
       {loading ? (

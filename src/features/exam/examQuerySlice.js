@@ -1,4 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { matchesExamConditionDestination } from '../../utils/examConditionPasteResult';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -18,13 +19,22 @@ export const examSlice = createApi({
     'ExamNames',
     'ExamFeeSettings',
     'ExamCondition',
+    'ExamConditions',
+    'ExamSession',
     'AverageExamConditionAll',
     'GetStudentList',
     'StudentAdmitCard',
     'ExamTalentCondition',
     'ReportSettings',
     'ExamRoutine',
+    'ExamRoutineList',
     'ExamRules',
+    'ExamStudentList',
+    'ExamStudentListFilters',
+    'StudentGroupFilters',
+    'StudentGroup',
+    'AdmitCardSettings',
+    'AdmitTemplate',
   ],
   endpoints: (builder) => ({
     postNewExam: builder.mutation({
@@ -54,11 +64,27 @@ export const examSlice = createApi({
       query: () => `get_exam_names`,
       providesTags: ['ExamNames'],
     }),
+    getExamName: builder.query({
+      query: (id) => `get_exam_name/${id}`,
+      providesTags: ['ExamName'],
+    }),
     getExamFeeSetting: builder.query({
       query: () => `get_exam_fee_setting`,
       providesTags: ['ExamFeeSettings'],
     }),
+    getExamConditions: builder.query({
+      query: ({ SessionID, ExamID, SubClassID } = {}) => {
+        const params = new URLSearchParams();
 
+        if (SessionID) params.append('SessionID', SessionID);
+        if (ExamID) params.append('ExamID', ExamID);
+        if (SubClassID) params.append('SubClassID', SubClassID);
+
+        const queryString = params.toString();
+        return queryString ? `exam_conditions?${queryString}` : 'exam_conditions';
+      },
+      providesTags: ['ExamConditions'],
+    }),
     postExamFeeSetting: builder.mutation({
       query: (body) => ({
         url: `insert_exam_fee_setting`,
@@ -228,13 +254,12 @@ export const examSlice = createApi({
         error,
         { SessionID, ExamID, SubClassID, RDID, UserCode }
       ) => [
-        {
-          type: 'StudentAdmitCard',
-          id: `${SessionID}-${ExamID}-${SubClassID}-${RDID}-${
-            UserCode || 'all'
-          }`,
-        },
-      ],
+          {
+            type: 'StudentAdmitCard',
+            id: `${SessionID}-${ExamID}-${SubClassID}-${RDID}-${UserCode || 'all'
+              }`,
+          },
+        ],
     }),
     postGetStudentList: builder.mutation({
       query: (body) => ({
@@ -283,15 +308,41 @@ export const examSlice = createApi({
       },
       providesTags: ['StudentFee', 'SelectedStudentPerFee'],
     }),
+    getExamFeeSlid: builder.query({
+      query: ({ examId, sessionId, subClassId }) => {
+        const params = new URLSearchParams();
+
+        if (examId) params.append('examId', examId);
+        if (sessionId) params.append('sessionId', sessionId);
+        if (subClassId) params.append('subClassId', subClassId);
+
+        return `exam_fee_slid?${params.toString()}`;
+      },
+      providesTags: ['ExamFeeSetting'],
+    }),
     getExamRoutine: builder.query({
       query: ({ sessionID, examID, subclassID, printID }) =>
         `exam_routine?sessionID=${sessionID}&examID=${examID}&subclassID=${subclassID}&printID=${printID}`,
       providesTags: ['ExamRoutine'],
     }),
     getAllExamRoutine: builder.query({
-      query: ({ sessionID, examID }) =>
-        `get_all_exam_routine/${sessionID}/${examID}`,
+      query: ({ sessionID, examID, subClassId }) =>
+        `get_all_exam_routine/${sessionID}/${examID}/${subClassId}`,
       providesTags: ['ExamRoutine'],
+    }),
+    getCheckExamCondition: builder.query({
+      query: ({ sessionID, examID, subClassId }) =>
+        `check_exam_condition/${sessionID}/${examID}/${subClassId}`,
+      providesTags: ['ExamRoutine'],
+    }),
+    getExamSubject: builder.query({
+      query: ({ sessionID, examID, subClassId }) =>
+        `get_exam_subject/${sessionID}/${examID}/${subClassId}`,
+      providesTags: ['ExamRoutine'],
+    }),
+    getAllExamRoutineList: builder.query({
+      query: () => `get_all_exam_routine_list`,
+      providesTags: ['ExamRoutineList'],
     }),
     getSingleExamRoutine: builder.query({
       query: (eridl) => `get_single_exam_routine/${eridl}`,
@@ -304,22 +355,22 @@ export const examSlice = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['ExamRoutine'],
+      invalidatesTags: ['ExamRoutine', 'ExamRoutineList'],
     }),
     putExamRoutine: builder.mutation({
       query: (body) => ({
-        url: `exam_routine_update/${body.ID}`,
+        url: `exam_routine_update`,
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['ExamRoutine'],
+      invalidatesTags: ['ExamRoutine', 'ExamRoutineList'],
     }),
     deleteExamRoutine: builder.mutation({
-      query: (id) => ({
-        url: `delete_exam_routine/${id}`,
+      query: ({ sessionID, examID, subClassID }) => ({
+        url: `delete_exam_routine/${sessionID}/${examID}/${subClassID}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['ExamRoutine'],
+      invalidatesTags: ['ExamRoutine', 'ExamRoutineList'],
     }),
     getExamRules: builder.query({
       query: () => `get_exam_rules`,
@@ -352,6 +403,241 @@ export const examSlice = createApi({
       }),
       invalidatesTags: ['ExamRules'],
     }),
+    postReportSetting: builder.mutation({
+      query: (body) => ({
+        url: `report_settings`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["ReportSettings"],
+    }),
+
+
+    getExamDivitionByType: builder.query({
+      query: (type) => type ? `exam_divitions_by_type?type=${type}` : `exam_divitions_by_type`,
+      providesTags: ['ExamDivitions'],
+    }),
+    postExamDivition: builder.mutation({
+      query: (body) => ({
+        url: `exam_division`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["ExamDivitions"],
+    }),
+    updateExamDivition: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `exam_division/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ["ExamDivitions"],
+    }),
+    postExamSettings: builder.mutation({
+      query: (body) => ({
+        url: `exam_condition_entry`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["ExamDivitions", "ExamConditions"],
+    }),
+
+    duplicateExamConditions: builder.mutation({
+      query: ({ SessionID, ExamID, conditions }) => ({
+        url: 'exam_condition_copy',
+        method: 'POST',
+        body: { SessionID, ExamID, conditions },
+        validateStatus: (response, data) => response.status >= 200 && response.status < 300 &&
+          matchesExamConditionDestination(data, SessionID, ExamID),
+      }),
+      transformErrorResponse: (response) => ({
+        ...response,
+        data: response.status === 200
+          ? { error: 'The exam copy API did not confirm the selected destination. Update the backend before trying again.' }
+          : response.data,
+      }),
+      invalidatesTags: (result) => result?.succeeded > 0
+        ? ['ExamConditions', 'ExamNames', 'ExamSession', 'ExamRules', 'ExamCondition', 'AverageExamConditionAll']
+        : [],
+    }),
+
+    getExamConditonEntry: builder.query({
+      query: ({ SessionID, ExamID, SubClassID }) => `exam_condition_entry/${SessionID}/${ExamID}/${SubClassID}`,
+      providesTags: ['ExamRules'],
+    }),
+
+    updateExamSettings: builder.mutation({
+      query: (body) => ({
+        url: `exam_condition_entry`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["ExamDivitions", "ExamConditions"],
+    }),
+
+    deleteExamCondition: builder.mutation({
+      query: ({ SessionID, ExamID, SubClassID }) => ({
+        url: `exam_condition_entry`,
+        method: "DELETE",
+        body: { SessionID, ExamID, SubClassID },
+      }),
+      invalidatesTags: ["ExamDivitions", "ExamConditions"],
+    }),
+
+    // ==========================================
+    // পরীক্ষার্থী তালিকা (ExamStudentList) — Student_Admission ⇄ Student_Result
+    // ==========================================
+    getExamStudentListFilters: builder.query({
+      query: () => `exam_student_list_filters`,
+      providesTags: ['ExamStudentListFilters'],
+    }),
+
+    getExamStudentList: builder.query({
+      query: ({ SessionID, ExamID, SubClassID }) =>
+        `exam_student_list/${SessionID}/${ExamID}/${SubClassID}`,
+      providesTags: (result, error, { SessionID, ExamID, SubClassID }) => [
+        { type: 'ExamStudentList', id: `${SessionID}-${ExamID}-${SubClassID}` },
+      ],
+    }),
+
+    // বাম → ডান: Student_Result-এ যোগ
+    addExamStudents: builder.mutation({
+      query: (body) => ({
+        url: `exam_student_list`,
+        method: 'POST',
+        body, // { SessionID, ExamID, SubClassID, AdmissionIDs }
+      }),
+      invalidatesTags: (result, error, { SessionID, ExamID, SubClassID }) => [
+        { type: 'ExamStudentList', id: `${SessionID}-${ExamID}-${SubClassID}` },
+        'StudentFee',
+      ],
+    }),
+
+    // ডান → বাম: Student_Result থেকে মুছে ফেলা
+    removeExamStudents: builder.mutation({
+      query: (body) => ({
+        url: `exam_student_list`,
+        method: 'DELETE',
+        body, // { SessionID, ExamID, SubClassID, ResultIDs }
+      }),
+      invalidatesTags: (result, error, { SessionID, ExamID, SubClassID }) => [
+        { type: 'ExamStudentList', id: `${SessionID}-${ExamID}-${SubClassID}` },
+        'StudentFee',
+      ],
+    }),
+
+    // ==========================================
+    // Student Group — From SubClass ⇄ To SubClass
+    // ==========================================
+    getStudentGroupFilters: builder.query({
+      query: () => `student_group_filters`,
+      providesTags: ['StudentGroupFilters'],
+    }),
+
+    getStudentGroupList: builder.query({
+      query: ({ SessionID, ExamID, FromSubClassID, ToSubClassID }) => {
+        const params = new URLSearchParams({
+          SessionID: String(SessionID),
+          ExamID: String(ExamID),
+          FromSubClassID: String(FromSubClassID),
+        });
+        if (ToSubClassID) params.append('ToSubClassID', String(ToSubClassID));
+        return `student_group_list?${params.toString()}`;
+      },
+      providesTags: (result, error, { SessionID, ExamID, FromSubClassID, ToSubClassID }) => [
+        { type: 'StudentGroup', id: `${SessionID}-${ExamID}-${FromSubClassID}-${ToSubClassID || 'all'}` },
+      ],
+    }),
+
+    addStudentGroup: builder.mutation({
+      query: (body) => ({
+        url: `student_group_list`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['StudentGroup'],
+    }),
+
+    removeStudentGroup: builder.mutation({
+      query: (body) => ({
+        url: `student_group_list`,
+        method: 'DELETE',
+        body,
+      }),
+      invalidatesTags: ['StudentGroup'],
+    }),
+
+    getExamSession: builder.query({
+      query: () => `exam_filter_sessions`,
+      providesTags: ['ExamSession'],
+    }),
+
+    getExamFilterExams: builder.query({
+      query: ({ SessionID }) => `exam_filter_exams/${SessionID}`,
+      providesTags: ['ExamNames'],
+    }),
+
+    getExamFilterSubclasses: builder.query({
+      query: ({ SessionID, ExamID }) =>
+        `exam_filter_subclasses/${SessionID}/${ExamID}`,
+      providesTags: ['ExamConditions'],
+    }),
+    // ================== Admit Card Setting ==================
+    getAdmitCardSettings: builder.query({
+      query: () => '/admit_card_settings',
+      providesTags: ['AdmitCardSettings'],
+    }),
+    saveAdmitCardSettings: builder.mutation({
+      query: (body) => ({
+        url: '/admit_card_settings',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['AdmitCardSettings'],   // 👈 ইন্ডেন্টেশন ঠিক করা
+    }),
+    getExamRoutineCard: builder.query({
+      query: ({ SessionID, ExamID, SubClassID, HallID }) =>
+        `/exam_routine_card/${SessionID}/${ExamID}/${SubClassID}${HallID ? `/${HallID}` : ''
+        }`,
+      providesTags: ['ExamRoutineCard'],
+    }),
+
+    getAdmitCardTemplates: builder.query({
+      query: () => `/admit_card_templates`,
+      providesTags: ['AdmitTemplate'],
+    }),
+
+    uploadAdmitCardTemplate: builder.mutation({
+      // ⚠️ body টা FormData — Content-Type নিজে বসাবেন না।
+      // হাতে 'multipart/form-data' লিখলে boundary অংশটা বাদ পড়ে,
+      // সার্ভারে ফাইলটা কখনোই পৌঁছায় না। RTK Query নিজেই চিনে নেয়।
+      query: (formData) => ({
+        url: `/admit_card_template`,
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['AdmitTemplate'],
+    }),
+
+    deleteAdmitCardTemplate: builder.mutation({
+      query: (id) => ({
+        url: `/admit_card_template/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['AdmitTemplate'],
+    }),
+
+    // জমা থাকা ডিজাইনের চারটে ঘর সরানো — ছবিটা অক্ষত থাকে, তাই
+    // FormData নয়, সাধারণ JSON ই যথেষ্ট
+    updateAdmitCardTemplate: builder.mutation({
+      query: ({ id, offsets }) => ({
+        url: `/admit_card_template/${id}`,
+        method: 'PATCH',
+        body: { offsets },
+      }),
+      invalidatesTags: ['AdmitTemplate'],
+    }),
+
   }),
 });
 
@@ -362,7 +648,9 @@ export const {
   useUpdateExamnameMutation,
   useDeleteExamNameMutation,
   useGetExamNamesQuery,
+  useGetExamNameQuery,
   useGetExamFeeSettingQuery,
+  useGetExamConditionsQuery,
   usePostExamFeeSettingMutation,
   useUpdateExamFeeSettingMutation,
   useDeleteExamFeeSettingMutation,
@@ -389,6 +677,7 @@ export const {
   useDeleteAverageExamConditionSettingMutation,
   useGetExamRoutineQuery,
   useGetAllExamRoutineQuery,
+  useGetCheckExamConditionQuery,
   usePutExamRoutineMutation,
   useGetSingleExamRoutineQuery,
 
@@ -396,5 +685,38 @@ export const {
   useGetExamRulesQuery,
   usePostExamRuleMutation,
   usePutExamRuleMutation,
-  useDeleteExamRuleMutation
+  useDeleteExamRuleMutation,
+  useGetExamFeeSlidQuery,
+  useGetExamDivitionByTypeQuery,
+  usePostExamDivitionMutation,
+  useUpdateExamDivitionMutation,
+  usePostExamSettingsMutation,
+  useDuplicateExamConditionsMutation,
+  useLazyGetExamConditonEntryQuery,
+  useUpdateExamSettingsMutation,
+  useDeleteExamConditionMutation,
+
+  useGetExamStudentListFiltersQuery,
+  useGetExamStudentListQuery,
+  useAddExamStudentsMutation,
+  useRemoveExamStudentsMutation,
+  useGetStudentGroupFiltersQuery,
+  useGetStudentGroupListQuery,
+  useAddStudentGroupMutation,
+  useRemoveStudentGroupMutation,
+
+  useGetExamSessionQuery,
+  useGetExamFilterExamsQuery,
+  useGetExamFilterSubclassesQuery,
+  useGetAdmitCardSettingsQuery,
+  useSaveAdmitCardSettingsMutation,
+  useGetExamRoutineCardQuery,
+  useGetAdmitCardTemplatesQuery,
+  useUploadAdmitCardTemplateMutation,
+  useDeleteAdmitCardTemplateMutation,
+  useUpdateAdmitCardTemplateMutation,
+
+  useGetAllExamRoutineListQuery,
+  useGetExamSubjectQuery,
+  useLazyGetAllExamRoutineQuery,
 } = examSlice;

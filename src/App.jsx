@@ -1,13 +1,16 @@
+// src/App.jsx
 import { RouterProvider } from "react-router-dom";
-import router from "./Routes/Routes";
 import { cssTransition, ToastContainer } from "react-toastify";
 import "./App.css";
 import "animate.css/animate.min.css";
-import { Suspense } from "react";
+import 'react-tooltip/dist/react-tooltip.css';
+import { Suspense, useEffect } from "react";
 import Loading from "./components/Loading/Loading";
 import SocketManager from "./components/socket/SocketManager";
 import { useSelector } from "react-redux";
 import 'react-toastify/dist/ReactToastify.css';
+import Router from "./Routes/Routes";
+import { Tooltip } from "react-tooltip";
 const bounce = cssTransition({
   enter: "animate__animated animate__bounceIn",
   exit: "animate__animated animate__bounceOut",
@@ -16,11 +19,17 @@ const bounce = cssTransition({
 export default function App() {
   const { currectLanguage } = useSelector((state) => state.language);
   const fontClass = currectLanguage === "bn" ? "font-SolaimanLipi" : "font-Poppins";
-  return (
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "lang-bn",
+      currectLanguage === "bn"
+    );
+  }, [currectLanguage]);
+    return (
     <>
       <SocketManager />
       <Suspense fallback={<Loading />}>
-        <RouterProvider router={router} />
+        <RouterProvider router={Router} />
         <ToastContainer
           position="top-right"
           autoClose={5000}
@@ -33,6 +42,21 @@ export default function App() {
           transition={bounce}
           closeButton={false}
           className={`min-h-[50px] text-[14px] ${fontClass} text-white rounded-[4px] hidden_in_print`}
+        />
+        <Tooltip id="my-tooltip" style={{ zIndex: 1000 }} className="!rounded-[5px] !bg-gray-900 !text-white !px-[1px] !py-[1px] !text-[14px] !font-default !height-[5px]" />
+        <Tooltip
+          id="subject-column-tooltip"
+          clickable
+          style={{
+            zIndex: 1000,
+            maxWidth: "min(90vw, 36rem)",
+            maxHeight: "70vh",
+            overflowY: "auto",
+            overflowWrap: "break-word",
+            whiteSpace: "pre-line",
+            textAlign: "left",
+          }}
+          className={`!rounded-lg !bg-gray-900 !text-white !text-sm !leading-relaxed ${fontClass}`}
         />
       </Suspense>
     </>
@@ -106,7 +130,6 @@ export default function App() {
 // import { permissionsDataList } from "./Data/permissions";
 // import ExamFeeDetermine from "./pages/ExamFeeDetermine";
 // import QueryManage from "./pages/QueryManage";
-// import AverageVCondition from "./pages/AverageVCondition";
 // import StudentsList from "./pages/StudentsList";
 // import ExamAdmitCard from "./pages/ExamAdmitCard";
 // import ExamRouting from "./pages/ExamRouting";

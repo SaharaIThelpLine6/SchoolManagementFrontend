@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import TranslateButton from "../../components/Header/TranslateButton";
 import { useGetUserInfoQuery } from "../../features/payment/paymentSlice";
 import { useGetInstitutionInfoQuery } from "../../features/settings/settingsQuerySlice";
-import { toggleSidebar } from "../../features/sidebar/sideBarSlice";
+import { toggleDesktopSidebar, toggleSidebar } from "../../features/sidebar/sideBarSlice";
 import { useGetSoftwareDetailsQuery } from "../../features/userInfo/userInfoQuerySlice";
 import bnBijoy2Unicode from "../../utils/conveter";
 import { showModal } from "../../utils/ModalControlar";
@@ -17,15 +17,20 @@ import DropdownUser from "./DropdownUser";
 import LogoAvater from "/saharait-preview.png";
 import { Link } from "react-router-dom";
 
+// ✅ Sidebar এর প্রস্থ (Sidebar component এর width এর সাথে মিলিয়ে রাখুন)
+const SIDEBAR_WIDTH = "250px";
+
 const Header = () => {
   const dispatch = useDispatch();
   const translate = useTranslate();
   const isOpen = useSelector((state) => state.sideBar.isOpen);
+  const isDesktopOpen = useSelector((state) => state.sideBar.isDesktopOpen);
   const { data: userPayInfo, refetch } = useGetUserInfoQuery();
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const { data: softwareDetails } = useGetSoftwareDetailsQuery();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
   const [logo, setLogo] = useState(null);
 
   useEffect(() => {
@@ -69,8 +74,13 @@ const Header = () => {
           <img
             src={logo ? logo : LogoAvater}
             alt="Logo"
-            className="w-20 h-20 object-cover rounded-full"
+            className="w-15 h-15 object-cover rounded-full"
           />
+          {institutionInfo?.InstitutionCode && (
+            <span className="ml-2 text-[12px] sm:text-[14px] font-semibold text-gray-700">
+              কোড : {institutionInfo.InstitutionCode}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-row gap-2">
@@ -79,7 +89,7 @@ const Header = () => {
             onClick={handleOpenModal}
             className="text-white bg-cyan-500 hover:bg-cyan-600 font-medium rounded-full text-xs px-4 py-1.5"
           >
-            Pay now
+            {translate("Buy Now")}
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -125,10 +135,10 @@ const Header = () => {
             {userPayInfo && (
               <p
                 className={`text-white py-1 px-2 rounded-full text-xs font-semibold ${userPayInfo.RenewDays > 60
-                    ? "bg-green-500"
-                    : userPayInfo.RenewDays > 30
-                      ? "bg-yellow-500"
-                      : "bg-rose-500"
+                  ? "bg-green-500"
+                  : userPayInfo.RenewDays > 30
+                    ? "bg-yellow-500"
+                    : "bg-rose-500"
                   }`}
               >
                 Days: {userPayInfo.RenewDays}
@@ -137,10 +147,10 @@ const Header = () => {
             {userPayInfo && (
               <p
                 className={`text-white py-1 px-2 rounded-full text-xs font-semibold ${userPayInfo.BalanceDr - userPayInfo.BalanceCr > 20
-                    ? "bg-green-500"
-                    : userPayInfo.BalanceDr - userPayInfo.BalanceCr > 10
-                      ? "bg-yellow-500"
-                      : "bg-rose-500"
+                  ? "bg-green-500"
+                  : userPayInfo.BalanceDr - userPayInfo.BalanceCr > 10
+                    ? "bg-yellow-500"
+                    : "bg-rose-500"
                   }`}
               >
                 Quota: {userPayInfo.BalanceDr - userPayInfo.BalanceCr}
@@ -156,8 +166,12 @@ const Header = () => {
       )}
 
       {/* Desktop Header */}
-      <div className="hidden sm:flex items-center justify-between px-6 py-3 gap-3 2xl:px-11 print:hidden">
-        <div className="flex justify-center items-center w-full max-w-[200px] sm:max-w-[220px] md:max-w-[200px] flex-shrink-0">
+      <div
+        className="relative hidden sm:flex items-center justify-between px-5 py-2 gap-3 2xl:px-11 print:hidden"
+        style={{ "--sb-w": SIDEBAR_WIDTH }}
+      >
+        {/* লোগো ব্লক: lg তে ঠিক sidebar এর শেষ পর্যন্ত (header এর padding বাদ দিয়ে) */}
+        <div className="flex justify-center items-center w-full max-w-[200px] sm:max-w-[220px] md:max-w-[200px] lg:max-w-none lg:w-[calc(var(--sb-w)_-_1.25rem)] 2xl:w-[calc(var(--sb-w)_-_2.75rem)] flex-shrink-0">
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => dispatch(toggleSidebar())}
@@ -180,60 +194,95 @@ const Header = () => {
                 <path d="M4 18h16" />
               </svg>
             </button>
-            <Link to={"/general-info/institution-info"}>
+            {/* লোগোর উপর ক্লিক করলে প্রতিষ্ঠানের তথ্য পাতায় চলে যাবে */}
+            <Link className='text-center flex flex-col items-center justify-center' to={"/dashboard/general-info/institution-info"}>
               <img
                 src={logo ? logo : LogoAvater}
                 alt="Logo"
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
+                className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover"
               />
+              {institutionInfo?.InstitutionCode && (
+                <span className="ml-2 text-[12px] sm:text-[14px] font-semibold text-gray-700">
+                  কোড : {institutionInfo.InstitutionCode}
+                </span>
+              )}
             </Link>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4 flex-1 min-w-0">
-          <h2 className="text-sm sm:text-base md:text-3xl font-semibold text-gray-800 text-center sm:text-left truncate">
-            {institutionInfo?.InstitutionName || ""}
-          </h2>
-        </div>
+        {/* ✅ Sidebar on/off: ঠিক sidebar এর শেষ রেখার মাঝখানে (অর্ধেক sidebar এ, অর্ধেক content এ) */}
+        <button
+          type="button"
+          onClick={() => dispatch(toggleDesktopSidebar())}
+          aria-label={isDesktopOpen ? "Hide Sidebar" : "Show Sidebar"}
+          aria-expanded={isDesktopOpen}
+          title={isDesktopOpen ? "Hide Sidebar" : "Show Sidebar"}
+          className="group hidden lg:flex absolute top-1/2 left-[var(--sb-w)] -translate-x-1/2 -translate-y-1/2 z-10 items-center justify-center w-9 h-9 rounded-full border border-gray-200 bg-white text-gray-500 shadow-md transition-all duration-200 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-600 hover:shadow-lg active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            // বন্ধ থাকলে ১৮০° ঘুরে » হয়ে যায়
+            className={`transition-transform duration-300 ${isDesktopOpen ? "" : "rotate-180"}`}
+          >
+            <path d="M11 7l-5 5l5 5" />
+            <path d="M17 7l-5 5l5 5" className="opacity-60 group-hover:opacity-100 transition-opacity" />
+          </svg>
+        </button>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
-          {userPayInfo && (
-            <p
-              className={`text-white py-[8px] px-[10px] md:px-[20px] rounded-full mb-0 text-nowrap text-[14px] font-semibold  ${userPayInfo.RenewDays > 60
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4 flex-1 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 lg:pl-5">
+            <h2 className="text-sm sm:text-base md:text-[20px] font-semibold text-gray-800 text-center sm:text-left truncate">
+              {institutionInfo?.InstitutionName || ""}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            {userPayInfo && (
+              <p
+                className={`text-white py-[6px] px-[10px] md:px-[20px] rounded-[10px] mb-0 text-nowrap text-[14px] font-semibold  ${userPayInfo.RenewDays > 60
                   ? "bg-green-500"
                   : userPayInfo.RenewDays > 30
                     ? "bg-yellow-500"
                     : "bg-rose-500"
-                }`}
-            >
-              Days: {userPayInfo.RenewDays}
-            </p>
-          )}
-          {userPayInfo && (
-            <p
-              className={`text-white py-[8px] px-[10px] md:px-[20px] rounded-full mb-0 text-nowrap text-[14px] font-semibold  ${userPayInfo.BalanceDr - userPayInfo.BalanceCr > 20
+                  }`}
+              >
+                Days: {userPayInfo.RenewDays}
+              </p>
+            )}
+            {userPayInfo && (
+              <p
+                className={`text-white py-[6px] px-[10px] md:px-[20px] rounded-[10px] mb-0 text-nowrap text-[14px] font-semibold  ${userPayInfo.BalanceDr - userPayInfo.BalanceCr > 20
                   ? "bg-green-500"
                   : userPayInfo.BalanceDr - userPayInfo.BalanceCr > 10
                     ? "bg-yellow-500"
                     : "bg-rose-500"
-                }`}
-            >
-              Quota: {userPayInfo.BalanceDr - userPayInfo.BalanceCr}
-            </p>
-          )}
+                  }`}
+              >
+                Quota: {userPayInfo.BalanceDr - userPayInfo.BalanceCr}
+              </p>
+            )}
 
-          {
-            softwareDetails && <a className="btn btn-info bg-blue-500 py-[8px] px-[10px] md:px-[20px] rounded-full mb-0 text-[14px] text-white whitespace-nowrap d-inline flex gap-2" href={softwareDetails.UpSoftwareLink}><svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-device-desktop-down"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M13.5 16h-9.5a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v7.5" /><path d="M7 20h5" /><path d="M9 16v4" /><path d="M19 16v6" /><path d="M22 19l-3 3l-3 -3" /></svg> Download</a>
-          }
+            {
+              softwareDetails && <a target="_blank" className="btn btn-info bg-blue-500 py-[6px] px-[10px] md:px-[20px] rounded-[10px] mb-0 text-[14px] text-white whitespace-nowrap d-inline flex gap-2 font-bold" href={softwareDetails.UpSoftwareLink}><svg xmlns="http://www.w3.org/2000/svg" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-device-desktop-down"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M13.5 16h-9.5a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v7.5" /><path d="M7 20h5" /><path d="M9 16v4" /><path d="M19 16v6" /><path d="M22 19l-3 3l-3 -3" /></svg> {translate("Download")}</a>
+            }
 
 
-          <Button onClick={handleOpenModal} className="!rounded-full">
-            {translate("Pay Now")}
-          </Button>
-          <TranslateButton />
-          <DropdownNotification />
-          <DropdownUser />
+            <Button onClick={handleOpenModal} className="!rounded-[10px] !font-bold !text-[14px] !py-[7px]">
+              {translate("Buy Now")}
+            </Button>
+            <TranslateButton />
+            <DropdownNotification />
+            <DropdownUser />
+          </div>
         </div>
+
       </div>
     </header>
   );

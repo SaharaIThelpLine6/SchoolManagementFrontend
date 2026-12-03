@@ -12,19 +12,17 @@ import {
 } from '../features/exam/examQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
 
-import bnBijoy2Unicode from '../utils/conveter';
 import useTranslate from '../utils/Translate';
 
 import EditButton from '../components/Button/EditButton';
 import DefaultSelect from '../components/Forms/DefaultSelect';
-import SvgIcon from '../components/icons/SvgIcon';
+// import SvgIcon from '../components/icons/SvgIcon'; // Print বাটন বাদ দেওয়ায় এটি আর প্রয়োজন নেই
 import Loading from '../components/Loading/Loading';
-import DefaultPagination from '../components/Pagination/DefaultPagination';
+// import DefaultPagination from '../components/Pagination/DefaultPagination'; // Pagination বাদ দেওয়া হয়েছে
 import SortableTable from '../components/Tables/SortableTable';
 import { permissionsDataList } from '../Data/permissions';
 import {
   useGetExamListQuery,
-  useUpdateExamListStatusUpdateMutation,
 } from '../features/result/resultSilce';
 import { ViewPermission } from '../Routes/ViewPermission';
 
@@ -41,11 +39,11 @@ const PointBasedResultEntry = ({ pageTitle }) => {
 
   const [postExamFeeSetting] = usePostExamFeeSettingMutation();
   const [updateExamFeeSetting] = useUpdateExamFeeSettingMutation();
-  const [updateStatus] = useUpdateExamListStatusUpdateMutation();
 
   const { data: sessionData } = useGetSessionsQuery();
   const { data: subClassListData } = useGetSubClassListQuery();
   const { data: examNameData } = useGetExamNamesQuery();
+  
   const session_id = watch('SessionID');
   const exam_id = watch('ExamID');
   const subclass_id = watch('SubClassID');
@@ -61,9 +59,6 @@ const PointBasedResultEntry = ({ pageTitle }) => {
     }
   );
 
-  // console.log(session_id, exam_id, subclass_id, "Ids");
-  // console.log(examListData, "examListData");
-
   const totalPages = Math.ceil((examListData?.length || 0) / PAGE_SIZE);
 
   const paginatedData = useMemo(() => {
@@ -75,7 +70,7 @@ const PointBasedResultEntry = ({ pageTitle }) => {
     if (pageTitle) dispatch(setPageName(pageTitle));
   }, [dispatch, pageTitle]);
 
-  // Data Create Exam Fee Setting
+  // Data Create Exam Fee Setting 
   const onSubmit = async (data) => {
     if (!data.SessionID || !data.SubClassID || !data.ExamID) {
       Swal.fire({
@@ -127,39 +122,7 @@ const PointBasedResultEntry = ({ pageTitle }) => {
     }
   };
 
-  const handleStatusUpdate = async (id, currentPublished) => {
-    const newPublished = !currentPublished;
-    const confirmResult = await Swal.fire({
-      title: `Are you sure you want to mark as ${
-        newPublished ? 'Published' : 'Unpublished'
-      }?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Yes',
-      cancelButtonText: 'Cancel',
-    });
-
-    if (!confirmResult.isConfirmed) return;
-
-    try {
-      await updateStatus({ id, published: newPublished }).unwrap();
-      Swal.fire({
-        icon: 'success',
-        title: 'Updated!',
-        text: `Status has been ${newPublished ? 'published' : 'unpublished'}.`,
-        timer: 1500,
-        showConfirmButton: false,
-      });
-    } catch (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: 'Update failed. Please try again.',
-      });
-    }
-  };
-
-  // Table Data Columns
+  // Table Data Columns 
   const columns = [
     {
       title: translate('ID'),
@@ -170,50 +133,25 @@ const PointBasedResultEntry = ({ pageTitle }) => {
       title: translate('Session'),
       field: 'SessionID',
       hozAlign: 'center',
-      render: (row) => bnBijoy2Unicode(row.Session?.SessionName),
+      render: (row) => row.Session?.SessionName,
     },
     {
       title: translate('Exam'),
       field: 'ExamID',
       hozAlign: 'center',
-      render: (row) => bnBijoy2Unicode(row.Exam?.ExamName),
+      render: (row) => row.Exam?.ExamName,
     },
     {
       title: translate('SubClass'),
       field: 'SubClassID',
       hozAlign: 'center',
-      render: (row) => bnBijoy2Unicode(row.Class?.SubClass),
+      render: (row) => row.SubClass?.SubClass,
     },
     {
-      title: translate('Status'),
-      field: 'Published',
+      title: translate('Exam Type'),
+      field: 'SubClassID',
       hozAlign: 'center',
-      render: (row) => {
-        const isPublished = row?.Published;
-        return (
-          <ViewPermission
-            permissionId={permissionsDataList.result_entry}
-            permissionType="edit"
-            empty={true}
-          >
-            <button
-              className={`px-3 py-1 rounded text-sm font-medium ${
-                isPublished
-                  ? 'bg-green-500 text-white'
-                  : 'bg-red-500 text-white'
-              }`}
-              onClick={() => handleStatusUpdate(row.ID, isPublished)}
-              disabled={isLoading}
-            >
-              {isLoading
-                ? 'Updating...'
-                : isPublished
-                ? 'প্রকাশিত'
-                : 'অপ্রকাশিত'}
-            </button>
-          </ViewPermission>
-        );
-      },
+      render: (row) => row.ExamType == 1 ? "দরসিয়াত" : row.ExamType == 2 ? "হিফজ কন্ডিশন ভিত্তিক" : row.ExamType == 3 ? "গড়ে যা আসবে তাই" : "পয়েন্ট ভিত্তিক",
     },
     {
       title: translate('Action'),
@@ -228,87 +166,113 @@ const PointBasedResultEntry = ({ pageTitle }) => {
             <EditButton
               onClick={() =>
                 navigate(
-                  `/result/${row?.ID}?session_id=${row?.SessionID}&exam_id=${row?.ExamID}&subclass_id=${row?.SubClassID}`
+                  `/dashboard/result/${row?.ID}?session_id=${row?.SessionID}&exam_id=${row?.ExamID}&subclass_id=${row?.SubClassID}`
                 )
               }
             />
           </ViewPermission>
-          <button
-            className="p-2 text-white bg-yellow-500 hover:bg-yellow-600 rounded-md flex items-center gap-1"
-            title="Print"
-            onClick={() =>
-              navigate(
-                `/result/mark-sheet/${row?.ID}?session_id=${row?.SessionID}&exam_id=${row?.ExamID}&subclass_id=${row?.SubClassID}`
-              )
-            }
-          >
-            <SvgIcon name={'MdLocalPrintshop'} size={20} />
-          </button>
+          {/* ⭐ প্রিন্ট বাটনটি বাদ দেওয়া হয়েছে */}
         </div>
       ),
     },
   ];
 
   return (
-    <div className="font-SolaimanLipi bg-white p-6 md:p-4 rounded-xl shadow-lg">
-      <div className="filter_header flex items-center justify-between pt-5">
-        <h3 className="text-base sm:text-[20px] font-bold">
-          {translate('Point Result Entry')}
-        </h3>{' '}
-      </div>
-      <FormProvider {...methods}>
-        <form className="w-full space-y-4" onSubmit={handleSubmit(onSubmit)}>
-          <input type="hidden" {...methods.register('ID')} />
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <DefaultSelect
-              label={translate('Session') + ':'}
-              options={sessionData ?? []}
-              valueField="SessionID"
-              nameField="SessionName"
-              registerKey="SessionID"
-              unicode={true}
-            />
-            <DefaultSelect
-              label={translate('Exam Name') + ':'}
-              options={examNameData ?? []}
-              valueField="ExamID"
-              nameField="ExamName"
-              registerKey="ExamID"
-              unicode={true}
-            />
-            <DefaultSelect
-              label={translate('Class/Jamaat') + ':'}
-              options={subClassListData ?? []}
-              valueField="SubClassID"
-              nameField="SubClass"
-              registerKey="SubClassID"
-              unicode={true}
-            />
+    // ⭐ মেইন পেজের ব্যাকগ্রাউন্ড bg-gray-50 থেকে পরিবর্তন করে bg-transparent করা হয়েছে
+    <div className="font-SolaimanLipi bg-transparent min-h-screen p-4 md:p-6">
+      
+      {/* ⭐ কন্টেইনার থেকে bg-white ও shadow-lg বাদ দেওয়া হয়েছে */}
+      <div className="bg-transparent rounded-xl overflow-hidden">
+        
+        {/* ---------- মডার্ন হেডার ---------- */}
+        <div className="flex flex-col gap-3 bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] px-5 py-4 sm:flex-row sm:items-center sm:justify-between rounded-xl mb-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-6 w-6 text-white"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-[19px] font-bold leading-tight text-white">
+                {translate('Result Entry')}
+              </h3>
+              <p className="text-[12.5px] text-white/80">
+                শিক্ষাবর্ষ, পরীক্ষা ও জামাত অনুযায়ী ফলাফল এন্ট্রি করুন
+              </p>
+            </div>
           </div>
-        </form>
-      </FormProvider>
+        </div>
 
-      <div className="mt-5">
-        {isLoading ? (
-          <Loading />
-        ) : error ? (
-          <div className="text-red-500 text-center py-4">
-            {translate('Failed to load exam fee settings. Please try again.')}
+        {/* ---------- মেইন কন্টেন্ট ---------- */}
+        <div className="p-0">
+          
+          {/* ফিল্টার সেকশন */}
+          <FormProvider {...methods}>
+            <form className="w-full mb-4 bg-white p-5 rounded-xl border border-gray-200 shadow-sm" onSubmit={handleSubmit(onSubmit)}>
+              <input type="hidden" {...methods.register('ID')} />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <DefaultSelect
+                  label={translate('Session') + ' :'}
+                  options={sessionData ?? []}
+                  valueField="SessionID"
+                  nameField="SessionName"
+                  registerKey="SessionID"
+                />
+                <DefaultSelect
+                  label={translate('Exam Name') + ' :'}
+                  options={examNameData ?? []}
+                  valueField="ExamID"
+                  nameField="ExamName"
+                  registerKey="ExamID"
+                />
+                <DefaultSelect
+                  label={translate('Class/Jamaat') + ' :'}
+                  options={subClassListData ?? []}
+                  valueField="SubClassID"
+                  nameField="SubClass"
+                  registerKey="SubClassID"
+                />
+              </div>
+            </form>
+          </FormProvider>
+
+          {/* টেবিল সেকশন */}
+          <div className="mt-2">
+            {isLoading ? (
+              <div className="py-10"><Loading /></div>
+            ) : error ? (
+              <div className="text-red-500 text-center py-8 bg-red-50 rounded-xl border border-red-100">
+                <p className="font-medium">{translate('Failed to load exam fee settings. Please try again.')}</p>
+              </div>
+            ) : (
+              /* ⭐ শুধু টেবিল অংশের ব্যাকগ্রাউন্ড সাদা রাখা হয়েছে */
+              <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm bg-white">
+                <SortableTable
+                  columns={columns}
+                  data={paginatedData}
+                  isFilterColumn={false}
+                />
+              </div>
+            )}
           </div>
-        ) : (
-          <SortableTable
-            columns={columns}
-            data={paginatedData}
-            isFilterColumn={false}
-          />
-        )}
-      </div>
 
-      <DefaultPagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-      />
+          {/* ⭐ Pagination সেকশনটি বাদ দেওয়া হয়েছে */}
+          
+        </div>
+      </div>
     </div>
   );
 };

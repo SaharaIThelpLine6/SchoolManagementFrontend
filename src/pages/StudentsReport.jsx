@@ -12,11 +12,14 @@ import {
   useGetSubClassListQuery,
 } from '../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
-import { useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
+import { 
+  useGetResidentialQuery,
+  useGetDivisionsQuery,
+  useGetDistrictsQuery,
+  useGetPoliceStationsQuery, 
+} from '../features/settings/settingsQuerySlice';
 import {
-  fetchDidata,
   fetchSettingsData,
-  fetchThanadata,
 } from '../features/settings/settingsSlice';
 import {
   fetchSingleUser,
@@ -42,6 +45,11 @@ import OldNewRegisterList from '../view/students/reports/OldNewRegisterList';
 import ParentsMobileNumberList from '../view/students/reports/ParentsMobileNumberList';
 import ParentsMobileNumberTwoColumn from '../view/students/reports/ParentsMobileNumberTwoColumn';
 import StudentsListTwoColumns from '../view/students/reports/StudentsListTwoColumns';
+import DistrictBasedAdmissionRegister from '../view/students/reports/DistrictBasedAdmissionRegister';
+import ThanaBasedAdmissionRegister from '../view/students/reports/ThanaBasedAdmissionRegister';
+
+// API URL নিয়ে আসা হচ্ছে
+const API_URL = import.meta.env.VITE_SERVER_URL;
 
 const StudentsReport = () => {
   const methods = useForm();
@@ -50,6 +58,8 @@ const StudentsReport = () => {
 
   const [selectedReportComponent, setSelectedReportComponent] = useState(null);
   const reportRef = useRef(null);
+  
+  // 🟢 সব ফিল্ডগুলো watch করা হচ্ছে
   const selectedReportID = watch('studentReport');
   const SessionID = watch('SessionID');
   const SubClassID = watch('SubClassID');
@@ -58,31 +68,61 @@ const StudentsReport = () => {
   const ResidentialStatusId = watch('ResidentialStatusId');
   const BookLine = watch('BookLine');
 
+  const [
+    DivisionID, 
+    DistrictID, 
+    permanentPoliceStationID,
+    is_active_raw,
+    IsActive_raw,
+    IdOne,
+    IdTwo
+  ] = watch([
+    'DivisionID',
+    'DistrictID',
+    'permanentPoliceStationID',
+    'is_active',
+    'IsActive',
+    'IdOne',
+    'IdTwo'
+  ]);
+
+  // Checkbox থেকে আসা ভ্যালুগুলো অনেকসময় অ্যারেকে আসে, তাই প্রথম আইটেম নেওয়া হলো
+  const is_active = Array.isArray(is_active_raw) ? is_active_raw[0] : is_active_raw;
+  const IsActive = Array.isArray(IsActive_raw) ? IsActive_raw[0] : IsActive_raw;
+
+  const [documentLogo, setDocumentLogo] = useState('');
+  const [logoIsActive, setLogoIsActive] = useState(false);
   const [queryParams, setQueryParams] = useState(null);
+  const [watermarkPages, setWatermarkPages] = useState(1);
 
   const { data: sessionData } = useGetSessionsQuery();
   const { data: classListData } = useGetClassListQuery();
   const { data: subClassListData } = useGetSubClassListQuery();
   const { data: residentialData } = useGetResidentialQuery();
 
+  const { data: divisions = [] } = useGetDivisionsQuery();
+  const { data: districts = [] } = useGetDistrictsQuery(DivisionID, {
+    skip: !DivisionID,
+  });
+  const { data: policeStations = [] } = useGetPoliceStationsQuery(DistrictID, {
+    skip: !DistrictID,
+  });
+
   const defaultData = useSelector((state) => state.userInfo.defaultFormValue);
   const editMode = useSelector((state) => state.userInfo.editMode);
 
   const dispatch = useDispatch();
-  const { divition, district, thana, status, error } = useSelector(
-    (state) => state.settings
-  );
 
   useEffect(() => {
     const numericSelectedID = Number(selectedReportID);
 
     const reportId = [
-      2, 4, 5, 8, 9, 12, 14, 15, 16, 17, 18, 19, 21, 22, 24, 25, 26,
-
+      2, 4, 5, 8, 9, 12, 14, 15, 16, 17, 18, 19, 21, 22, 24, 26,
       // coming soon
       7, 10, 11, 20, 23,
     ];
 
+    // 🟢 params-এ সব ডাটা যুক্ত করা হলো যেন ব্যাকএন্ড ফিল্টার করতে পারে
     const params = {
       report_id: reportId.includes(numericSelectedID) ? 1 : numericSelectedID,
       SessionID,
@@ -90,16 +130,28 @@ const StudentsReport = () => {
       gender,
       NewOldId,
       ResidentialStatusId,
+      DivisionID,
+      DistrictID,
+      permanentPoliceStationID,
+      is_active,
+      IsActive,
+      IdOne,
+      IdTwo,
+      BookLine,
     };
 
-    // Clean up undefined or empty values
+    // Clean up undefined, empty strings, null, and NaN values
     const cleanedParams = Object.fromEntries(
       Object.entries(params).filter(
-        ([, value]) => value !== undefined && value !== ''
+        ([, value]) => 
+          value !== undefined && 
+          value !== null && 
+          value !== '' && 
+          !Number.isNaN(value) && 
+          value !== 'NaN'
       )
     );
 
-    // Only set params if report_id is present (or your key condition)
     if (cleanedParams.report_id) {
       setQueryParams(cleanedParams);
     }
@@ -110,20 +162,30 @@ const StudentsReport = () => {
     gender,
     NewOldId,
     ResidentialStatusId,
+    DivisionID, 
+    DistrictID, 
+    permanentPoliceStationID,
+    is_active,
+    IsActive,
+    IdOne,
+    IdTwo,
+    BookLine
   ]);
 
-  // Query only if queryParams are ready and valid
+  // 🔹 isLoading এর সাথে isFetching-ও নেওয়া হলো, যেন ফিল্টার বদলানোর সময়ও loading state পাওয়া যায়
   const {
     data: reportData,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useGetStudentReportQuery(queryParams, {
     skip: !queryParams || Object.keys(queryParams).length === 0,
     refetchOnMountOrArgChange: true,
   });
-console.log(reportData, 'reportData');
-  // Debug log
+
+  console.log(reportData, 'reportData');
+
   useEffect(() => {
     if (isError) {
       console.error('Error fetching report data');
@@ -133,110 +195,71 @@ console.log(reportData, 'reportData');
     }
   }, [reportData, isError]);
 
-  const [DivisionID, DistrictID, permanentPoliceStationID] = watch([
-    'DivisionID',
-    'DistrictID',
-    'permanentPoliceStationID',
-  ]);
-
   useEffect(() => {
-    if (editMode === 0) {
+    if (DivisionID) {
       setValue('DistrictID', '');
       setValue('permanentPoliceStationID', '');
-      if (DivisionID) {
-        dispatch(fetchDidata(DivisionID));
-      }
-    } else if (editMode === 2) {
-      const numberStrP = defaultData.permanentPoliceStationID?.toString();
-      if (DivisionID === Number(numberStrP?.slice(0, 1))) {
-        console.log('Division: Both Are Same');
-      } else {
-        console.log('Division: Both Are Not Same');
-        setValue('DistrictID', '');
-        setValue('permanentPoliceStationID', '');
-        if (DivisionID) {
-          dispatch(fetchDidata(DivisionID));
-        }
-      }
     }
-  }, [DivisionID, setValue, dispatch, editMode, defaultData]);
+  }, [DivisionID, setValue]);
 
   useEffect(() => {
-    if (editMode === 0) {
+    if (DistrictID) {
       setValue('permanentPoliceStationID', '');
-      if (DistrictID) {
-        dispatch(fetchThanadata(DistrictID));
-      }
-    } else if (editMode === 2) {
-      const numberStrP = defaultData.permanentPoliceStationID?.toString();
-      if (DistrictID === Number(numberStrP?.slice(0, 3))) {
-        console.log('District: Both Are Same');
-      } else {
-        setValue('permanentPoliceStationID', '');
-        if (DistrictID) {
-          dispatch(fetchThanadata(DistrictID));
-        }
-      }
     }
-  }, [DistrictID, setValue, dispatch, editMode, defaultData]);
+  }, [DistrictID, setValue]);
 
   useEffect(() => {
     dispatch(fetchSettingsData());
-    if (editMode === 0) {
-      reset({
-        DivisionID: '',
-        DistrictID: '',
-        permanentPoliceStationID: '',
-      });
-    }
-  }, [dispatch, reset, editMode]);
+  }, [dispatch]);
 
   useEffect(() => {
-    if (defaultData && editMode === 1) {
-      reset(defaultData);
-      const numberStrP = defaultData.permanentPoliceStationID?.toString();
-
-      const defaultFormData = {
-        ...defaultData,
-        DivisionID: Number(numberStrP?.slice(0, 1)),
-        DistrictID: Number(numberStrP?.slice(0, 3)),
-      };
-
-      const promises = [
-        dispatch(fetchDidata(defaultFormData.DivisionID)),
-        dispatch(fetchThanadata(defaultFormData.DistrictID)),
-      ];
-
-      Promise.all(promises)
-        .then(() => {
-          reset(defaultFormData);
-          dispatch(setEditMode(2));
-        })
-        .catch((err) => {
-          console.error('Error in dispatching actions:', err);
+    const fetchDocumentSettings = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/settings/document_settings`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
         });
-    }
-  }, [defaultData, reset, dispatch, editMode]);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.documentLogo) {
+            setDocumentLogo(`${API_URL}/public${data.documentLogo}`);
+          }
+          setLogoIsActive(data.isActive === true || data.isActive === 'true');
+        }
+      } catch (error) {
+        console.error('Failed to fetch document settings:', error);
+      }
+    };
+    fetchDocumentSettings();
+  }, []);
 
   useEffect(() => {
-    if (editMode === 2) {
-      const formUserid = getValues('UserID');
-      const actualUserId = defaultData.UserID;
-      if (formUserid !== actualUserId) {
-        dispatch(setEditMode(1));
-        dispatch(fetchSingleUser(formUserid));
-      }
+    if (documentLogo && logoIsActive) {
+      const img = new Image();
+      img.src = documentLogo;
     }
-  }, [editMode, getValues, defaultData, dispatch]);
+  }, [documentLogo, logoIsActive]);
 
-  if (status === 'failed') {
-    console.error('Settings status failed:', error);
-    return <div>{translate('Failed to load settings data')}</div>;
-  }
-
-  // if (isLoading) {
-  //   return <div>{translate("Loading...")}</div>;
-  // }
+  useEffect(() => {
+    if (!selectedReportComponent || !documentLogo || !logoIsActive) {
+      setWatermarkPages(1);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const el = reportRef.current;
+      if (el) {
+        const heightPx = el.scrollHeight;
+        const pxPerMm = 96 / 25.4;
+        const heightMm = heightPx / pxPerMm;
+        const pages = Math.max(1, Math.ceil(heightMm / 277) + 1);
+        setWatermarkPages(pages);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [selectedReportComponent, documentLogo, logoIsActive]);
 
   if (isError) {
     return (
@@ -303,81 +326,33 @@ console.log(reportData, 'reportData');
     { id: '24', value: '২৪. আইডি দিয়ে ভর্তি ফর্ম' },
     { id: '25', value: '২৫. ঠিকানা ভিত্তিক ভর্তি রেজিস্টার' },
     { id: '26', value: '২৬. ছবিসহ হাজিরা খাতা' },
+    { id: '27', value: '২৭. জেলা ভিওিক ভর্তি রেজিস্টার' },
+    { id: '28', value: '২৮. থানা ভিওিক ভর্তি রেজিস্টার' },
   ];
 
   const reportFieldMap = {
     SessionID: [
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '8',
-      '9',
-      '10',
-      '11',
-      '12',
-      '13',
-      '14',
-      '16',
-      '17',
-      '18',
-      '19',
-      '20',
-      '21',
-      '22',
-      '23',
-      '24',
-      '26',
+      '1', '2', '3', '4', '5', '8', '9', '10', '11', '12', '13', '14', '16', '17', '18', '19', '20', '21', '22', '23', '24', '26', '27', '28',
     ],
     ClassID: [
-      '1',
-      '2',
-      '4',
-      '5',
-      '6',
-      '7',
-      '8',
-      '9',
-      '10',
-      '11',
-      '14',
-      '18',
-      '19',
-      '21',
-      '22',
-      '23',
-      '24',
-      '26',
+      '1', '2', '4', '5', '6', '7', '8', '9', '10', '11', '14', '18', '19', '21', '22', '23', '24', '26', '27', '28',
     ],
     gender: ['1', '4', '8', '12', '23', '26', '16'],
     id: ['1', '2', '4', '12', '17', '16', '18', '21'], // New/Old
     RDID: ['1', '5', '8', '9', '12', '23', '26'],
     IsActive: [
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '7',
-      '8',
-      '12',
-      '15',
-      '17',
-      '18',
-      '19',
-      '20',
-      '21',
-      '22',
-      '23',
+      '1', '2', '3', '4', '5', '7', '8', '12', '15', '17', '18', '19', '20', '21', '22', '23',
     ],
     bookOfSubject: ['9', '11'],
     classAndSubClassData: ['13'],
     IsActiveAdmissionForm: ['14', '24'],
     IdAdmissionRegister: ['16'],
     IdAdmissionForm: ['24'],
-    addresss: ['25'],
+    addresss: ['25','27','28'],
+    addressDivisionDistrict: ['25', '27', '28'],
+    addressThana: ['25', '28'], 
   };
+
   const ComingSoon = () => {
     return (
       <div className="flex items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-200 py-16 px-4">
@@ -388,14 +363,12 @@ console.log(reportData, 'reportData');
           <p className="text-gray-600 text-lg mb-6">
             We're working hard to bring you something amazing. Stay tuned...
           </p>
-          {/* Loader removed per your request */}
         </div>
       </div>
     );
   };
-  const onSubmit = () => {
-    // Map report ID to component and pass reportData as a prop
 
+  const onSubmit = () => {
     const reportComponents = {
       1: <AdmissionRegisterPrint reportData={reportData} />,
       2: (
@@ -416,12 +389,12 @@ console.log(reportData, 'reportData');
       ),
       6: <JamaatWariBookList reportData={reportData} SubClassID={SubClassID} />,
       7: <ComingSoon />,
-
       8: (
         <BanglaAttendence
           reportData={reportData}
           SubClassID={SubClassID}
           SessionID={SessionID}
+          isLoading={isLoading || isFetching}
         />
       ),
       9: (
@@ -439,7 +412,6 @@ console.log(reportData, 'reportData');
           SessionID={SessionID}
         />
       ),
-      // 13: <AllStudentsStatistics reportData={reportData} />,
       13: <ComingSoon />,
       14: <AdmissionFormPdf SubClassID={SubClassID} SessionID={SessionID} />,
       15: <AdmissionFormPdf />,
@@ -452,33 +424,75 @@ console.log(reportData, 'reportData');
       ),
       18: <ImageWithAdmissionRegisterNewOld reportData={reportData} />,
       19: <ParentsMobileNumberTwoColumn reportData={reportData} />,
-      // 20: <FinancialStatusBasedStatistics reportData={reportData} />,
       20: <ComingSoon />,
       21: <FinancialStatusBasedAdmissionRegister reportData={reportData} />,
       22: <BirthRegistrationBasedList reportData={reportData} />,
-      // 23: <ParentsInfo reportData={reportData} />,
       23: <ComingSoon />,
       24: <AdmissionFormPdf SubClassID={SubClassID} SessionID={SessionID} />,
       25: <AddressBasedAdmissionRegister reportData={reportData} />,
       26: <AttendanceBookWithPhoto reportData={reportData} />,
+      27: <DistrictBasedAdmissionRegister reportData={reportData} />,
+      28: <ThanaBasedAdmissionRegister reportData={reportData} />,
     };
 
     const component = reportComponents[selectedReportID] || null;
     setSelectedReportComponent(component);
 
-    // Trigger print only if data is available and component is set
     if (component && reportData && !isLoading) {
       setTimeout(() => {
         window.print();
-      }, 500); // Increased delay to ensure rendering
+      }, 500);
     } else {
       console.warn('Cannot print: Data not ready or component not set.');
     }
-    // reset();
   };
 
   return (
     <>
+      <style>
+        {`
+          @media print {
+            html, body {
+              height: auto !important;
+              margin: 0 !important;
+              padding: 0 !important;
+            }
+            .hidden_in_print {
+              display: none !important;
+            }
+            .print_canvas {
+              margin-top: 0 !important;
+            }
+            .watermark-print {
+              position: fixed;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              opacity: 0.05;
+              z-index: 9999;
+              pointer-events: none;
+              max-width: 60%;
+              max-height: 60%;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+          }
+          @media screen {
+            .watermark-print {
+              display: none;
+            }
+          }
+        `}
+      </style>
+
+      {documentLogo && logoIsActive && (
+        <img
+          src={documentLogo}
+          alt="Watermark"
+          className="watermark-print"
+        />
+      )}
+
       <div className="bg-white p-6 md:p-4 rounded-xl shadow-lg font-SolaimanLipi hidden_in_print">
         <div className="filter_header border-b border-[#e9edf4] flex items-center justify-between py-5">
           <h3 className="font-SolaimanLipi text-base sm:text-[20px] font-bold">
@@ -567,40 +581,41 @@ console.log(reportData, 'reportData');
                   registerKey="ResidentialStatusId"
                 />
               )}
-              {reportFieldMap.addresss.includes(selectedReportID) && (
+              
+              {/* Division এবং District সবসময় একসাথে */}
+              {reportFieldMap.addressDivisionDistrict.includes(selectedReportID) && (
                 <>
                   <DefaultSelect
                     label={translate('Division')}
                     type="number"
-                    options={Array.isArray(divition) ? divition : []}
+                    options={divisions}
                     registerKey="DivisionID"
                     valueField="DivisionID"
                     nameField="DivisionName"
                   />
                   <DefaultSelect
-                    label={translate('District') }
+                    label={translate('District')}
                     type="number"
-                    options={
-                      Array.isArray(district[DivisionID])
-                        ? district[DivisionID]
-                        : []
-                    }
+                    options={districts}
                     registerKey="DistrictID"
                     valueField="DistrictID"
                     nameField="DistrictName"
                   />
-                  <DefaultSelect
-                    label={translate('Thana')}
-                    type="number"
-                    options={
-                      Array.isArray(thana[DistrictID]) ? thana[DistrictID] : []
-                    }
-                    registerKey="permanentPoliceStationID"
-                    valueField="PoliceStationID"
-                    nameField="PoliceStationName"
-                  />
                 </>
               )}
+
+              {/* Thana শুধুমাত্র ২৫ এবং ২৮ এ */}
+              {reportFieldMap.addressThana.includes(selectedReportID) && (
+                <DefaultSelect
+                  label={translate('Thana')}
+                  type="number"
+                  options={policeStations}
+                  registerKey="permanentPoliceStationID"
+                  valueField="PoliceStationID"
+                  nameField="PoliceStationName"
+                />
+              )}
+
               {reportFieldMap.IdAdmissionRegister.includes(
                 selectedReportID
               ) && (
@@ -660,54 +675,3 @@ console.log(reportData, 'reportData');
 };
 
 export default StudentsReport;
-
-//     <>
-//       {/* reports 1 */}
-//       <AdmissionRegisterPrint />
-//       {/* reports 2 */}
-//       <OldNewRegisterList />
-//       {/* reports 3 */}
-//       <JamaatBasedNewOldTotalStudent />
-//       {/* reports 4 */}
-//       <StudentsListTwoColumns />
-//       {/* reports 5 */}
-//       <ParentsMobileNumberList />
-//       {/* reports 6 */}
-//       <JamaatWariBookList />
-//       {/* শিক্ষার্থীদের পরিচয় পত্র আইডি কার্ড 7 */}
-//       {/* reports 8 */}
-//       <BanglaAttendence />
-//       {/* reports 9 */}
-//       <BanglaAttendenceSubjectWari />
-// {/* আরবি হাজিরা খাতা 30 দিনের 10 */}
-// {/* আরবি হাজিরা খাতা 30 দিনের শর্ট অ্যাড্রেস 10.2 */}
-// {/* আরবি হাজিরা খাতা বিষয় ওয়ারী 11 */}
-//       {/* reports 12 */}
-//       <AdmissionRegisterSerial />
-//       {/* reports 13 */}
-//       <AllStudentsStatistics />
-// {/* ভর্তি ফর্ম *  14 /}
-// {/* নতুন ভর্তি ফর্ম 15 */}
-//       {/* reports 16 */}
-//       <IdAdmissionRegister />
-//       {/* reports 17 */}
-//       <AdmissionResigterAllStudentsSerial />
-//       {/* reports 18 */}
-//       <ImageWithAdmissionRegisterNewOld />
-//       {/* reports 19 */}
-//       <ParentsMobileNumberTwoColumn />
-//       {/* reports 20 */}
-//       <FinancialStatusBasedStatistics />
-//       {/* reports 21 */}
-//       <FinancialStatusBasedAdmissionRegister />
-//       {/* reports 22 */}
-//       <BirthRegistrationBasedList />
-//       {/* reports 23 */}
-//       <ParentsInfo />
-//       {/* reports 24 */}
-//       <AdmissionFormWithID />
-//       {/* reports 25 */}
-//       <AddressBasedAdmissionRegister />
-//       {/* reports 26 */}
-//       <AttendanceBookWithPhoto />
-//     </>

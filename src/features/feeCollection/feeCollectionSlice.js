@@ -26,6 +26,7 @@ export const feeCollectionSlice = createApi({
     'FeeLand',
     'SubGeneralLedger',
     'StudentFee',
+    'MonthAttendance',
   ],
   endpoints: (builder) => ({
     getFees: builder.query({
@@ -47,8 +48,7 @@ export const feeCollectionSlice = createApi({
     }),
     getDueFee: builder.query({
       query: ({ sessionID, classID, SFGNID, AdmissionID, monthID }) =>
-        `view_student_due_fee/${sessionID}/${classID}/${SFGNID}/${AdmissionID}/${
-          monthID ? monthID : 0
+        `view_student_due_fee/${sessionID}/${classID}/${SFGNID}/${AdmissionID}/${monthID ? monthID : 0
         }`,
     }),
     getFeeById: builder.query({
@@ -120,6 +120,10 @@ export const feeCollectionSlice = createApi({
     }),
     getGeneralLedgersByFundAndCaids: builder.query({
       query: ({ fundId, caId }) => `general_ledger_by_caid/${fundId}/${caId}`,
+      providesTags: ['GeneralLedgersByFundAndCaids'],
+    }),
+    getGeneralLedgersByFund: builder.query({
+      query: ({ fundId }) => `general_ledger_by_fund/${fundId}`,
       providesTags: ['GeneralLedgersByFundAndCaids'],
     }),
 
@@ -247,6 +251,19 @@ export const feeCollectionSlice = createApi({
       },
       providesTags: ['SelectedStudentPerFee', 'FeeLand'],
     }),
+    getSearchStudentsExamFee: builder.query({
+      query: ({ search, ClassID, SessionID, ExamID }) => {
+        const params = new URLSearchParams();
+
+        if (search) params.append('search', search);
+        if (ClassID) params.append('ClassID', ClassID);
+        if (SessionID) params.append('SessionID', SessionID);
+        if (ExamID) params.append('ExamID', ExamID);
+
+        return `/search_students_exam_fee?${params.toString()}`;
+      },
+      providesTags: ['SelectedStudentPerFee', 'FeeLand'],
+    }),
     getSearchStudentWithUser: builder.query({
       query: ({ search, ClassID }) => {
         const params = new URLSearchParams();
@@ -324,6 +341,23 @@ export const feeCollectionSlice = createApi({
         body: data,
       }),
       invalidatesTags: ['StudentFeeGroups'],
+    }),
+    updateMonthlyAttendanceLeft: builder.mutation({
+      query: (data) => ({
+        url: 'update-monthly-attendance-left',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['MonthAttendance'],
+
+    }),
+    updateMonthlyAttendanceRight: builder.mutation({
+      query: (data) => ({
+        url: 'update-monthly-attendance-right',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['MonthAttendance'],
     }),
 
     updateStudentFeeGroup: builder.mutation({
@@ -404,6 +438,32 @@ export const feeCollectionSlice = createApi({
         'StudentFee',
         'SelectedStudentPerFee',
         'StudentFeeSettings',
+      ],
+
+    }),
+    getStudentFeeLandFilter: builder.query({
+      query: ({ ClassID, SessionID }) => ({
+        url: `student_fee_land_filter`,
+        params: {
+          ClassID,
+          SessionID,
+        },
+      }),
+      providesTags: [
+        'MonthAttendance'
+      ],
+    }),
+    getStudentFeeLandSingleFilter: builder.query({
+      query: ({ ClassID, SessionID, UserCode }) => ({
+        url: `student_fee_land_single_filter`,
+        params: {
+          ClassID,
+          SessionID,
+          UserCode,
+        },
+      }),
+      providesTags: [
+        'MonthAttendance'
       ],
     }),
     getStudentCompleteFeeFilter: builder.query({
@@ -517,6 +577,25 @@ export const feeCollectionSlice = createApi({
         return `user_transaction_filter?${params}`;
       },
     }),
+    getPaymentTransactionReport: builder.query({
+      query: ({
+        startDate,
+        endDate,
+      }) => ({
+        url: "/payment_transaction_report",
+        method: "GET",
+        params: {
+          startDate,
+          endDate,
+        },
+      }),
+      providesTags: [
+        'StudentFeeAdmissions',
+        'StudentFeeSettings',
+        'StudentFeeCollection',
+        'StudentFee',
+      ],
+    }),
   }),
 });
 
@@ -597,4 +676,11 @@ export const {
   useGetStudentFeeDueQuery,
 
   useGetUserTransactionFilterQuery,
+  useGetStudentFeeLandFilterQuery,
+  useGetStudentFeeLandSingleFilterQuery,
+  useUpdateMonthlyAttendanceLeftMutation,
+  useUpdateMonthlyAttendanceRightMutation,
+  useGetSearchStudentsExamFeeQuery,
+  useGetPaymentTransactionReportQuery,
+  useGetGeneralLedgersByFundQuery
 } = feeCollectionSlice;

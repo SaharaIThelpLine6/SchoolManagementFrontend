@@ -4,7 +4,7 @@ let socket = null;
 let pingInterval = null;
 
 // Browser-safe environment variable (Vite example)
-const BackendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
+const BackendUrl = import.meta.env.VITE_SERVER_URL;
 
 export const initSocket = (token) => {
   if (!socket) {
@@ -69,6 +69,35 @@ export const initSocket = (token) => {
 
   return socket;
 };
+
+export const updateResultCell = (payload) => {
+  if (!socket?.connected) {
+    return Promise.reject(new Error("Result socket is not connected"));
+  }
+  return new Promise((resolve, reject) => {
+    console.log(payload);
+    socket.emit("update_result_cell", payload, (response) => {
+      if (response?.success) resolve(response);
+      else reject(new Error(response?.message || "Could not save result cell"));
+    });
+  });
+};
+
+export const updateResultDivision = (payload) => {
+  if (!socket?.connected) {
+    return Promise.reject(new Error("Result socket is not connected"));
+  }
+  return new Promise((resolve, reject) => {
+    socket.timeout(10000).emit("update_result_division", payload, (error, response) => {
+      if (error) reject(new Error("Division save timed out"));
+      else if (response?.success) resolve(response.data);
+      else reject(new Error(response?.message || "Could not save division"));
+    });
+  });
+};
+
+// The shared socket (null until initSocket ran with a token)
+export const getSocket = () => socket;
 
 // Optional: manually disconnect
 export const disconnectSocket = () => {

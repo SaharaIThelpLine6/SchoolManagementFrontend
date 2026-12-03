@@ -1,4 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { paymentSlice } from '../payment/paymentSlice';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -24,6 +25,7 @@ export const userStudentSlice = createApi({
     'StudentAdmissions',
     'HomeWorks',
     'AdmissionTimeMessage',
+    'HomeWorkGroups',
   ],
   endpoints: (builder) => ({
     getStudentBySearch: builder.query({
@@ -57,6 +59,8 @@ export const userStudentSlice = createApi({
       },
 
       merge: (currentCache, newItems) => {
+        // page ছাড়া ডাকলে সরাসরি array আসে — নতুন তালিকাই বসে
+        if (!newItems?.pagination) return newItems;
         if (newItems.pagination.currentPage === 1) {
           currentCache.data = newItems.data;
         } else {
@@ -115,7 +119,75 @@ export const userStudentSlice = createApi({
       query: () => `get_studentreport_cet`,
       providesTags: ['StudentReportsCet'],
     }),
+    postStudentInfo: builder.mutation({
+      query: (data) => ({
+        url: `insert_student_info`,
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(
+            paymentSlice.util.invalidateTags(['MadrashaQuotaInfo'])
+          );
+        } catch (err) {
+          console.error(err);
+        }
+      },
+      invalidatesTags: ['Student', "MadrashaQuotaInfo"],
+    }),
+    postGuardianInfo: builder.mutation({
+      query: (data) => ({
+        url: `insert_guardian_info`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Student'],
+    }),
+    getUserById: builder.query({
+      query: (userId) => `/user/${userId}`,
+      providesTags: ['Student'],
+    }),
+    getFilteredStudents: builder.query({
+      query: ({
+        page = 1,
+        limit = 10,
+        userTypeID,
+        filterTypeId,
+        filterValue,
+        UserAction,
+        SessionID,    // ✅ NEW
+        SubClassID,   // ✅ NEW
+      }) => {
+        const params = new URLSearchParams();
 
+        params.append('page', page);
+        params.append('limit', limit);
+
+        if (userTypeID) params.append('userTypeID', userTypeID);
+        if (filterTypeId) params.append('filterTypeId', filterTypeId);
+        if (filterValue) params.append('filterValue', filterValue);
+
+        // UserAction filter (0 বা 1 দুটোই পাঠাবে)
+        if (UserAction !== undefined && UserAction !== null && UserAction !== '') {
+          params.append('UserAction', UserAction);
+        }
+
+        // ✅ NEW: Session filter
+        if (SessionID !== undefined && SessionID !== null && SessionID !== '') {
+          params.append('SessionID', SessionID);
+        }
+
+        // ✅ NEW: SubClass filter
+        if (SubClassID !== undefined && SubClassID !== null && SubClassID !== '') {
+          params.append('SubClassID', SubClassID);
+        }
+
+        return `/student_filter?${params.toString()}`;
+      },
+      providesTags: ['Student'],
+    }),
     postStudentReportCets: builder.mutation({
       query: (data) => ({
         url: `student_report_cet`,
@@ -350,9 +422,17 @@ export const userStudentSlice = createApi({
       query: (id) => `home_work/${id}`,
       providesTags: ['HomeWorks'],
     }),
-    postHomeWork: builder.mutation({
+    postHomeWorkSingle: builder.mutation({
       query: (body) => ({
         url: `home_work`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['HomeWorks'],
+    }),
+    postHomeWork: builder.mutation({
+      query: (body) => ({
+        url: `create_group_home_work`,
         method: 'POST',
         body,
       }),
@@ -410,6 +490,16 @@ export const userStudentSlice = createApi({
       }),
       providesTags: ['AdmissionTimeMessage'],
     }),
+    getStudentAttendanceToday: builder.query({
+      query: ({ sessionId, classId, date } = {}) => ({
+        url: "student_attendance/today",
+        params: {
+          ...(sessionId && { sessionId }),
+          ...(classId && { classId }),
+          ...(date && { date }),
+        },
+      }),
+    }),
     // Post admission time message
     postAdmissionTimeMessage: builder.mutation({
       query: (body) => ({
@@ -442,6 +532,139 @@ export const userStudentSlice = createApi({
         url: `admission_time_message/${id}`,
       }),
       providesTags: ['AdmissionTimeMessage'],
+    }),
+
+    // ==================== HomeWork Groups ====================
+
+    getHomeWorkGroups: builder.query({
+      query: (params = {}) => ({
+        url: 'home_work_groups',
+        method: 'GET',
+        params,
+      }),
+      providesTags: ['HomeWorkGroups'],
+    }),
+    getHomeWorkGroupsTeacher: builder.query({
+      query: (params = {}) => ({
+        url: 'home_work_groups_for_teacher',
+        method: 'GET',
+        params,
+      }),
+      providesTags: ['HomeWorkGroups'],
+    }),
+
+    getHomeWorkGroupById: builder.query({
+      query: (id) => ({
+        url: `home_work_groups/${id}`,
+        method: 'GET',
+      }),
+      providesTags: ['HomeWorkGroups'],
+    }),
+
+    postHomeWorkGroup: builder.mutation({
+      query: (body) => ({
+        url: 'home_work_groups',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['HomeWorkGroups'],
+    }),
+
+    updateHomeWorkGroup: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `home_work_groups/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['HomeWorkGroups'],
+    }),
+
+    deleteHomeWorkGroup: builder.mutation({
+      query: (id) => ({
+        url: `home_work_groups/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['HomeWorkGroups'],
+    }),
+
+
+    // ✅ UPDATE (PUT)
+    updateUser: builder.mutation({
+      query: ({ userId, body }) => ({
+        url: `/user/${userId}`,
+        method: "PUT",
+        body,
+      }),
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(
+            paymentSlice.util.invalidateTags(['MadrashaQuotaInfo'])
+          );
+        } catch (err) {
+          console.error(err);
+        }
+      },
+      invalidatesTags: ['Student', "MadrashaQuotaInfo"],
+    }),
+
+    getStudentAttendanceTodayDashboard: builder.query({
+      query: (params) => ({
+        url: "/student_attendance/session_summary",
+        params: {
+          ...(params?.date && {
+            date: params.date,
+          }),
+        },
+      }),
+    }),
+
+    getStudentPromotions: builder.query({
+      query: (params) => ({
+        url: '/student_promotion',
+        method: 'GET',
+        params,
+      }),
+      providesTags: ['StudentPromotion'],
+    }),
+
+    createStudentPromotion: builder.mutation({
+      query: (promotions) => ({
+        url: '/student_promotion',
+        method: 'POST',
+        body: { promotions },
+      }),
+      invalidatesTags: ['StudentPromotion'],
+    }),
+
+    deleteStudentPromotion: builder.mutation({
+      query: (id) => ({
+        url: `/student_promotion/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['StudentPromotion'],
+    }),
+    // GET — সেশন + সাব-ক্লাসের শিক্ষার্থী তালিকা
+    getMultipleAdmissionStudents: builder.query({
+      query: ({ SessionID, SubClassID, ExcludeSessionID }) => ({
+        url: '/multiple_students_admission/students',
+        method: 'GET',
+        params: {
+          SessionID,
+          SubClassID,
+          ...(ExcludeSessionID ? { ExcludeSessionID } : {}),
+        },
+      }),
+      transformResponse: (res) => res?.data ?? [],
+    }),
+
+    // POST — একসাথে একাধিক শিক্ষার্থী ভর্তি
+    multipleStudentsAdmission: builder.mutation({
+      query: (body) => ({
+        url: '/multiple_students_admission',
+        method: 'POST',
+        body,
+      }),
     }),
   }),
 });
@@ -485,6 +708,7 @@ export const {
   useGetHomeWorksQuery,
   useGetHomeWorkQuery,
   usePostHomeWorkMutation,
+  usePostHomeWorkSingleMutation,
   usePutHomeWorkMutation,
   useDeleteHomeWorkMutation,
   useGetStudentsBySubClassIDQuery,
@@ -497,5 +721,27 @@ export const {
   usePostAdmissionTimeMessageMutation,
   usePutAdmissionTimeMessageMutation,
   useDeleteAdmissionTimeMessageMutation,
-  useGetSingleAdmissionTimeMessageQuery
+  useGetSingleAdmissionTimeMessageQuery,
+  useGetStudentAttendanceTodayQuery,
+
+
+  useGetHomeWorkGroupsQuery,
+  useGetHomeWorkGroupByIdQuery,
+  usePostHomeWorkGroupMutation,
+  useUpdateHomeWorkGroupMutation,
+  useDeleteHomeWorkGroupMutation,
+  useGetHomeWorkGroupsTeacherQuery,
+
+  usePostStudentInfoMutation,
+  useGetFilteredStudentsQuery,
+  useGetUserByIdQuery,
+  useUpdateUserMutation,
+  usePostGuardianInfoMutation,
+  useGetStudentAttendanceTodayDashboardQuery,
+
+  useGetStudentPromotionsQuery,
+  useCreateStudentPromotionMutation,
+  useDeleteStudentPromotionMutation,
+  useGetMultipleAdmissionStudentsQuery,
+  useMultipleStudentsAdmissionMutation,
 } = userStudentSlice;

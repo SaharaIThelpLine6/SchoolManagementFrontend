@@ -29,6 +29,17 @@ export const classSlice = createApi({
       query: () => 'view_class',
       providesTags: ['ClassList'],
     }),
+    getAcademicInfo: builder.query({
+      query: () => '/session_wise_student_count',
+      providesTags: ["ClassList", "SubClassList", "Academic_Subjects", "SubClasss"],
+    }),
+    getSessionWiseStudentCountBySession: builder.query({
+      query: (sessionId) => ({
+        url: '/session_wise_student_count_by_session',
+        params: sessionId ? { sessionId } : {},
+      }),
+      keepUnusedDataFor: 0,
+    }),
     createClass: builder.mutation({
       query: (data) => ({
         url: 'insert_class',
@@ -96,6 +107,14 @@ export const classSlice = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: ['Academic_Subjects'],
+    }),
+    deleteClass: builder.mutation({
+      query: (id) => ({
+        url: `delete_class`,
+        method: 'DELETE',
+        body: { id },
+      }),
+      invalidatesTags: ['ClassList'],
     }),
     getLastSerialSubject: builder.query({
       query: (id) => `academic_subjects/last-serial/${id}`,
@@ -223,6 +242,26 @@ export const classSlice = createApi({
       }),
       invalidatesTags: ['Class_Routine'],
     }),
+    getSingleSubClass: builder.query({
+      query: (id) => `single_sub_class/${id}`,
+      providesTags: ['SingleSubClass'],
+    }),
+    getStudentCountInfo: builder.query({
+      query: (sessionId) => ({
+        url: '/student_count_by_session',
+        params: sessionId ? { sessionId } : {},
+      }),
+    }),
+    getExamClassSubjects: builder.query({
+      query: ({ SessionID, ExamID }) => ({
+        url: `/get_exam_class_subjects`,
+        method: 'GET',
+        params: {
+          SessionID,
+          ExamID,
+        },
+      }),
+    }),
   }),
 });
 
@@ -255,5 +294,11 @@ export const {
   useGetTimeSlotsQuery,
   useGetClassRoutineDaysQuery,
   useCreateTimeSlotMutation,
-  useDeleteTimeSlotMutation
+  useDeleteTimeSlotMutation,
+  useGetSingleSubClassQuery,
+  useGetStudentCountInfoQuery,
+  useGetExamClassSubjectsQuery,
+  useDeleteClassMutation,
+  useGetAcademicInfoQuery,
+  useGetSessionWiseStudentCountBySessionQuery
 } = classSlice;

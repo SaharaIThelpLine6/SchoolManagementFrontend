@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -7,6 +8,13 @@ import useTranslate from '../../utils/Translate';
 import Loading from '../Loading/Loading';
 import SvgIcon from '../icons/SvgIcon';
 import { menuData } from './data';
+
+const getDashboardPath = (route) => {
+  const normalizedRoute = String(route ?? '')
+    .replace(/^\/+/, '')
+    .replace(/^dashboard\/?/, '');
+  return normalizedRoute ? `/dashboard/${normalizedRoute}` : '/dashboard';
+};
 
 const SideBar = () => {
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -21,10 +29,6 @@ const SideBar = () => {
     }
     return false;
   };
-
-  const { currectLanguage } = useSelector((state) => state.language);
-  const fontClass =
-    currectLanguage === 'bn' ? 'font-SolaimanLipi' : 'font-lato';
   const {
     data: permissions,
     isLoading,
@@ -36,7 +40,6 @@ const SideBar = () => {
 
   const hasPermission = (...permissionIds) => {
     if (!permissionIds.length || !permissions?.data) return false;
-
     return permissionIds.some((permissionId) => {
       const perm = permissions.data.find(
         (p) => p.PermissionListID === permissionId
@@ -74,6 +77,17 @@ const SideBar = () => {
             if (subItem.name === 'All Madrasah') {
               return typeof permissionType === 'number' && permissionType <= 4;
             }
+            if (
+              subItem.name === 'Attendance Device' ||
+              subItem.name === 'Device User' ||
+              subItem.name === 'Device Time Settings' ||
+              subItem.name === 'Attendance SMS' ||
+              subItem.name === 'Manual Attendance' ||
+              subItem.name === 'Live Attendance' ||
+              subItem.name === 'Attendance Report'
+            ) {
+              return hasPermission(permissionsDataList.settings);
+            }
             if (subItem.name === 'RFID Card') {
               return typeof permissionType === 'number' && permissionType <= 4;
             }
@@ -105,7 +119,7 @@ const SideBar = () => {
             if (subItem.name === 'English & Arobi Name') {
               return hasPermission(
                 permissionsDataList.english_name_entry ||
-                  permissionsDataList.arabic_name_entry
+                permissionsDataList.arabic_name_entry
               );
             }
             if (subItem.name === 'Book') {
@@ -125,6 +139,9 @@ const SideBar = () => {
             }
             if (subItem.name === 'Online Admission') {
               return hasPermission(permissionsDataList.student_admission);
+            }
+            if (subItem.name === 'Student ID Card') {
+              return hasPermission(permissionsDataList.student_id_card);
             }
             if (subItem.name === 'Class Routine') {
               return hasPermission(permissionsDataList.class);
@@ -159,12 +176,15 @@ const SideBar = () => {
             if (subItem.name === 'Exam Routing Create') {
               return hasPermission(permissionsDataList.routine_with_signature);
             }
+            if (subItem.name === 'Setup Exam Room') {
+              return hasPermission(permissionsDataList.routine_with_signature);
+            }
 
             /**
              * Main Route
              * Result
              */
-            if (subItem.name === 'Online F: Publish') {
+            if (subItem.name === 'Result Entry & Publish') {
               return hasPermission(permissionsDataList.result_entry);
             }
             if (subItem.name === 'Average V: Report') {
@@ -243,6 +263,9 @@ const SideBar = () => {
             if (subItem.name === 'Point Based Mark Sheet') {
               return hasPermission(permissionsDataList.marksheet);
             }
+            if (subItem.name === 'Teacher Subject Assign') {
+              return hasPermission(permissionsDataList.result_teacher_subject_asign);
+            }
 
             // Payment
 
@@ -266,18 +289,36 @@ const SideBar = () => {
       });
   }, [permissions?.data, user, permissionType]); // Updated to permissions.data
 
+  // useEffect(() => {
+  //   if (!permissions?.data || !user) return; // Check permissions.data instead of permissions
+  //   filteredMenuData.forEach((menu) => {
+  //     if (Array.isArray(menu.subMenu)) {
+  //       const activeSubMenu = menu.subMenu.find((item) =>
+  //         location.pathname.startsWith(item.route)
+  //       );
+  //       if (activeSubMenu) {
+  //         setOpenMenuId(menu.id);
+  //       }
+  //     }
+  //   });
+  // }, [location.pathname, filteredMenuData, permissions?.data, user]);
+  // 1) In the useEffect that auto-expands the matching parent menu:
   useEffect(() => {
-    if (!permissions?.data || !user) return; // Check permissions.data instead of permissions
+    if (!permissions?.data || !user) return;
+    // Match whole path segments (not plain text): "/dashboard/device/time-settings" must not
+    // match the Settings menu's "settings" route. The longest matching sub-route wins.
+    const pathname = location.pathname.replace(/\/+$/, '');
+    let best = null;
     filteredMenuData.forEach((menu) => {
-      if (Array.isArray(menu.subMenu)) {
-        const activeSubMenu = menu.subMenu.find((item) =>
-          location.pathname.startsWith(item.route)
-        );
-        if (activeSubMenu) {
-          setOpenMenuId(menu.id);
+      if (!Array.isArray(menu.subMenu)) return;
+      menu.subMenu.forEach((item) => {
+        const path = getDashboardPath(item.route);
+        if (pathname === path || pathname.startsWith(`${path}/`)) {
+          if (!best || path.length > best.length) best = { id: menu.id, length: path.length };
         }
-      }
+      });
     });
+    if (best) setOpenMenuId(best.id);
   }, [location.pathname, filteredMenuData, permissions?.data, user]);
 
   const handleToggle = (id) => {
@@ -290,7 +331,8 @@ const SideBar = () => {
     return <div className="p-4 text-red-500">Failed to load menu.</div>;
 
   return (
-    <aside className="h-[calc(100vh-64px)] lg:h-full overflow-y-auto w-[250px] bg-white shadow-[2px_0_4px_rgba(0,0,0,0.1)] text-sm text-black scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 scrollbar-thumb-rounded-full print:hidden">
+
+    <aside className="h-[calc(100vh-64px)] font-SolaimanLipi lg:h-full overflow-y-auto w-[250px] bg-white shadow-[2px_0_4px_rgba(0,0,0,0.1)] text-sm text-black scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 scrollbar-thumb-rounded-full print:hidden">
       <nav className="mt-4">
         <ul className="space-y-2 pb-[100px] sideb">
           {filteredMenuData.map((menu) => (
@@ -299,49 +341,53 @@ const SideBar = () => {
                 <>
                   <button
                     onClick={() => handleToggle(menu.id)}
-                    className={`w-full flex px-4 font-SolaimanLipi items-center justify-between border-l-6 border-solid gap-2 py-2.5 ${
-                      location.pathname.startsWith(menu.route)
-                        ? 'bg-[#deeff9] text-[#007af7] border-l-[#007af7]'
-                        : 'hover:text-[#007af7] hover:bg-[#ddeffe] border-l-transparent'
-                    }`}
+                    className={`w-full flex px-4 items-center justify-between border-l-6 border-solid gap-2 py-2.5 ${location.pathname.includes(menu.route)
+                      ? 'bg-[#b3dcff] text-[#007af7] border-l-[#007af7]'
+                      : 'hover:text-[#007af7] hover:bg-[#c5e4ff] border-l-transparent'
+                      }`}
                   >
                     <div className="flex items-center justify-center gap-2">
                       <SvgIcon name={menu.icon} size={24} />
                       {translate(menu.name)}
                     </div>
+
                     <span>
                       {openMenuId === menu.id ? (
-                        <SvgIcon name={'FaChevronUp'} size={14} />
+                        <SvgIcon name="FaChevronUp" size={14} />
                       ) : (
-                        <SvgIcon name={'FaChevronDown'} size={14} />
+                        <SvgIcon name="FaChevronDown" size={14} />
                       )}
                     </span>
                   </button>
 
                   <ul
-                    className={`relative text-gray-600 overflow-hidden transition-all duration-300 ease-in-out
-                    ${
-                      openMenuId === menu.id
-                        ? 'max-h-[1000px] opacity-100'
-                        : 'max-h-0 opacity-0'
-                    }`}
+                    className={`relative text-gray-600 overflow-hidden transition-all duration-300 ease-in-out ${openMenuId === menu.id
+                      ? 'max-h-[1000px] opacity-100'
+                      : 'max-h-0 opacity-0'
+                      }`}
                   >
                     <div className="absolute top-0 bottom-0 left-6 w-px border-l-2 border-dashed border-[#007af7] z-0" />
 
                     {menu.subMenu.map((item) => (
-                      <li key={item.id} className="relative z-10 pl-[26px]">
+                      <li
+                        key={item.id}
+                        className="relative z-10 pl-[26px]"
+                      >
                         <NavLink
-                          to={item.route}
+                          to={getDashboardPath(item.route)}
                           end
                           className={({ isActive }) =>
-                            `block py-2 ${fontClass} pl-4 rounded-md transition
-                            ${
-                              isActive
-                                ? 'bg-[#ddeffe] text-[#007af7]'
-                                : 'hover:text-[#007af7] hover:bg-[#ddeffe]'
+                            `flex items-center gap-2 py-2 pl-4 rounded-md transition ${isActive
+                              ? 'bg-[#b3dcff] text-[#007af7] font-semibold'
+                              : 'hover:text-[#007af7] hover:bg-[#c5e4ff]'
                             }`
                           }
                         >
+                          {/* আইকন যোগ করার কোড */}
+                          {item.icon && (
+                            <SvgIcon name={item.icon} size={16} className="text-current" />
+                          )}
+
                           {translate(item.name)}
                         </NavLink>
                       </li>
@@ -350,29 +396,47 @@ const SideBar = () => {
                 </>
               ) : (
                 <NavLink
-                  to={menu.route}
+                  to={getDashboardPath(menu.route)}
+                  end  // 👈 Add this line
                   onClick={() => setOpenMenuId(null)}
                   className={({ isActive }) =>
-                    `flex items-center font-SolaimanLipi gap-2 py-2 px-4 border-l-6 border-solid ${
-                      isActive
-                        ? 'bg-[#ddeffe] text-[#007af7] border-l-[#007af7]'
-                        : 'hover:text-[#007af7] hover:bg-[#ddeffe] border-l-transparent'
+                    `flex items-center gap-2 py-2 px-4 border-l-6 border-solid transition ${isActive
+                      ? 'bg-[#b3dcff] text-[#007af7] border-l-[#007af7] font-semibold'
+                      : 'hover:text-[#007af7] hover:bg-[#c5e4ff] border-l-transparent'
                     }`
                   }
                 >
                   <SvgIcon
                     name={menu.icon}
-                    size={14}
+                    size={20}
                     className="text-current"
                   />
                   {translate(menu.name)}
                 </NavLink>
+                // <NavLink
+                //   to={getDashboardPath(menu.route)}
+                //   onClick={() => setOpenMenuId(null)}
+                //   className={({ isActive }) =>
+                //     `flex items-center gap-2 py-2 px-4 border-l-6 border-solid transition ${isActive
+                //       ? 'bg-[#b3dcff] text-[#007af7] border-l-[#007af7] font-semibold'
+                //       : 'hover:text-[#007af7] hover:bg-[#c5e4ff] border-l-transparent'
+                //     }`
+                //   }
+                // >
+                //   <SvgIcon
+                //     name={menu.icon}
+                //     size={14}
+                //     className="text-current"
+                //   />
+                //   {translate(menu.name)}
+                // </NavLink>
               )}
             </li>
           ))}
         </ul>
       </nav>
     </aside>
+
   );
 };
 

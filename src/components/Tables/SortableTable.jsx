@@ -16,10 +16,6 @@ const SortableTable = ({
   tdclass,
 }) => {
   const [filters, setFilters] = useState({});
-  const { currectLanguage } = useSelector((state) => state.language);
-  const fontClass =
-    currectLanguage === 'bn' ? 'font-SolaimanLipi' : 'font-lato';
-
   const handleFilterChange = (field, value) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
@@ -28,15 +24,15 @@ const SortableTable = ({
   };
 
   // ফিল্টারিং লজিক (অপরিবর্তিত)
-  const filteredData = data.filter((row) =>
+  const filteredData = data && data.filter((row) =>
     columns.every((column) => {
-      console.log(column.field);
-      console.log(!filters[column.field] && filters[column.field] !== 0);
+      // console.log(column.field);
+      // console.log(!filters[column.field] && filters[column.field] !== 0);
       
       if (!filters[column.field] && filters[column.field] !== 0) return true;
 
       if (column.type === 'text') {
-        console.log("called");
+        // console.log("called");
         
         return row[column.field]
           ?.toString()
@@ -67,16 +63,34 @@ const SortableTable = ({
     center: 'text-center',
     end: 'text-right',
   };
+  const getColumnWidthStyle = (column) =>
+    column.fixedWidth
+      ? {
+          width: column.fixedWidth,
+          minWidth: column.fixedWidth,
+          maxWidth: column.fixedWidth,
+        }
+      : undefined;
+
   return (
     <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
       <table className="w-full text-sm text-left text-gray-500">
+        <colgroup>
+          {columns.map((column, index) => (
+            <col
+              key={index}
+              style={column.fixedWidth ? { width: column.fixedWidth } : undefined}
+            />
+          ))}
+        </colgroup>
         <thead
-          className={`text-xs sm:text-sm text-theme-dark ${fontClass} uppercase bg-gray-50`}
+          className={`text-xs sm:text-sm text-theme-dark font-default uppercase bg-gray-50`}
         >
           <tr>
             {columns.map((column, index) => (
               <th
                 key={index}
+                style={getColumnWidthStyle(column)}
                 className={`px-3 py-3 text-nowrap ${
                   alignClass[column.hozAlign] || 'text-left'
                 }`}
@@ -101,6 +115,7 @@ const SortableTable = ({
               {columns.map((column, index) => (
                 <th
                   key={index}
+                  style={getColumnWidthStyle(column)}
                   className={`px-3 h-[40px] text-${column.hozAlign || 'start'}`}
                 >
                   {column.filterable && (
@@ -168,7 +183,7 @@ const SortableTable = ({
           )}
         </thead>
         <tbody>
-          {filteredData.map((row, rowIndex) => (
+          {filteredData && filteredData.map((row, rowIndex) => (
             <tr
               key={rowIndex}
               className="odd:bg-neutral-primary even:bg-neutral-secondary-soft border-b border-gray-200"
@@ -177,7 +192,8 @@ const SortableTable = ({
               {columns.map((column, cellIndex) => (
                 <td
                   key={cellIndex}
-                  className={`px-3 py-4 font-medium text-theme-dark ${rowWrap ? 'whitespace-nowrap' : 'whitespace-wrap'}  ${fontClass} text-${
+                  style={getColumnWidthStyle(column)}
+                  className={`px-3 py-4 font-medium text-theme-dark ${rowWrap ? 'whitespace-nowrap' : 'whitespace-wrap'}  font-default text-${
                     column.hozAlign || 'start'
                   } ${tdclass}`}
                 >

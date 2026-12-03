@@ -179,6 +179,12 @@ const StudentFeeUserPanel = () => {
   });
 
   const handlePayment = async () => {
+    // Swal.fire({
+    //   title: 'সাময়িকভাবে বন্ধ',
+    //   text: 'দুঃখিত, পেমেন্ট সেবা কিছু সময়ের জন্য বন্ধ রয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
+    //   icon: 'warning',
+    //   confirmButtonText: 'ঠিক আছে',
+    // });
     try {
 
 

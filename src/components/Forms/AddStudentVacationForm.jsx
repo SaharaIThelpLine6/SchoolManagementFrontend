@@ -11,13 +11,8 @@ import {
   useGetStudentsVacationTypeListQuery,
   usePostStudentsVacationMutation,
 } from "../../features/student/studentQuerySlice";
-import {
-  fetchSingleStudentDataByStudentCode,
-  fetchSingleStudentDataByStudentCodeAndSession,
-} from "../../features/student/studentSlice";
 import { toast } from "react-toastify";
 import LoadingComponent from "../../components/LoadingComponent";
-import bnBijoy2Unicode from "../../utils/conveter";
 import useTranslate from "../../utils/Translate";
 import Button from "../../components/Button/Button";
 import TimePicker from "../../components/Forms/DatePicker/TimePicker";
@@ -29,9 +24,6 @@ const AddStudentVacationForm = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { admittedStudent, academicClassStudentError, academicClassStudent } =
-    useSelector((state) => state.student);
-
   const { academicSession, studentRelation, status } = useSelector(
     (state) => state.settings
   );
@@ -39,7 +31,9 @@ const AddStudentVacationForm = ({ pageTitle }) => {
 
   const translate = useTranslate();
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [userTyping, setUserTyping] = useState(true);
+  const [userTyping, setUserTyping] = useState(false);
+  // যে শিক্ষার্থী নির্বাচিত হয়েছে { UserID, ClassID } — এটি ছাড়া সাবমিট হয় না
+  const [selected, setSelected] = useState(null);
 
   // Mutation
   const [postStudentsVacation, { isLoading, isSuccess, isError, error }] =
@@ -65,20 +59,15 @@ const AddStudentVacationForm = ({ pageTitle }) => {
   } = methods;
 
   // Watch student code for search
-  const studentCodeOrName = watch("StudentCode");
+  const typedCode = watch("StudentCode");
+  const searchText = String(typedCode || "").trim();
 
-  // Fetch student search data
-  const {
-    data: searchStudentInfo,
-    error: searchStudentError,
-    isLoading: studentInfoLoading,
-  } = useGetStudentBySearchQuery(
-    { search: studentCodeOrName, ClassID: null, SessionID: null },
-    {
-      skip: !userTyping,
-      refetchOnFocus: false,
-    }
-  );
+  // currentData: নতুন লেখার ফল না আসা পর্যন্ত আগের লেখার তালিকা দেখায় না
+  const { currentData: searchStudentInfo, isFetching: isSearching } =
+    useGetStudentBySearchQuery(
+      { search: searchText, ClassID: null, SessionID: null },
+      { skip: !userTyping || !searchText, refetchOnFocus: false }
+    );
 
   // Set page title and fetch settings
   useEffect(() => {
@@ -88,19 +77,6 @@ const AddStudentVacationForm = ({ pageTitle }) => {
     }
   }, [dispatch, pageTitle, academicSession.length]);
 
-  // Reset form when admittedStudent changes
-  useEffect(() => {
-    if (admittedStudent) {
-      reset({
-        StudentName: bnBijoy2Unicode(admittedStudent.StudentName),
-        FatherName: bnBijoy2Unicode(admittedStudent.FatherName),
-        ClassName: bnBijoy2Unicode(admittedStudent.ClassName),
-        SessionID: admittedStudent.SessionID,
-        Date: new Date(),
-      });
-    }
-  }, [admittedStudent, reset]);
-
   // Set default session and date
   useEffect(() => {
     if (status === "succeeded" && academicSession.length > 0) {
@@ -109,52 +85,40 @@ const AddStudentVacationForm = ({ pageTitle }) => {
     }
   }, [status, academicSession, setValue]);
 
-  // Handle student search suggestions
+  // পুরো কোড লেখা হলে তালিকায় ক্লিক না করলেও শিক্ষার্থী নির্বাচিত হয়
   useEffect(() => {
-    if (
-      studentCodeOrName &&
-      searchStudentInfo?.length > 0 &&
-      !searchStudentError
-    ) {
-      setShowSuggestions(true);
-    } else {
-      setShowSuggestions(false);
-    }
-  }, [searchStudentInfo, searchStudentError]);
-
-  // Handle errors
-  useEffect(() => {
-    if (academicClassStudentError) {
-      setValue("StudentName", "");
-      setValue("FatherName", "");
-      setValue("ClassName", "");
-      setValue("SubClassID", "");
-      toast.error(academicClassStudentError || "Something went wrong");
-    }
-  }, [academicClassStudentError, setValue]);
+    if (!userTyping || !searchStudentInfo) return;
+    const exact = findExact(searchStudentInfo);
+    if (exact) fillStudent(exact);
+    setShowSuggestions(searchStudentInfo.length > 0 && !(exact && searchStudentInfo.length === 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchStudentInfo, userTyping, typedCode]);
 
   // Form submission handler
   const onSubmit = async (data) => {
+    if (!selected) {
+      toast.error("তালিকা থেকে শিক্ষার্থী নির্বাচন করুন");
+      return;
+    }
+    if (new Date(data.VacationDateTo) < new Date(data.VacationDateFrom)) {
+      toast.error("ছুটির শেষ তারিখ শুরুর তারিখের আগে হতে পারে না");
+      return;
+    }
     try {
-      const {
-        ID,
-        VacationDateFrom,
-        VacationDateTo,
-        VacationTimeFrom,
-        VacationTimeTo,
-        RelationID,
-        ...rest
-      } = data;
-
       const convertedData = {
-        ...rest,
-        VacationID: ID,
-        GuardianID: RelationID,
-        VacationDateFrom: VacationDateFrom?.[0] || null,
-        VacationDateTo: VacationDateTo?.[0] || null,
-        VacationTimeFrom: VacationTimeFrom?.[0] || null,
-        VacationTimeTo: VacationTimeTo?.[0] || null,
+        UserID: selected.UserID,
+        ClassID: selected.ClassID,
+        SessionID: data.SessionID,
+        VacationID: data.ID,
+        GuardianID: data.RelationID,
+        VacationDateFrom: data.VacationDateFrom,
+        VacationDateTo: data.VacationDateTo,
+        VacationTimeFrom: data.VacationTimeFrom,
+        VacationTimeTo: data.VacationTimeTo,
+        Comment: data.Comment,
       };
+      // console.log("Submit Data");
+      // console.log(convertedData);
 
       await postStudentsVacation(convertedData).unwrap();
 
@@ -167,7 +131,9 @@ const AddStudentVacationForm = ({ pageTitle }) => {
         confirmButtonText: "ঠিক আছে",
       });
 
-      reset();
+      reset({ SessionID: academicSession[0]?.SessionID });
+      setSelected(null);
+      setUserTyping(false);
     } catch (err) {
       Swal.close();
       Swal.fire({
@@ -181,32 +147,48 @@ const AddStudentVacationForm = ({ pageTitle }) => {
     }
   };
 
-  // Handle student code search
+  // একই শিক্ষার্থীর কয়েক সেশনের ভর্তি থাকতে পারে: ফর্মের সেশন আগে, নাহলে সবচেয়ে নতুন
+  const findExact = (list) => {
+    const mine = list.filter((item) => String(item?.User?.UserCode) === searchText);
+    return (
+      mine.find((item) => Number(item.SessionID) === Number(getValues("SessionID"))) ||
+      mine.sort((a, b) => Number(b.SessionID) - Number(a.SessionID))[0]
+    );
+  };
+
+  const fillStudent = (item) => {
+    setValue("StudentName", item?.User?.UserName);
+    setValue("FatherName", item?.User?.FatherName);
+    setValue("ClassName", item?.Class?.ClassName);
+    setValue("SessionID", item.SessionID);
+    setSelected({ UserID: item.UserID, ClassID: item.ClassID });
+  };
+
+  // নতুন কিছু লিখলে আগের শিক্ষার্থীর তথ্য মুছে যায়
+  const handleTyping = () => {
+    setUserTyping(true);
+    setSelected(null);
+    setShowSuggestions(false);
+    ["StudentName", "FatherName", "ClassName"].forEach((key) => setValue(key, ""));
+  };
+
+  // তীর বোতাম: লেখা কোডের শিক্ষার্থী, বা তালিকায় একজনই থাকলে সে
   const handleUserCode = () => {
-    const studentCode = getValues("StudentCode");
-    const studentSession = getValues("SessionID");
-    if (studentCode && studentSession) {
-      dispatch(
-        fetchSingleStudentDataByStudentCodeAndSession({
-          id: studentCode,
-          sessionId: studentSession,
-        })
-      );
-    } else {
-      dispatch(fetchSingleStudentDataByStudentCode(studentCode));
+    if (selected) {
+      setShowSuggestions(false);
+      return;
     }
+    if (!searchText || isSearching) return;
+    if (searchStudentInfo?.length === 1) handleSuggestionClick(searchStudentInfo[0]);
+    else if (searchStudentInfo?.length) setShowSuggestions(true);
+    else toast.error("এই কোড বা নামে ভর্তি শিক্ষার্থী পাওয়া যায়নি");
   };
 
   // Handle suggestion click
   const handleSuggestionClick = (item) => {
     setUserTyping(false);
-    setValue("StudentCode", item.StudentCode);
-    setValue("StudentName", bnBijoy2Unicode(item.StudentName));
-    setValue("FatherName", item.FatherName);
-    setValue("ClassName", item.ClassName);
-    setValue("SessionID", item.SessionID);
-    setValue("UserID", item.UserID);
-    setValue("ClassID", item.ClassID);
+    setValue("StudentCode", item?.User?.UserCode);
+    fillStudent(item);
     setShowSuggestions(false);
   };
 
@@ -228,7 +210,7 @@ const AddStudentVacationForm = ({ pageTitle }) => {
   // Handle navigation to vacation type page
   const handleNavigate = () => {
     hideModal();
-    navigate("/students/vacation/type-of-vacation");
+    navigate('/dashboard/darul-ikama/vacation-type');
   };
   return (
     <div>
@@ -243,7 +225,7 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                 <div className="w-full">
                   <label
                     htmlFor="StudentCode"
-                    className="mb-1 block text-black font-SolaimanLipi"
+                    className="mb-1 block text-black font-default"
                   >
                     <span>{translate("User Code")} * :</span>
                   </label>
@@ -253,7 +235,7 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                       required: "User Code is required",
                     })}
                     className="w-full rounded border-[1.5px] border-stroke bg-[#EDEDED] px-2 h-[38px] text-black outline-none text-[14px] transition focus:border-primary active:border-primary disabled:cursor-not-allowed disabled:bg-slate-200"
-                    onInput={() => setUserTyping(true)}
+                    onInput={handleTyping}
                     autoComplete="off"
                   />
                 </div>
@@ -282,6 +264,12 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                   </svg>
                 </button>
 
+                {userTyping && searchText && !isSearching && searchStudentInfo?.length === 0 && (
+                  <p className="absolute left-0 top-full z-30 w-full bg-white p-2 text-sm text-red-500 shadow-lg">
+                    ভর্তি শিক্ষার্থী পাওয়া যায়নি
+                  </p>
+                )}
+
                 {showSuggestions && searchStudentInfo?.length > 0 && (
                   <div className="search_suggetion h-[200px] overflow-y-auto absolute bottom-[0px] translate-y-full left-0 w-full bg-white shadow-lg z-30">
                     {searchStudentInfo.map((item, index) => (
@@ -290,8 +278,7 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                         className="p-2 hover:bg-blue-100 cursor-pointer"
                         onClick={() => handleSuggestionClick(item)}
                       >
-                        {item.StudentCode} - {bnBijoy2Unicode(item.StudentName)}{" "}
-                        - {bnBijoy2Unicode(item.SubClass)}
+                        {item?.User?.UserCode} - {item?.User?.UserName} - {item?.SubClass?.SubClass} - {item?.AcademicSession?.SessionName}
                       </div>
                     ))}
                   </div>
@@ -323,7 +310,6 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                 require="This Field is required"
                 disabled={false}
                 defaultSelect={false}
-                unicode={true}
               />
               <div className="flex flex-row items-center justify-center gap-2">
                 <DefaultSelect
@@ -336,7 +322,6 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                   require="This Field is required"
                   disabled={false}
                   defaultSelect={false}
-                  unicode={true}
                 />
                 <Button
                   onClick={handleNavigate}
@@ -355,7 +340,6 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                 require="This Field is required"
                 disabled={false}
                 defaultSelect={false}
-                unicode={true}
               />
               <DatePickerOne
                 dateCalender="Start Date of leave"
@@ -394,6 +378,7 @@ const AddStudentVacationForm = ({ pageTitle }) => {
                   })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-gray-300 active:border-gray-300 bg-white"
                   rows="3"
+                  maxLength={200}
                 />
                 {errors.Comment && (
                   <span className="text-red-500 text-sm mt-1 block">

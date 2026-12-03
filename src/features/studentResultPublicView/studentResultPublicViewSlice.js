@@ -176,8 +176,10 @@ const studentResultPublicViewSlice = createSlice({
             })
             .addCase(fetchResult.fulfilled, (state, action) => {
                 state.resultStatus = 'succeeded'
-                state.studentResult = action.payload.studentResult.results[0];
-                state.resultSubGroupInfo = action.payload.studentResult.schoolGroup;
+                state.studentResult = action.payload.studentResult;
+                state.resultSubGroupInfo = action.payload.studentResult?.averageCondition
+                    ? { averageCondition: action.payload.studentResult.averageCondition }
+                    : (action.payload.studentResult?.schoolGroup || {});
             })
             .addCase(fetchResult.rejected, (state, action) => {
                 state.resultStatus = 'failed';
@@ -190,7 +192,7 @@ const studentResultPublicViewSlice = createSlice({
             .addCase(fetchClassResult.fulfilled, (state, action) => {
                 state.resultStatus = 'succeeded'
                 state.classResult = action.payload.classResult;
-                state.resultStatistics = action.payload.classResult[0];
+                state.resultStatistics = action.payload.classResult?.data?.[0] || null;
             })
             .addCase(fetchClassResult.rejected, (state, action) => {
                 state.resultStatus = 'failed';
@@ -239,6 +241,7 @@ const studentResultPublicViewSlice = createSlice({
             })
             .addCase(fetchMaritResult.pending, (state) => {
                 state.maritListStatus = 'loading';
+                state.resultError = null;
             })
             .addCase(fetchMaritResult.fulfilled, (state, action) => {
                 state.maritListStatus = 'succeeded';
@@ -248,6 +251,7 @@ const studentResultPublicViewSlice = createSlice({
             .addCase(fetchMaritResult.rejected, (state, action) => {
                 state.maritListStatus = 'failed';
                 state.error = action.error.message;
+                state.resultError = action.error.message;
             })
             .addCase(fetchWebsiteSettings.pending, (state) => {
                 state.websiteSettingStatus = 'loading';

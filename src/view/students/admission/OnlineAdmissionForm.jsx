@@ -12,24 +12,24 @@ import SvgIcon from '../../../components/icons/SvgIcon';
 import Loading from '../../../components/Loading/Loading';
 import { permissionsDataList } from '../../../Data/permissions';
 import {
-    useGetClassListQuery,
-    useGetSubClassListQuery,
+  useGetClassListQuery,
+  useGetSubClassListQuery,
 } from '../../../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../../../features/session/sessionSlice';
 import {
-    useGetCodeSettingsQuery,
-    useGetDistrictsQuery,
-    useGetDivisionsQuery,
-    useGetFinancialStatusQuery,
-    useGetLastAdmissionSerialQuery,
-    useGetPoliceStationsQuery,
-    useGetResidentialQuery,
-    useGetSettingsQuery,
-    useGetStudentRelationsQuery,
+  useGetCodeSettingsQuery,
+  useGetDistrictsQuery,
+  useGetDivisionsQuery,
+  useGetFinancialStatusQuery,
+  useGetLastAdmissionSerialQuery,
+  useGetPoliceStationsQuery,
+  useGetResidentialQuery,
+  useGetSettingsQuery,
+  useGetStudentRelationsQuery,
 } from '../../../features/settings/settingsQuerySlice';
 import {
-    useGetLastAdmissionUserCodeQuery,
-    usePostStudentAdmissionMutation,
+  useGetLastAdmissionUserCodeQuery,
+  usePostStudentAdmissionMutation,
 } from '../../../features/student/studentQuerySlice';
 import { ViewPermission } from '../../../Routes/ViewPermission';
 import { showModal } from '../../../utils/ModalControlar';
@@ -40,7 +40,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
   const translate = useTranslate();
   const location = useLocation();
 
-  console.log(studentData, 'studentData');
 
   // API Data Hooks
   const { data: mobileRelationshipData } = useGetStudentRelationsQuery();
@@ -51,6 +50,7 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
   const { data: financialStatusData } = useGetFinancialStatusQuery();
   const { data: divisionsData } = useGetDivisionsQuery();
   const { data: settings } = useGetSettingsQuery();
+
 
   const activeSession = sessionData?.find((item) => item.SessionStatus === 1);
   const settingInfo = Array.isArray(settings?.data)
@@ -259,15 +259,7 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
     onBack();
   };
 
-  // Render loading states if needed
-  if (
-    isLoadingDistricts ||
-    isLoadingThanas ||
-    isLoadingPermDistricts ||
-    isLoadingPermThanas
-  ) {
-    return <Loading />;
-  }
+
 
   const onSubmit = async (data) => {
     // console.log(data);
@@ -352,6 +344,25 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
     showModal('Online Admission Serial', 'ONLINE_ADMISSION_SERIAL');
   };
 
+  const selectedClassID = methods.watch("ClassID");
+  const filteredSubClassList = subClassData?.filter(
+    (sub) => sub.ClassID == selectedClassID
+  );
+  useEffect(() => {
+    if (filteredSubClassList?.length > 0) {
+      setValue('SubClassID', filteredSubClassList[0]?.SubClassID);
+    }
+  }, [filteredSubClassList, setValue]);
+  console.log(filteredSubClassList, "filteredSubClassList")
+  // Render loading states if needed
+  if (
+    isLoadingDistricts ||
+    isLoadingThanas ||
+    isLoadingPermDistricts ||
+    isLoadingPermThanas
+  ) {
+    return <Loading />;
+  }
   return (
     <div className="font-SolaimanLipi bg-white p-6 md:p-4 rounded-xl shadow-lg">
       <div className="block w-full overflow-x-auto">
@@ -390,7 +401,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 label={translate('User Name')}
                 placeholder="পূর্ণ নাম লিখুন"
                 require="This field is required!"
-                unicode={true}
                 defaultValue={studentData?.UserName ?? ''}
               />
 
@@ -400,7 +410,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 label={translate('Father Name')}
                 placeholder="পিতার নাম লিখুন"
                 require="This field is required!"
-                unicode={true}
                 defaultValue={studentData?.FatherName ?? ''}
               />
 
@@ -410,7 +419,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 label={translate('Mother Name')}
                 placeholder="মাতার নাম লিখুন"
                 require="This field is required!"
-                unicode={true}
                 defaultValue={studentData?.MotherName ?? ''}
               />
 
@@ -515,7 +523,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 label={translate('Village')}
                 placeholder="গ্রামের নাম লিখুন"
                 require="This field is required!"
-                unicode={true}
                 defaultValue={studentData?.permanentVill ?? ''}
               />
 
@@ -525,7 +532,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 label={translate('Post Office')}
                 placeholder="ডাকঘরের নাম লিখুন"
                 require="This field is required!"
-                unicode={true}
                 defaultValue={studentData?.permanentPost ?? ''}
               />
 
@@ -568,7 +574,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 registerKey="TransientVill"
                 label={translate('Village')}
                 placeholder="গ্রামের নাম লিখুন"
-                unicode={true}
                 require="This field is required!"
                 defaultValue={studentData?.TransientVill ?? ''}
               />
@@ -578,7 +583,6 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 registerKey="TransientPost"
                 label={translate('Post Office')}
                 placeholder="ডাকঘরের নাম লিখুন"
-                unicode={true}
                 require="This field is required!"
                 defaultValue={studentData?.TransientPost ?? ''}
               />
@@ -635,18 +639,16 @@ const OnlineAdmissionForm = ({ studentData, onBack, pageTitle }) => {
                 nameField="ClassName"
                 registerKey="ClassID"
                 require="This field is required!"
-                unicode
               />
-
-              {/* <DefaultSelect
+              {/* asdfas  */}
+              <DefaultSelect
                 label={translate('SubClass')}
-                options={subClassData ?? []}
+                options={filteredSubClassList ?? []}
                 valueField="SubClassID"
                 nameField="SubClass"
                 registerKey="SubClassID"
                 require="This field is required!"
-                unicode
-              /> */}
+              />
 
               <div className="flex items-center gap-2">
                 <DefaultInput

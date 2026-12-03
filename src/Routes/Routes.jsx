@@ -11,11 +11,20 @@ import Result from '../pages/public/Result';
 import ResultRequest from '../pages/public/ResultRequest';
 import StudentAdmissionForm from '../pages/public/studentAddmitionForm';
 import PrivateRoute from './PrivateRoute';
+import About from '../pages/public/About';
+import Gallery from '../pages/public/Gallery';
 
 // Public Pages
+const LandingPage = lazy(() => import('../pages/LandingPage/Home'));
+const AboutUs = lazy(() => import('../pages/LandingPage/AboutUs'));
+const ManagementTeam = lazy(() => import('../pages/LandingPage/ManagementTeam'));
+const PhotoGallery = lazy(() => import('../pages/LandingPage/PhotoGallery'));
+const ContactUs = lazy(() => import('../pages/LandingPage/ContactUs'));
+// const PrivacyPolicy = lazy(() => import('../pages/LandingPage/PrivacyPolicy'));
 const Login = lazy(() => import('../pages/Login'));
 
 // Layout
+import MainLayout from '../layout/LandingPageLayout/MainLayout'
 import DefaultLayout from '../layout/DefaultLayout';
 
 // Private Pages
@@ -33,6 +42,7 @@ import BulkImage from '../pages/BulkImage';
 import CellfinPaymentConfirm from '../pages/CellfinPaymentConfirm';
 import CertificateAttesation from '../pages/CertificateAttesation';
 import CharacterReport from '../pages/CharacterReport';
+import ListOfExpelledStudents from '../pages/ListOfExpelledStudents';
 import Class from '../pages/Class';
 import ClassVideo from '../pages/ClassVideo';
 import ComplaintBoxTermsAndConditions from '../pages/ComplaintBoxTermsAndConditions';
@@ -49,7 +59,8 @@ import Exam from '../pages/Exam';
 import ExamAdmitCard from '../pages/ExamAdmitCard';
 import ExamCondition from '../pages/ExamCondition';
 import ExamFeeDetermine from '../pages/ExamFeeDetermine';
-import ExamReport from '../pages/ExamReport';
+// import ExamReport from '../pages/ExamReport';
+import ExamReportList from '../pages/ExamReportList';
 import ExamRouting from '../pages/ExamRouting';
 import ExamRules from '../pages/ExamRules';
 import FeeCollection from '../pages/FeeCollection';
@@ -68,8 +79,10 @@ import PayRole from '../pages/PayRole';
 import PayRoleName from '../pages/PayRoleName';
 import PaymentConfirm from '../pages/PaymentConfirm';
 import PaymentHistory from '../pages/PaymentHistory';
-import PointBasedResultCreateUpdate from '../pages/PointBasedResultCreateUpdate';
+import ResultEntryAndUpdate from '../pages/ResultEntryAndUpdate';
 import PointBasedResultEntry from '../pages/PointBasedResultEntry';
+import TeacherSubjectsInfo from '../pages/TeacherSubjectsInfo';
+import PageNotFound from '../components/PageNotFound';
 import QueryManage from '../pages/QueryManage';
 import QueryThree from '../pages/QueryThree';
 import QueryTwo from '../pages/QueryTwo';
@@ -84,13 +97,17 @@ import StateMent from '../pages/StateMent';
 import StudentClassRoutine from '../pages/StudentClassRoutine';
 import StudentClassRoutineTimeSlots from '../pages/StudentClassRoutineTimeSlots';
 import StudentComplaint from '../pages/StudentComplaint';
-import StudentGroupCreate from '../pages/StudentGroupCreate';
+// import StudentGroupCreate from '../pages/StudentGroupCreate';
+import ExamStudentGroupCreate from '../pages/ExamStudentGroupCreate';
+import ExamStudentList from '../pages/ExamStudentList';
 import StudentIdCardGenerate from '../pages/StudentIdCardGenerate';
 import StudentIdCardPrint from '../pages/StudentIdCardPrint';
 import StudentsFeeCollection from '../pages/StudentsFeeCollection';
 import StudentsReport from '../pages/StudentsReport';
-import TalentCondition from '../pages/TalentCondition';
+import StudentsReportList from '../pages/StudentsReportList';
+// import TalentCondition from '../pages/TalentCondition';
 import User from '../pages/User';
+import UserHistory from '../pages/UserHistory';
 import UserImage from '../pages/UserImage';
 import UserReports from '../pages/UserReports';
 import YoutubeTutorials from '../pages/YoutubeTutorials';
@@ -122,6 +139,7 @@ import UserProfile from '../pages/userpanel/UserProfile';
 import UserRegistration from '../pages/userpanel/UserRegistration';
 import VideoTutorialLink from '../pages/userpanel/VideoTutorialLink';
 import WebsiteSettings from '../pages/userpanel/WebsiteSettings';
+import NoticeBoard from '../pages/userpanel/NoticeBoard';
 import PaymentCancel from '../pages/userpanel/payment/PaymentCancel';
 import PaymentFail from '../pages/userpanel/payment/PaymentFail';
 import OwenGuide from './OwenGuide';
@@ -137,21 +155,121 @@ import SupportTicketView from '../pages/SupportTicketView';
 import AdmissionForm from '../pages/AdmissionForm';
 import StudentAdmissionMessageCreate from '../pages/StudentAdmissionMessageCreate';
 import ResultLayout from '../pages/public/ResultLayout';
+import Video from '../pages/public/Video';
 import Donation from '../pages/public/Donation';
 import OnlineDonationInvoice from '../view/payment/payment-history/OnlineDonationInvoice';
 import DonationHomePage from '../pages/frontsite/DonationHomePage';
+import HomePage from '../pages/HomePage';
+import ExamHallEdit from '../pages/ExamHallEdit';
+import ExamHallSetup from '../pages/ExamHallSetup';
+import ExamHallList from '../pages/ExamHallList';
+import ExamSitPlan from '../pages/ExamSitPlan';
+import CreateExamSitPlan from '../pages/CreateExamSitPlan';
+import UserAttendance from '../pages/UserAttendance';
+import PrivacyPolicy from '../pages/PrivacyPolicy';
+import CreateAttendenceList from '../pages/CreateAttendenceList';
+import AttendenceTimeSetting from '../pages/AttendenceTimeSetting';
+import AttendenceHolidayAndLeave from '../pages/AttendenceHolidayAndLeave';
+import AttendenceHolidayAndLeaveEntry from '../pages/AttendenceHolidayAndLeaveEntry';
+import AttendenceEntry from '../pages/AttendenceEntry';
+import HomWorkGroup from '../pages/HomWorkGroup';
+import DocumentSettings from '../pages/userpanel/DocumentSettings';
+import SMSPaymentConfirm from '../pages/SMSPaymentConfirm';
+import ResultPublish from '../pages/ResultPublish';
 
-const router = createBrowserRouter([
+//! YouTube Tutorial:
+import AllTutorialsExam from '../pages/TutorialVideo/AllTutorialsExam';
+import AllTutorialsGeneral from '../pages/TutorialVideo/AllTutorialsGeneral';
+import AllTutorialsStudent from '../pages/TutorialVideo/AllTutorialsStudent';
+import AllTutorialsParents from '../pages/TutorialVideo/AllTutorialsParents';
+import AllTutorialsTeacher from '../pages/TutorialVideo/AllTutorialsTeacher';
+import AllTutorialsDarulkama from '../pages/TutorialVideo/AllTutorialsDarulkama';
+import AllTutorialsAccounting from '../pages/TutorialVideo/AllTutorialsAccounting';
+import AllTutorialsPayment from '../pages/TutorialVideo/AllTutorialsPayment';
+import AllTutorialsSetting from '../pages/TutorialVideo/AllTutorialsSetting';
+import AllTutorialsResult from '../pages/TutorialVideo/AllTutorialsResult';
+
+// AdminRoutes
+import AdminRoutes from "../Admin/routes/AdminRoutes";
+import TeacherInfo from '../components/Tables/TeacherInfo';
+import DashboardDesignNew from '../components/DashboardDesignNew';
+import TeacherSubjectsAsignPage from '../pages/TeacherSubjectsAsignPage';
+import MarkSheet from '../pages/MarkSheet';
+import TypeOfVacation from '../pages/TypeOfVacation';
+import PublicationOfResultsViaSMS from '../pages/PublicationOfResultsViaSMS';
+import ExamRoutingList from '../pages/ExamRoutingList';
+import ExamRoutingCreate from '../pages/ExamRoutingCreate';
+import ExamRoutineEdit from '../pages/ExamRoutineEdit';
+import ExamAllClassRoutine from '../pages/ExamAllClassRoutine';
+import StudentInfo from '../components/Tables/StudentInfo';
+import ModuleLists from '../pages/ModuleLists';
+import ModulePaymentConfirm from '../pages/ModulePaymentConfirm';
+import VoiceSMS from '../pages/VoiceSMS';
+import JointResultEntry from '../pages/JointResultEntry';
+import JointResultList from '../pages/JointResultList';
+import AdmissionLists from '../components/Tables/AdmissionLists';
+import { SalaryStructurePage } from '../pages/teacher/SalaryStructurePage';
+import { SalaryHeadsPage } from '../pages/teacher/SalaryHeadPage';
+import { GenerateSalaryPage } from '../pages/teacher/GenerateSalaryPage';
+import { PaymentsPage } from '../pages/teacher/PaymentsPage';
+import { ReportsPage } from '../pages/teacher/ReportsPage';
+import LiveAttendence from '../pages/LiveAttendence';
+import AttendenceReport from '../pages/AttendenceReport';
+import DeviceTimeSettings from '../pages/DeviceTimeSettings';
+import AttendanceSmsSettings from '../pages/AttendanceSmsSettings';
+import ManualAttendance from '../pages/ManualAttendance';
+import AttendanceDevices from '../pages/AttendanceDevices';
+import StudentClassChange from '../pages/StudentClassChange';
+import MultipleStudentAdmissions from '../pages/StudentClassChange';
+
+const Router = createBrowserRouter([
   {
     path: '/forget_password',
     element: <ForgetPassword />,
   },
+
+  // {
+  //   path: '/',
+  //   element: <Login />,
+  // },
+
+  {
+    element: <MainLayout />,
+    children: [
+      {
+        path: '/',
+        element: <LandingPage />,
+      },
+      {
+        path: '/about-us',
+        element: <AboutUs />,
+      },
+      {
+        path: '/management-team',
+        element: <ManagementTeam />,
+      },
+      {
+        path: '/photo-gallery',
+        element: <PhotoGallery />,
+      },
+      {
+        path: '/contact-us',
+        element: <ContactUs />,
+      },
+    ],
+  },
+
   {
     path: '/login',
     element: <Login />,
   },
   {
-    path: '/',
+    path: '/privacy-policy',
+    element: <PrivacyPolicy />,
+  },
+  {
+    path: 'dashboard',
+    // path: '/',
     element: <PrivateRoute />,
     children: [
       {
@@ -159,7 +277,16 @@ const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <Home />,
+            // element: <Home />,
+            element: <DashboardDesignNew />,
+          },
+          {
+            path: 'module-lists',
+            element: <ModuleLists />,
+          },
+          {
+            path: 'module-payment/:invoiceNumber',
+            element: <ModulePaymentConfirm />,
           },
           {
             path: 'general-info',
@@ -175,6 +302,16 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'user-history',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.user_role}
+                  >
+                    <UserHistory pageTitle="Student History" />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'user-reports',
                 element: (
                   <RequirePermission
@@ -184,14 +321,27 @@ const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
-              {
-                path: 'all-madrasah',
-                element: (
-                  <OwenGuide>
-                    <AllMadrasah pageTitle="All Madrasah" />
-                  </OwenGuide>
-                ),
-              },
+              // {
+              //   path: 'user-reports',
+              //   element: (
+              //     <RequirePermission
+              //       permissionId={permissionsDataList.user_report}
+              //     >
+              //       <UserReports pageTitle="User Reports" />
+              //     </RequirePermission>
+              //   ),
+              // },
+
+
+
+              // {
+              //   path: 'all-madrasah',
+              //   element: (
+              //     <OwenGuide>
+              //       <AllMadrasah pageTitle="All Madrasah" />
+              //     </OwenGuide>
+              //   ),
+              // },
               {
                 path: 'rfid-card',
                 element: (
@@ -204,7 +354,15 @@ const router = createBrowserRouter([
                 path: 'sms',
                 element: (
                   <RequirePermission permissionId={permissionsDataList.sms}>
-                    <SMS />
+                    <SMS pageTitle="SMS" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'voice-sms',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.sms}>
+                    <VoiceSMS pageTitle="VoiceSMS" />
                   </RequirePermission>
                 ),
               },
@@ -239,11 +397,27 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'sessions',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.academic_year}
+                  >
+                    <Session pageTitle="Session" />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'bulk-image',
                 element: (
                   <OwenGuide>
                     <BulkImage />
                   </OwenGuide>
+                ),
+              },
+              {
+                path: 'all-tutorials-general',
+                element: (
+                  <AllTutorialsGeneral pageTitle="All Tutorials General" />
                 ),
               },
             ],
@@ -257,25 +431,33 @@ const router = createBrowserRouter([
                   <RequirePermission
                     permissionId={permissionsDataList.student_admission}
                   >
-                    <AddStudent pageTitle="Add Student" />
+                    {/* <AddStudent pageTitle="Add Student" /> */}
+                    <StudentInfo pageTitle="Add Student" />
                   </RequirePermission>
                 ),
               },
-              {
-                path: 'sessions',
-                element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.academic_year}
-                  >
-                    <Session pageTitle="Session" />
-                  </RequirePermission>
-                ),
-              },
+
               {
                 path: 'Class',
                 element: (
                   <RequirePermission permissionId={permissionsDataList.class}>
                     <Class pageTitle="Class" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'class-change',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.class}>
+                    <MultipleStudentAdmissions pageTitle="Class" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'admission-lists',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.student_admission}>
+                    <AdmissionLists pageTitle="Admission Lists" />
                   </RequirePermission>
                 ),
               },
@@ -355,6 +537,17 @@ const router = createBrowserRouter([
               },
 
               {
+                path: 'report_list',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.student_report}
+                  >
+                    <StudentsReportList pageTitle="Students Report List" />
+                  </RequirePermission>
+                ),
+              },
+
+              {
                 path: 'online-admission',
                 element: (
                   <RequirePermission
@@ -368,7 +561,7 @@ const router = createBrowserRouter([
                 path: 'student-id-card',
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.student_admission}
+                    permissionId={permissionsDataList.student_id_card}
                   >
                     <StudentIdCardPrint pageTitle="Student Id Card" />
                   </RequirePermission>
@@ -384,15 +577,84 @@ const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
-
-              // {
-              //   path: 'vacation/type-of-vacation',
-              //   element: (
-              //     // <RequirePermission permissionId={permissionsDataList.class}>
-              //     <TypeOfVacation pageTitle="Class" />
-              //     // </RequirePermission>
-              //   ),
-              // },
+              {
+                path: 'all-tutorials-student',
+                element: (
+                  <AllTutorialsStudent pageTitle="All Tutorials Student" />
+                ),
+              },
+            ],
+          },
+          {
+            path: 'user-attendence',
+            children: [
+              {
+                index: true,
+                element: (
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_info}
+                  // >
+                  <CreateAttendenceList pageTitle="Employee" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'time-settings',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <AttendenceTimeSetting pageTitle="Time Settings" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'attendance-entry',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <AttendenceHolidayAndLeaveEntry pageTitle="Time Settings" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'message-settings',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <ClassVideo pageTitle="Message Settings" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'holiday-and-leave',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <AttendenceHolidayAndLeave pageTitle="Holiday And Leave" />
+                  // <AttendenceHolidayAndLeaveEntry pageTitle="Holiday And Leave" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'shift-attendance-entry',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <AttendenceEntry pageTitle="Attendance Entry" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'reports',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <UserAttendance pageTitle="Reports" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'absence-list',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <HomWork pageTitle="Absence List" />
+                  // </RequirePermission>
+                ),
+              }
             ],
           },
           {
@@ -433,10 +695,26 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'user-attendance',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <UserAttendance pageTitle="User Notice" />
+                  // </RequirePermission>
+                ),
+              },
+              {
                 path: 'home-work',
                 element: (
                   // <RequirePermission permissionId={permissionsDataList.class}>
                   <HomWork pageTitle="Home Work" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'home-work-group',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <HomWorkGroup pageTitle="Home Work" />
                   // </RequirePermission>
                 ),
               },
@@ -484,6 +762,12 @@ const router = createBrowserRouter([
                   // </RequirePermission>
                 ),
               },
+              {
+                path: 'all-tutorials-Parents',
+                element: (
+                  <AllTutorialsParents pageTitle="All Tutorials Parents" />
+                ),
+              },
             ],
           },
           {
@@ -495,20 +779,71 @@ const router = createBrowserRouter([
                   <RequirePermission
                     permissionId={permissionsDataList.teacher_info}
                   >
-                    <AddTeacher pageTitle="Employee" />
+                    <TeacherInfo pageTitle="Employee" />
+                    {/* <AddTeacher pageTitle="Employee" /> */}
                   </RequirePermission>
                 ),
               },
               {
                 path: 'payRole',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.teacher_payroll}
-                  >
-                    <PayRole pageTitle="Pay Role" />
-                  </RequirePermission>
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_payroll}
+                  // >
+                  <SalaryHeadsPage pageTitle="Pay Role" />
+                  // </RequirePermission>
                 ),
               },
+              {
+                path: 'payStructure',
+                element: (
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_payroll}
+                  // >
+                  <SalaryStructurePage pageTitle="Pay Role" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'monthlySalary',
+                element: (
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_payroll}
+                  // >
+                  <GenerateSalaryPage pageTitle="Pay Role" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'salaryPayment',
+                element: (
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_payroll}
+                  // >
+                  <PaymentsPage pageTitle="Pay Role" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'salaryReport',
+                element: (
+                  // <RequirePermission
+                  //   permissionId={permissionsDataList.teacher_payroll}
+                  // >
+                  <ReportsPage pageTitle="Pay Role" />
+                  // </RequirePermission>
+                ),
+              },
+              // {
+              //   path: 'payRole',
+              //   element: (
+              //     <RequirePermission
+              //       permissionId={permissionsDataList.teacher_payroll}
+              //     >
+              //       <PayRole pageTitle="Pay Role" />
+              //     </RequirePermission>
+              //   ),
+              // },
               {
                 path: 'pRName',
                 element: (
@@ -539,6 +874,12 @@ const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'all-tutorials-teacher',
+                element: (
+                  <AllTutorialsTeacher pageTitle="All Tutorials Teacher" />
+                ),
+              },
             ],
           },
           {
@@ -555,12 +896,72 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'exam-student-list',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_group_create}
+                  >
+                    <ExamStudentList pageTitle="Exam Student List" />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'fee-determine',
                 element: (
                   <RequirePermission
                     permissionId={permissionsDataList.exam_fee_setting}
                   >
                     <ExamFeeDetermine pageTitle="Exam Fee Determine" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'exam-hallist',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_fee_setting}
+                  >
+                    <ExamHallList pageTitle="Exam Fee Determine" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'exam-hallsetup',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_fee_setting}
+                  >
+                    <ExamHallSetup pageTitle="Exam Fee Determine" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'exam-halledit/:hallId',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_fee_setting}
+                  >
+                    <ExamHallEdit pageTitle="Exam Fee Determine" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'exam-setplan',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_fee_setting}
+                  >
+                    <ExamSitPlan pageTitle="Exam Fee Determine" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'create_examshift/:sessionId/:examId',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.exam_fee_setting}
+                  >
+                    <CreateExamSitPlan pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
               },
@@ -574,73 +975,82 @@ const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
-              {
-                path: 'exam-condition',
-                element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_condition}
-                  >
-                    <ExamCondition />
-                  </RequirePermission>
-                ),
-              },
-
               // {
-              //   path: 'list-of-candidates',
+              //   path: 'exam-condition',
               //   element: (
               //     <RequirePermission
-              //       permissionId={permissionsDataList.exam_list_generation}
+              //       permissionId={permissionsDataList.exam_condition}
               //     >
-              //       <StudentGroupCreate pageTitle="List of Candidates" />
+              //       <ExamCondition pageTitle="Exam Condition"  />
               //     </RequirePermission>
               //   ),
               // },
               {
-                path: 'exam-group-create',
+                path: 'exam-condition',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_list_generation}
-                  >
-                    <StudentGroupCreate pageTitle="Exam Group Select" />
-                  </RequirePermission>
+                  <ExamCondition pageTitle="Exam Condition" />
                 ),
               },
               {
-                path: 'talent-condition',
+                path: 'exam-group-create',
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.merit_condition}
+                    permissionId={permissionsDataList.exam_group_create}
                   >
-                    <TalentCondition pageTitle="Talent Condition" />
+                    <ExamStudentGroupCreate pageTitle="Exam Group Select" />
                   </RequirePermission>
                 ),
               },
+              // {
+              //   path: 'talent-condition',
+              //   element: (
+              //     <RequirePermission
+              //       permissionId={permissionsDataList.merit_condition}
+              //     >
+              //       <TalentCondition pageTitle="Talent Condition" />
+              //     </RequirePermission>
+              //   ),
+              // },
               {
                 path: 'admit-card',
                 element: (
                   <RequirePermission
                     permissionId={permissionsDataList.admit_card}
                   >
-                    <ExamAdmitCard pageTitle="Students List" />
+                    <ExamAdmitCard pageTitle="Exam Admit Card" />
                   </RequirePermission>
                 ),
               },
               {
                 path: 'routing',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.routine_with_signature}
-                  >
-                    <ExamRouting pageTitle="Exam Routing Create" />
-                  </RequirePermission>
+                  <ExamRoutingList pageTitle="Exam Routing Create" />
                 ),
               },
               {
-                path: 'query-manage',
-                element:  <OwenGuide> 
-                      <QueryManage pageTitle="Query Manage" /> 
-                  </OwenGuide>,
+                path: 'routing-print',
+                element: (
+                  <ExamAllClassRoutine pageTitle="Exam Routing Create" />
+                ),
               },
+              {
+                path: 'routine-create',
+                element: (
+                  <ExamRoutingCreate pageTitle="Exam Routing Create" />
+                ),
+              },
+              {
+                path: 'routine-edit/:sessionID/:examID/:subClassID',
+                element: (
+                  <ExamRoutineEdit pageTitle="Exam Routing Edit" />
+                ),
+              },
+              // {
+              //   path: 'query-manage',
+              //   element: <OwenGuide>
+              //     <QueryManage pageTitle="Query Manage" />
+              //   </OwenGuide>,
+              // },
               {
                 path: 'rules',
                 element: (
@@ -651,14 +1061,30 @@ const router = createBrowserRouter([
                   // </RequirePermission>
                 ),
               },
+              // {
+              //   path: 'report-demo',
+              //   element: (
+              //     <RequirePermission
+              //       permissionId={permissionsDataList.exam_report}
+              //     >
+              //       <ExamReport pageTitle="Exam Report Demo" />
+              //     </RequirePermission>
+              //   ),
+              // },F
               {
                 path: 'report',
                 element: (
                   <RequirePermission
                     permissionId={permissionsDataList.exam_report}
                   >
-                    <ExamReport pageTitle="Exam Report" />
+                    <ExamReportList pageTitle="Exam Report" />
                   </RequirePermission>
+                ),
+              },
+              {
+                path: 'all-tutorials-exam',
+                element: (
+                  <AllTutorialsExam pageTitle="All Tutorials Exam" />
                 ),
               },
             ],
@@ -673,18 +1099,52 @@ const router = createBrowserRouter([
                   <RequirePermission
                     permissionId={permissionsDataList.result_entry}
                   >
-                    <PointBasedResultEntry pageTitle="Online F: Publish" />
+                    <PointBasedResultEntry pageTitle="Result Entry" />
+                    {/* <PageNotFound /> */}
                   </RequirePermission>
                 ),
               },
               {
-                path: 'report',
+                path: 'result-publish',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.result_entry}>
+                    <ResultPublish pageTitle="Result Publish" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'teacher_asign_subject',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.result_teacher_subject_asign}
+                  >
+                    <TeacherSubjectsAsignPage pageTitle="Result Entry & Publish" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'result-report',
                 element: (
                   <RequirePermission
                     permissionId={permissionsDataList.result_report}
                   >
                     {/* result report */}
-                    <ResultReport pageTitle="Average V: Report" />
+                    <ResultReport pageTitle="Result Report" />
+                    {/* <PageNotFound /> */}
+
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'mark-sheet',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.marksheet}
+                  >
+                    {/* result report */}
+                    <MarkSheet pageTitle="Mark Sheet" />
+                    {/* <PageNotFound /> */}
+
                   </RequirePermission>
                 ),
               },
@@ -698,6 +1158,38 @@ const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'publication-results-sms',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.sms_result_publish}
+                  >
+                    <PublicationOfResultsViaSMS pageTitle="Admission Form Print" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'all-tutorials-result',
+                element: (
+                  <AllTutorialsResult pageTitle="All Tutorials Result" />
+                ),
+              },
+              {
+                path: 'joint-result-publish',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.result_entry}>
+                    <JointResultList pageTitle="যৌথ ফলাফল প্রকাশনা" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'joint-result-publish/entry',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.result_entry}>
+                    <JointResultEntry pageTitle="গুচ্ছ পদ্ধতিতে রেজাল্ট প্রকাশ" />
+                  </RequirePermission>
+                ),
+              },
 
               {
                 path: ':id',
@@ -705,8 +1197,14 @@ const router = createBrowserRouter([
                   <RequirePermission
                     permissionId={permissionsDataList.result_report}
                   >
-                    <PointBasedResultCreateUpdate pageTitle="Result" />
+                    <ResultEntryAndUpdate pageTitle="Result" />
                   </RequirePermission>
+                ),
+              },
+              {
+                path: 'all-tutorials-result',
+                element: (
+                  <AllTutorialsResult pageTitle="All Tutorials Result" />
                 ),
               },
 
@@ -745,7 +1243,7 @@ const router = createBrowserRouter([
             //       <BoardExamName pageTitle="Board Exam Name" />
             //       // </RequirePermission>
             //     ),
-            //   },
+            //   },  
             //   {
             //     path: 'name',
             //     element: (
@@ -777,6 +1275,7 @@ const router = createBrowserRouter([
             //     ),
             //   },
             // ],
+            //     
           },
 
           {
@@ -793,6 +1292,16 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'list-of-expelled',
+                element: (
+                  <RequirePermission
+                    permissionId={permissionsDataList.gate_pass_leave}
+                  >
+                    <ListOfExpelledStudents pageTitle="List Of Expelled Students" />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'vacation',
                 element: (
                   <RequirePermission
@@ -800,6 +1309,20 @@ const router = createBrowserRouter([
                   >
                     <StudentVacationListTable pageTitle="Type of Vacation" />
                   </RequirePermission>
+                ),
+              },
+              {
+                path: 'vacation-type',
+                element: (
+                  // <RequirePermission permissionId={permissionsDataList.class}>
+                  <TypeOfVacation pageTitle="Type" />
+                  // </RequirePermission>
+                ),
+              },
+              {
+                path: 'all-tutorials-darul-ikama',
+                element: (
+                  <AllTutorialsDarulkama pageTitle="All Tutorials Darulikama" />
                 ),
               },
             ],
@@ -810,7 +1333,7 @@ const router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  // <RequirePermission
+                  // <RequirePermission 
                   //   permissionId={permissionsDataList.student_report}
                   // >
                   <ComplaintBoxTermsAndConditions pageTitle="Complaint Box Terms and Conditions" />
@@ -933,11 +1456,22 @@ const router = createBrowserRouter([
               //     </RequirePermission>
               //   ),
               // },
+              {
+                path: 'all-tutorials-accounting',
+                element: (
+                  <AllTutorialsAccounting pageTitle="All Tutorials Accounting" />
+                ),
+              },
             ],
           },
           {
-            path: '/payment_confirm/:schoolid/:service/:size',
+            path: 'payment_confirm/:schoolid/:service/:size',
             element: <PaymentConfirm />,
+          },
+
+          {
+            path: 'sms-payment/:paymentid',
+            element: <SMSPaymentConfirm />,
           },
           {
             path: 'payment-history',
@@ -962,6 +1496,12 @@ const router = createBrowserRouter([
                   // </PaymentRouteGuard>
                 ),
               },
+              {
+                path: 'all-tutorials-payment',
+                element: (
+                  <AllTutorialsPayment pageTitle="All Tutorials Payment" />
+                ),
+              },
             ],
           },
           {
@@ -969,11 +1509,11 @@ const router = createBrowserRouter([
             element: <PaymentModal pageTitle="Payment Checkout" />,
           },
           {
-            path: '/sucessUrl',
+            path: 'sucessUrl',
             element: <CellfinPaymentConfirm />,
           },
           {
-            path: '/cancelUrl',
+            path: 'cancelUrl',
             element: <PaymentConfirm />,
           },
           {
@@ -1008,6 +1548,75 @@ const router = createBrowserRouter([
             ],
           },
           {
+            path: 'device',
+            children: [
+              {
+                index: true,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
+                  </RequirePermission>
+                ),
+              },
+              // {
+              //   path: 'attendance-devices',
+              //   element: (
+              //     <RequirePermission permissionId={permissionsDataList.settings}>
+              //       <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
+              //     </RequirePermission>
+              //   ),
+              // },
+              // {
+              //   path: 'device-users',
+              //   element: (
+              //     <RequirePermission permissionId={permissionsDataList.settings}>
+              //       <DeviceUsers pageTitle="ডিভাইস ইউজার" />
+              //     </RequirePermission>
+              //   ),
+              // },
+              {
+                path: 'time-settings',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <DeviceTimeSettings pageTitle="টাইম সেটিংস" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'manual-attendance',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <ManualAttendance pageTitle="ম্যানুয়াল হাজিরা" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'attendance-sms',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <AttendanceSmsSettings pageTitle="হাজিরা এসএমএস সেটিংস" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'live-attendence',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <LiveAttendence pageTitle="লাইভ হাজিরা" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'attendence-report',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <AttendenceReport pageTitle="হাজিরা রিপোর্ট" />
+                  </RequirePermission>
+                ),
+              },
+            ],
+          },
+          {
             path: 'settings',
             children: [
               {
@@ -1027,8 +1636,22 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'notice-board',
+                element: <NoticeBoard pageTitle="Notice Board" />,
+              },
+              {
                 path: 'website-settings',
-                element: <WebsiteSettings pageTitle="Add Login Users" />,
+                element: <WebsiteSettings pageTitle="Website Settings" />,
+              },
+              {
+                path: 'document-settings',
+                element: <DocumentSettings pageTitle="Document Settings" />,
+              },
+              {
+                path: 'all-tutorials-setting',
+                element: (
+                  <AllTutorialsSetting pageTitle="All Tutorials Setting" />
+                ),
               },
             ],
           },
@@ -1077,131 +1700,134 @@ const router = createBrowserRouter([
       { path: 'maritlist/:seassonid/:examid', element: <MaritListResult /> },
       { path: 'classes', element: <ClassResultForm /> },
       { path: 'classes/:seassonid/:examid/:classid', element: <ClassResult /> },
+      { path: 'support_video', element: <Video /> },
       { path: 'donation', element: <Donation /> },
       { path: 'donation/payment-success', element: <OnlineDonationInvoice /> },
-       
+      { path: 'about', element: <About /> },
+      { path: 'gallery', element: <Gallery /> },
+
     ],
   },
-  {
-    path: '/:schoolid/rg',
-    element: <UserRegistration />,
-  },
+  // {
+  //   path: '/:schoolid/rg',
+  //   element: <UserRegistration />,
+  // },
   {
     path: '/donation_homepage',
     element: <DonationHomePage />,
   },
-  {
-    path: '/:schoolid/forget_pass',
-    element: <UserForgetPassword />,
-  },
-  {
-    path: '/:schoolid/login',
-    element: <UserLogin />,
-  },
-  {
-    path: '/:schoolid/dashboard',
-    element: <UserPanel />,
-    children: [
-      {
-        index: true,
-        element: <Dashboard pageTitle="Dashboard" />,
-      },
-      {
-        path: 'user_reports',
-        element: <StudentReports pageTitle="Student Reports" />,
-      },
-      {
-        path: 'student-payment-history',
-        element: <StudentPaymentHistory pageTitle="Student Payment History" />,
-      },
-      {
-        path: 'student-payment-history/:id',
-        element: (
-          <StudentPaymentHistoryDetails pageTitle="Student Payment History Details" />
-        ),
-      },
-      {
-        path: 'profile-details',
-        element: <UserProfile pageTitle="Student Payment History Details" />,
-      },
-      {
-        path: 'student-results',
-        element: <StudentResults pageTitle="Student Results" />,
-      },
-      {
-        path: 'student-results/:examId/:subClassId/:sessionId/:userId',
-        element: <StudentResultsView pageTitle="Student Results View" />,
-      },
-      {
-        path: 'exam-routine',
-        element: <ExamRoutine pageTitle="Exam Routine" />,
-      },
-      {
-        path: 'online-admission',
-        element: <OnlineAdmissionStudent pageTitle="Online Admission" />,
-      },
-      {
-        path: 'institution-contact',
-        element: <InstitutionInfoUserPanel pageTitle="Institution Contact" />,
-      },
-      {
-        path: 'reports',
-        element: <Reports pageTitle="Teacher Contact" />,
-      },
-      {
-        path: 'reports-list',
-        element: <ReportsList pageTitle="Reports List" />,
-      },
-      {
-        path: 'notice',
-        element: <UserPanelNotice pageTitle="Notice List" />,
-      },
-      {
-        path: 'class-routine',
-        element: <ClassRoutine pageTitle="Class Routine" />,
-      },
-      {
-        path: 'video-tutorial',
-        element: <VideoTutorialLink pageTitle="Video Tutorial" />,
-      },
-      {
-        path: 'home-work',
-        element: <HomeWorkUserPanel pageTitle="Home Work" />,
-      },
-      {
-        path: 'home-work-history',
-        element: <HomeWorkHistoryUserPanel pageTitle="Home Work History" />,
-      },
-      {
-        path: 'home-work-history/:subjectName',
-        element: <SubjectHistoryUserPanel pageTitle="Subject History" />,
-      },
-      {
-        path: 'monthly-fee',
-        element: <StudentFeeUserPanel pageTitle="Month Fee" />,
-      },
-      // {
-      //   path: 'payment-success',
-      //   element: <PaymentSuccess pageTitle="Payment Success" />,
-      // },
-      {
-        path: 'payment-fail',
-        element: <PaymentFail pageTitle="Payment Fail" />,
-      },
-      {
-        path: 'payment-cancel',
-        element: <PaymentCancel pageTitle="Payment Cancel" />,
-      },
-      {
-        path: 'payment-success',
-        element: <OnlinePaymentInvoiceDownload pageTitle="Payment Invoice" />,
-      },
-      // {
-      //   path: 'all-invoices',
-      //   element: <AllUserPanelInvoice pageTitle="All Invoice" />,
-      // },
-    ],
-  },
+  // {
+  //   path: '/:schoolid/forget_pass',
+  //   element: <UserForgetPassword />,
+  // },
+  // {
+  //   path: '/:schoolid/login',
+  //   element: <UserLogin />,
+  // },
+  // {
+  //   path: '/:schoolid/dashboard',
+  //   element: <UserPanel />,
+  //   children: [
+  //     {
+  //       index: true,
+  //       element: <Dashboard pageTitle="Dashboard" />,
+  //     },
+  //     {
+  //       path: 'user_reports',
+  //       element: <StudentReports pageTitle="Student Reports" />,
+  //     },
+  //     {
+  //       path: 'student-payment-history',
+  //       element: <StudentPaymentHistory pageTitle="Student Payment History" />,
+  //     },
+  //     {
+  //       path: 'student-payment-history/:id',
+  //       element: (
+  //         <StudentPaymentHistoryDetails pageTitle="Student Payment History Details" />
+  //       ),
+  //     },
+  //     {
+  //       path: 'profile-details',
+  //       element: <UserProfile pageTitle="Student Payment History Details" />,
+  //     },
+  //     {
+  //       path: 'student-results',
+  //       element: <StudentResults pageTitle="Student Results" />,
+  //     },
+  //     {
+  //       path: 'student-results/:examId/:subClassId/:sessionId/:userId',
+  //       element: <StudentResultsView pageTitle="Student Results View" />,
+  //     },
+  //     {
+  //       path: 'exam-routine',
+  //       element: <ExamRoutine pageTitle="Exam Routine" />,
+  //     },
+  //     {
+  //       path: 'online-admission',
+  //       element: <OnlineAdmissionStudent pageTitle="Online Admission" />,
+  //     },
+  //     {
+  //       path: 'institution-contact',
+  //       element: <InstitutionInfoUserPanel pageTitle="Institution Contact" />,
+  //     },
+  //     {
+  //       path: 'reports',
+  //       element: <Reports pageTitle="Teacher Contact" />,
+  //     },
+  //     {
+  //       path: 'reports-list',
+  //       element: <ReportsList pageTitle="Reports List" />,
+  //     },
+  //     {
+  //       path: 'notice',
+  //       element: <UserPanelNotice pageTitle="Notice List" />,
+  //     },
+  //     {
+  //       path: 'class-routine',
+  //       element: <ClassRoutine pageTitle="Class Routine" />,
+  //     },
+  //     {
+  //       path: 'video-tutorial',
+  //       element: <VideoTutorialLink pageTitle="Video Tutorial" />,
+  //     },
+  //     {
+  //       path: 'home-work',
+  //       element: <HomeWorkUserPanel pageTitle="Home Work" />,
+  //     },
+  //     {
+  //       path: 'home-work-history',
+  //       element: <HomeWorkHistoryUserPanel pageTitle="Home Work History" />,
+  //     },
+  //     {
+  //       path: 'home-work-history/:subjectName',
+  //       element: <SubjectHistoryUserPanel pageTitle="Subject History" />,
+  //     },
+  //     {
+  //       path: 'monthly-fee',
+  //       element: <StudentFeeUserPanel pageTitle="Month Fee" />,
+  //     },
+  //     // {
+  //     //   path: 'payment-success',
+  //     //   element: <PaymentSuccess pageTitle="Payment Success" />,
+  //     // },
+  //     {
+  //       path: 'payment-fail',
+  //       element: <PaymentFail pageTitle="Payment Fail" />,
+  //     },
+  //     {
+  //       path: 'payment-cancel',
+  //       element: <PaymentCancel pageTitle="Payment Cancel" />,
+  //     },
+  //     {
+  //       path: 'payment-success',
+  //       element: <OnlinePaymentInvoiceDownload pageTitle="Payment Invoice" />,
+  //     },
+  //     // {
+  //     //   path: 'all-invoices',
+  //     //   element: <AllUserPanelInvoice pageTitle="All Invoice" />,
+  //     // },
+  //   ],
+  // },
   {
     path: '/query',
     element: <Query />,
@@ -1214,10 +1840,15 @@ const router = createBrowserRouter([
     path: '/query-three',
     element: <QueryThree />,
   },
+
+  // Admin Route
+  ...AdminRoutes,
+
   {
     path: '*',
     element: <NotFound />,
   },
-]);
+]
+);
 
-export default router;
+export default Router;
