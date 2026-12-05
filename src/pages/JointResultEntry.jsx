@@ -144,10 +144,13 @@ export default function JointResultEntry({ pageTitle }) {
     0
   );
   const isWeightValid = resultType !== 'percentage' || Math.abs(totalWeight - 100) < 0.001;
-  const pointwiseExamIds = availableExams.filter((exam) => exam.examType === 4).map((exam) => exam.id);
+  // Pointwise (ExamType 4) আর অন্য ধরনের পরীক্ষা একসাথে নেওয়া যাবে না
   const hasPointwiseExamSelected = selectedExams.some((exam) => exam.examType === 4);
-  const hasAllPointwiseExamsSelected = pointwiseExamIds.every((id) => selectedExamIds.includes(id));
-  const isExamSelectionValid = !hasPointwiseExamSelected || hasAllPointwiseExamsSelected;
+  const hasNonPointwiseExamSelected = selectedExams.some((exam) => exam.examType !== 4);
+  const isExamSelectionValid = !(hasPointwiseExamSelected && hasNonPointwiseExamSelected);
+  const isExamDisabled = (exam) =>
+    !selectedExamIds.includes(exam.id) &&
+    (exam.examType === 4 ? hasNonPointwiseExamSelected : hasPointwiseExamSelected);
   const canReview = selectedExams.length > 0 && isWeightValid;
 
   const toggleExam = (examId) => {
@@ -345,10 +348,16 @@ export default function JointResultEntry({ pageTitle }) {
             ) : (
               <div className="grid gap-px bg-slate-200 sm:grid-cols-2 lg:grid-cols-3">
                 {availableExams.map((exam) => (
-                  <label key={exam.id} className="flex min-h-14 cursor-pointer items-center gap-3 bg-white px-4 py-3 hover:bg-slate-50">
+                  <label
+                    key={exam.id}
+                    className={`flex min-h-14 items-center gap-3 bg-white px-4 py-3 ${
+                      isExamDisabled(exam) ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-50'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={selectedExamIds.includes(exam.id)}
+                      disabled={isExamDisabled(exam)}
                       onChange={() => toggleExam(exam.id)}
                       aria-label={`${exam.name} নির্বাচন করুন`}
                       className="h-4 w-4 rounded border-slate-300 accent-[#007af7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007af7]"
@@ -360,8 +369,14 @@ export default function JointResultEntry({ pageTitle }) {
               </div>
             )}
           </div>
-          {hasPointwiseExamSelected && !hasAllPointwiseExamsSelected && (
-            <p className="mt-3 text-sm text-red-700" role="alert">Pointwise result-এর জন্য ExamType 4-এর সব পরীক্ষাই নির্বাচন করতে হবে।</p>
+          {!isExamSelectionValid ? (
+            <p className="mt-3 text-sm text-red-700" role="alert">Pointwise পরীক্ষার সাথে অন্য ধরনের পরীক্ষা একসাথে নির্বাচন করা যাবে না।</p>
+          ) : (hasPointwiseExamSelected || hasNonPointwiseExamSelected) && (
+            <p className="mt-3 text-sm text-slate-600">
+              {hasPointwiseExamSelected
+                ? 'Pointwise পরীক্ষা নির্বাচিত — শুধু অন্য Pointwise পরীক্ষাগুলো বাছাই করা যাবে।'
+                : 'সাধারণ পরীক্ষা নির্বাচিত — Pointwise পরীক্ষা এর সাথে বাছাই করা যাবে না।'}
+            </p>
           )}
         </div>
       </section>
