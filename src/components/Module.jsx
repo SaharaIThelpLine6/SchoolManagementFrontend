@@ -3,46 +3,35 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import Swal from 'sweetalert2';
+import { toast } from 'react-toastify';
 import { useGetMyModulesQuery, useToggleMyModuleMutation } from '../features/modules/modulesSlice';
 import { ModuleCard, Svg, Switch } from './modules/ModuleCard';
-import { errorText, formatDate, P, themes } from './modules/moduleData';
+import { errorText, formatDate } from './modules/moduleData';
 import PurchaseHistory from './modules/PurchaseHistory';
 import PurchaseModal from './modules/PurchaseModal';
 
 const SchoolModuleCard = ({ module, canToggle, onBuy }) => {
-  const t = themes[module.theme] || themes.orange;
   const [toggleModule, { isLoading }] = useToggleMyModuleMutation();
-  // null = এখনো কিছু বদলানো হয়নি, সার্ভারের অবস্থাই দেখাবে
+  // টগল চাপলেই সেভ হয়। সার্ভারের নতুন তালিকা আসা পর্যন্ত চাপা অবস্থাটিই দেখায় (null = সার্ভারের অবস্থা)
   const [draft, setDraft] = useState(null);
-  const [justSaved, setJustSaved] = useState(false);
 
   const available = module.allowed && !module.expired;
   const enabled = available && (draft ?? module.enabled);
   const canBuy = canToggle && module.purchasable;
-  const dirty = available && draft !== null && draft !== module.enabled;
 
-  useEffect(() => {
-    if (!justSaved) return;
-    const timer = setTimeout(() => setJustSaved(false), 1800);
-    return () => clearTimeout(timer);
-  }, [justSaved]);
+  // সার্ভারের অবস্থা বদলালে আর চাপা অবস্থা লাগে না
+  useEffect(() => setDraft(null), [module.enabled]);
 
-  const handleSave = async () => {
-    if (!dirty) return;
+  const handleToggle = async (value) => {
+    setDraft(value);
     try {
-      await toggleModule({ id: module.id, enabled: draft }).unwrap();
-      setJustSaved(true);
+      await toggleModule({ id: module.id, enabled: value }).unwrap();
+      toast.success(`${module.title} ${value ? 'চালু' : 'বন্ধ'} করা হয়েছে`);
     } catch (error) {
       setDraft(null);
-      Swal.fire({ icon: 'error', title: 'সংরক্ষণ করা যায়নি', text: errorText(error) });
+      Swal.fire({ icon: 'error', title: 'পরিবর্তন করা যায়নি', text: errorText(error) });
     }
   };
-
-  const buttonStyle = justSaved
-    ? 'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[0_10px_24px_-8px_rgba(5,150,105,0.7)]'
-    : dirty
-      ? `bg-gradient-to-b ${t.btn} text-white active:scale-[0.98]`
-      : 'bg-slate-100 text-slate-400 cursor-not-allowed';
 
   return (
     <ModuleCard
@@ -51,10 +40,7 @@ const SchoolModuleCard = ({ module, canToggle, onBuy }) => {
       headerAction={
         <Switch
           checked={enabled}
-          onChange={(value) => {
-            setJustSaved(false);
-            setDraft(value);
-          }}
+          onChange={handleToggle}
           label={`${module.title} চালু/বন্ধ`}
           disabled={!available || !canToggle || isLoading}
         />
@@ -74,17 +60,6 @@ const SchoolModuleCard = ({ module, canToggle, onBuy }) => {
             : 'আপনার প্রতিষ্ঠানের জন্য চালু নেই।'}{' '}
           {canBuy ? 'কিনলেই চালু হবে।' : 'চালু করতে কর্তৃপক্ষের সাথে যোগাযোগ করুন।'}
         </p>
-      )}
-      {available && canToggle && (
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!dirty || isLoading}
-          className={`mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none ${t.focus} ${buttonStyle}`}
-        >
-          {justSaved && <Svg paths={P.check} className="h-4 w-4" strokeWidth={3} />}
-          {justSaved ? 'সংরক্ষিত হয়েছে' : 'সংরক্ষণ করুন'}
-        </button>
       )}
       {canBuy && (
         <button
