@@ -47,6 +47,12 @@ export const AdminmenuData = [
     icon: 'SubModules',
   },
   {
+    id: '8',
+    name: 'অ্যাপ ভার্সন',
+    route: '/admin/app-version',
+    icon: 'LuWarehouse',
+  },
+  {
     id: '3',
     name: 'Payment Info',
     route: '/Payment-info',
