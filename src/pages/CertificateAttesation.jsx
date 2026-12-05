@@ -25,6 +25,8 @@ const CertificateAttesation = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
 
+  console.log("test")
+
   const [currentPage, setCurrentPage] = useState(1);
   const [activeView, setActiveView] = useState('table'); // 'table', 'create', or 'edit'
   const [selectedId, setSelectedId] = useState(null);
@@ -36,6 +38,7 @@ const CertificateAttesation = ({ pageTitle }) => {
     refetch,
   } = useGetStudentsTransferCertificateQuery();
   const [deleteCertificate] = useDeleteStudentsTransferCertificateMutation();
+  console.log(certificateData, "certificateData")
 
   useEffect(() => {
     if (pageTitle) dispatch(setPageName(pageTitle));

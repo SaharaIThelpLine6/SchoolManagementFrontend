@@ -26,6 +26,7 @@ export const userStudentSlice = createApi({
     'HomeWorks',
     'AdmissionTimeMessage',
     'HomeWorkGroups',
+    'CertificateTemplate',
   ],
   endpoints: (builder) => ({
     getStudentBySearch: builder.query({
@@ -381,7 +382,7 @@ export const userStudentSlice = createApi({
         url: `student_transfer_certificate/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['StudentTransferCertificate'], // Ensures the list is refreshed
+      invalidatesTags: ['CertificateTemplate'], // Ensures the list is refreshed
     }),
     getUsersOnlineRegInfo: builder.query({
       query: ({ page = 1, limit = 20 }) =>
@@ -666,6 +667,72 @@ export const userStudentSlice = createApi({
         body,
       }),
     }),
+    // ===========================================================================
+    // ------------------------------------- একজনের এক পরীক্ষার মোট নম্বর ও বিভাগ
+    // GET /student_exam_result?UserCode=&SessionID=&ClassID=&ExamID=
+    // ফাঁকা মানগুলো params এ যায় না (ClassID ঐচ্ছিক)
+    getStudentExamResult: builder.query({
+      query: ({ UserCode, SessionID, ClassID, ExamID }) => ({
+        url: `/student_exam_result`,
+        params: Object.fromEntries(
+          Object.entries({ UserCode, SessionID, ClassID, ExamID }).filter(
+            ([, v]) => v !== undefined && v !== null && v !== ''
+          )
+        ),
+      }),
+      // নতুন ফলাফল প্রকাশ হলে পুরোনো ক্যাশ যেন বেশিক্ষণ না থাকে
+      keepUnusedDataFor: 30,
+    }),
+    // ------------------------------------------------ সার্টিফিকেট সেটিং
+    getCertificateSettings: builder.query({
+      query: () => `/certificate_settings`,
+      providesTags: ['CertificateSettings'],
+    }),
+
+    saveCertificateSettings: builder.mutation({
+      query: ({ setup }) => ({
+        url: `/certificate_settings`,
+        method: 'POST',
+        body: { setup },
+      }),
+      invalidatesTags: ['CertificateSettings'],
+    }),
+
+    // ------------------------------------------- নিজের সার্টিফিকেট ডিজাইন
+    getCertificateTemplates: builder.query({
+      query: () => `/certificate_templates`,
+      providesTags: ['CertificateTemplate'],
+    }),
+
+    uploadCertificateTemplate: builder.mutation({
+      // ⚠️ body টা FormData — Content-Type নিজে বসাবেন না, RTK Query নিজেই
+      // boundary সহ বসায়। হাতে লিখলে ফাইল সার্ভারে পৌঁছায় না।
+      query: (formData) => ({
+        url: `/certificate_template`,
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['CertificateTemplate'],
+    }),
+
+    deleteCertificateTemplate: builder.mutation({
+      query: (id) => ({
+        url: `/certificate_template/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['CertificateTemplate'],
+    }),
+
+    // ছবি অক্ষত থাকে — শুধু চারটি ঘরের উপর-নিচ ও "ছাপা কাগজ", তাই JSON
+    updateCertificateTemplate: builder.mutation({
+      query: ({ id, design }) => ({
+        url: `/certificate_template/${id}`,
+        method: 'PATCH',
+        body: { design },
+      }),
+      invalidatesTags: ['CertificateTemplate'],
+    }),
+
   }),
 });
 
@@ -744,4 +811,12 @@ export const {
   useDeleteStudentPromotionMutation,
   useGetMultipleAdmissionStudentsQuery,
   useMultipleStudentsAdmissionMutation,
+
+  useGetCertificateSettingsQuery,
+  useSaveCertificateSettingsMutation,
+  useGetCertificateTemplatesQuery,
+  useUploadCertificateTemplateMutation,
+  useDeleteCertificateTemplateMutation,
+  useUpdateCertificateTemplateMutation,
+  useGetStudentExamResultQuery,
 } = userStudentSlice;

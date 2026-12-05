@@ -222,6 +222,7 @@ import AttendanceDevices from '../pages/AttendanceDevices';
 import ModuleGate from '../components/modules/ModuleGate';
 import StudentClassChange from '../pages/StudentClassChange';
 import MultipleStudentAdmissions from '../pages/StudentClassChange';
+import CertificateManager from '../pages/CertificateInfo/CertificateManager';
 
 const Router = createBrowserRouter([
   {
@@ -522,7 +523,8 @@ const Router = createBrowserRouter([
                   <RequirePermission
                     permissionId={permissionsDataList.certificate}
                   >
-                    <CertificateAttesation pageTitle="Certificate of Attestation" />
+                    <CertificateManager pageTitle="Certificate of Attestation" />
+                    {/* <CertificateAttesation pageTitle="Certificate of Attestation" /> */}
                   </RequirePermission>
                 ),
               },
