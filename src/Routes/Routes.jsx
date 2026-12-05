@@ -219,6 +219,7 @@ import DeviceTimeSettings from '../pages/DeviceTimeSettings';
 import AttendanceSmsSettings from '../pages/AttendanceSmsSettings';
 import ManualAttendance from '../pages/ManualAttendance';
 import AttendanceDevices from '../pages/AttendanceDevices';
+import ModuleGate from '../components/modules/ModuleGate';
 import StudentClassChange from '../pages/StudentClassChange';
 import MultipleStudentAdmissions from '../pages/StudentClassChange';
 
@@ -1554,7 +1555,10 @@ const Router = createBrowserRouter([
                 index: true,
                 element: (
                   <RequirePermission permissionId={permissionsDataList.settings}>
-                    <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
+                    {/* ডিজিটাল হাজিরা মডিউল (ID 2) চালু না থাকলে ডিভাইস পেজ নয় */}
+                    <ModuleGate moduleId={2}>
+                      <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
+                    </ModuleGate>
                   </RequirePermission>
                 ),
               },
