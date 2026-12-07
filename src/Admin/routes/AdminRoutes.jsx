@@ -12,6 +12,7 @@ import AdminAllMadrasahLoginInfo from "../pages/AdminAllMadrasahLoginInfo";
 import AdminMadrasahUpdateManagement from "../pages/AdminMadrasahUpdateManagement";
 import AdminVoiceSms from "../pages/AdminVoiceSms";
 import AdminModules from "../pages/AdminModules";
+import AdminAppVersion from "../pages/AdminAppVersion";
 
 const ProtectedRoute = () => {
   const { token, user } = useSelector((state) => state.auth);
@@ -50,6 +51,7 @@ const AdminRoutes = [
           { path: "/admin/query-manage", element: <QueryManage /> },
           { path: "/admin/voice-sms", element: <AdminVoiceSms /> },
           { path: "/admin/modules", element: <AdminModules /> },
+          { path: "/admin/app-version", element: <AdminAppVersion /> },
         ],
       },
     ],
