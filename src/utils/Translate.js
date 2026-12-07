@@ -1347,6 +1347,31 @@ const useTranslate = () => {
     "Save": "সংরক্ষণ",
     "Notice Board": "নোটিশ বোর্ড",
     "Attendance Device": "হাজিরা ডিভাইস",
+
+    // ---- Permission types (User_PermissionType) ----
+    "Owner": "মালিক",
+    "Project Administrator": "প্রজেক্ট অ্যাডমিনিস্ট্রেটর",
+    "Project Moderator": "প্রজেক্ট মডারেটর",
+    "Reseller": "রিসেলার",
+    "Users Admin": "ইউজার অ্যাডমিন",
+    "Users": "ইউজার",
+
+    // ---- Dashboard quick actions ----
+    "Support & quick actions": "সহায়তা ও দ্রুত সেবা",
+    "Close quick actions": "দ্রুত সেবা বন্ধ করুন",
+    "Chat on WhatsApp": "হোয়াটসঅ্যাপে যোগাযোগ",
+    "Find a user in your institution": "ইউজারের আইডি দিয়ে সকল তথ্য দেখুন",
+    "User code, name or mobile": "ইউজার কোড, নাম বা মোবাইল",
+    "Enter code, name or mobile number": "কোড, নাম বা মোবাইল নম্বর লিখুন",
+    "Search by user code, name or mobile number and pick the user.": "ইউজার কোড, নাম বা মোবাইল নম্বর দিয়ে খুঁজে ইউজার নির্বাচন করুন।",
+    "Submit": "সাবমিট",
+    "Searching…": "খোঁজা হচ্ছে…",
+    "Please enter a user code, name or mobile number.": "অনুগ্রহ করে ইউজার কোড, নাম বা মোবাইল নম্বর লিখুন।",
+    "Type at least 2 letters of the name.": "নামের অন্তত ২টি অক্ষর লিখুন।",
+    "No user found. Check and try again.": "কোনো ইউজার পাওয়া যায়নি। যাচাই করে আবার চেষ্টা করুন।",
+    "Unable to find the user. Please try again.": "ইউজার খুঁজতে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+    "Select a user to open": "তথ্য দেখতে একজন ইউজার নির্বাচন করুন",
+    "Showing the first 20 matches. Type more to narrow the search.": "প্রথম ২০টি ফলাফল দেখানো হচ্ছে। আরও লিখে খোঁজ ছোট করুন।",
   };
 
   return (key) =>

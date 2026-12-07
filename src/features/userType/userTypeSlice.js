@@ -41,6 +41,15 @@ export const userTypeSlice = createApi({
       },
       providesTags: ['User'],
     }),
+    // Logged-in user's name and permission name (header dropdown)
+    getMyProfile: builder.query({
+      query: () => 'my_profile',
+    }),
+    // Search by user code, name or mobile number (dashboard quick actions)
+    quickUserSearch: builder.query({
+      query: (search) => `quick_user_search?${new URLSearchParams({ search })}`,
+      providesTags: ['User'],
+    }),
     getAllMadrasah: builder.query({
       query: ({ page, limit, search, filter }) => ({
         url: 'all_madrasah',
@@ -274,6 +283,8 @@ export const {
   useGetUserTypesQuery,
   useGetUserBySearchQuery,
   useLazyGetUserBySearchQuery,
+  useLazyQuickUserSearchQuery,
+  useGetMyProfileQuery,
   useGetAllMadrasahQuery,
   useGetMadrasahStatsQuery,
   useToggleMadrasahActionMutation,

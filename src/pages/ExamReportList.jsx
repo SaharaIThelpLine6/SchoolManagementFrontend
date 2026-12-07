@@ -330,7 +330,8 @@ const ExamReportList = ({ pageTitle }) => {
     if (!ReportID || !SessionID || !ExamID) return true;
     if (isRoutineReport) return true;
     if (isStatistics) return false;
-    if (!SubClassID || !RDID) return true;
+    // অবস্থান ঐচ্ছিক — না বাছলে বা "উভয়" বাছলে সবাই আসে
+    if (!SubClassID) return true;
     if (isNumberSheet) return false;
     if (isSignatureSheet || Number(ReportID) === 1) return false;
     return !PdfID;
@@ -837,7 +838,7 @@ const ExamReportList = ({ pageTitle }) => {
                     )}
 
                     {shouldShowFields('RDID') && (
-                      <DefaultSelect label={translate('Residential')} nameField="ResidentialName" registerKey="RDID" valueField="RDID" options={residentialData ?? []} require="This Field is required"  />
+                      <DefaultSelect label={translate('Residential')} nameField="ResidentialName" registerKey="RDID" valueField="RDID" options={residentialData ?? []} />
                     )}
 
                     {shouldShowFields('Langauge') && (

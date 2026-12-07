@@ -362,6 +362,11 @@ export default {
           '0%': { backgroundColor: '#d9f5e6' },
           '100%': { backgroundColor: 'transparent' },
         },
+        // ===== Dashboard quick actions =====
+        'quick-enter': {
+          from: { opacity: '0', transform: 'translateY(10px) scale(0.97)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
       },
       animation: {
         shimmer: 'shimmer 1s ease-in-out infinite',
@@ -379,6 +384,8 @@ export default {
         // ===== Live attendance =====
         'live-in': 'live-in 0.5s ease-out',
         'live-flash': 'live-flash 3s ease-out',
+        // ===== Dashboard quick actions =====
+        'quick-enter': 'quick-enter 180ms ease-out',
       },
     },
   },
