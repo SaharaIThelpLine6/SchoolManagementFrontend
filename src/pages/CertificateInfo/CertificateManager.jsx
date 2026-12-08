@@ -63,7 +63,7 @@ const PRINT_READY_TIMEOUT = 5000;
 const bn = (s) => {
   if (!s) return '';
   try {
-    return bnBijoy2Unicode(String(s)) || String(s);
+    return String(s);
   } catch {
     return String(s);
   }

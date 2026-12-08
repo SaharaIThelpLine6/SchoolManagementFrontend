@@ -160,6 +160,8 @@ const TeacherSubjectsAssignPage = () => {
     });
     setSelectedItems([]);
     setIsModalOpen(true);
+    // ✅ অন্য কেউ এর মধ্যে বরাদ্দ করে থাকলে সেটা যেন 🔒 হিসেবে দেখায়
+    safeRefetchTeacherSubjects();
   };
 
   // মোডালে শিক্ষক পরিবর্তন হলে কারেন্ট টিচারের সাবজেক্ট সিলেক্ট করে রাখা
@@ -216,6 +218,107 @@ const TeacherSubjectsAssignPage = () => {
   };
 
   // =========================
+  // ✅ "সব বিষয়" CHECKBOX HELPERS
+  // অন্য শিক্ষকের কাছে বরাদ্দ (🔒) বিষয় কখনো select হবে না — শুধু বাকিগুলো
+  // =========================
+  const getSelectableSubjects = (subClass) =>
+    (subClass.Subjects || []).filter((subject) => {
+      const info = getAssignedInfo(subClass.SubClassID, subject.SubjectID);
+      return !(info.assigned && !info.isSameTeacher);
+    });
+
+  // একটা শ্রেণির checkbox অবস্থা: all / some / none
+  const getClassCheckState = (subClass) => {
+    const selectable = getSelectableSubjects(subClass);
+    const selectedCount = selectable.filter((s) =>
+      isSelected(subClass.SubClassID, s.SubjectID)
+    ).length;
+    return {
+      total: selectable.length,
+      all: selectable.length > 0 && selectedCount === selectable.length,
+      some: selectedCount > 0 && selectedCount < selectable.length,
+    };
+  };
+
+  // একটা শ্রেণির সব বিষয় select / unselect
+  const toggleClassAll = (subClass, checked) => {
+    const selectable = getSelectableSubjects(subClass);
+    if (checked) {
+      setSelectedItems((prev) => {
+        const toAdd = selectable
+          .filter(
+            (s) =>
+              !prev.some(
+                (item) =>
+                  item.SubClassID === subClass.SubClassID && item.SubjectID === s.SubjectID
+              )
+          )
+          .map((s) => ({
+            SubClassID: subClass.SubClassID,
+            SubClass: subClass.SubClass,
+            SubjectID: s.SubjectID,
+            SubjectName: s.SubjectName,
+          }));
+        return [...prev, ...toAdd];
+      });
+    } else {
+      // শুধু এই শ্রেণির item বাদ (onSubmit এ সেগুলো delete হিসেবে ধরা হবে)
+      setSelectedItems((prev) =>
+        prev.filter((item) => item.SubClassID !== subClass.SubClassID)
+      );
+    }
+  };
+
+  // সব শ্রেণির checkbox অবস্থা
+  const allClasses = ExamClassSubjectsData?.data || [];
+  const allCheckState = (() => {
+    let total = 0;
+    let selectedCount = 0;
+    allClasses.forEach((subClass) => {
+      const selectable = getSelectableSubjects(subClass);
+      total += selectable.length;
+      selectedCount += selectable.filter((s) =>
+        isSelected(subClass.SubClassID, s.SubjectID)
+      ).length;
+    });
+    return {
+      total,
+      all: total > 0 && selectedCount === total,
+      some: selectedCount > 0 && selectedCount < total,
+      selectedCount,
+    };
+  })();
+
+  // সব শ্রেণির সব বিষয় select / unselect
+  const toggleAllClasses = (checked) => {
+    if (checked) {
+      const all = [];
+      allClasses.forEach((subClass) => {
+        getSelectableSubjects(subClass).forEach((s) => {
+          all.push({
+            SubClassID: subClass.SubClassID,
+            SubClass: subClass.SubClass,
+            SubjectID: s.SubjectID,
+            SubjectName: s.SubjectName,
+          });
+        });
+      });
+      // আগে থেকে selected গুলো রেখে বাকিগুলো যোগ (duplicate হবে না)
+      setSelectedItems((prev) => [
+        ...prev,
+        ...all.filter(
+          (a) =>
+            !prev.some(
+              (p) => p.SubClassID === a.SubClassID && p.SubjectID === a.SubjectID
+            )
+        ),
+      ]);
+    } else {
+      setSelectedItems([]);
+    }
+  };
+
+  // =========================
   // SUBMIT (MODAL)
   // =========================
   const onSubmitModal = async () => {
@@ -243,11 +346,8 @@ const TeacherSubjectsAssignPage = () => {
         return;
       }
 
-      if (toDelete.length > 0) {
-        const deletePayload = toDelete.map((item) => item.ID);
-        await deleteSubjectToTeacher(deletePayload).unwrap();
-      }
-
+      // ✅ আগে নতুনগুলো যোগ, তারপর বাদ দেওয়া। যোগ করতে গিয়ে conflict হলে
+      // backend কিছুই save করে না — তখন delete ও হবে না, ফলে আংশিক পরিবর্তন থাকবে না।
       if (toAdd.length > 0) {
         const addPayloads = toAdd.map((item) => ({
           SessionID: Number(modalSessionID),
@@ -257,6 +357,11 @@ const TeacherSubjectsAssignPage = () => {
           SubjectID: Number(item.SubjectID),
         }));
         await postSubjectToTeacher(addPayloads).unwrap();
+      }
+
+      if (toDelete.length > 0) {
+        const deletePayload = toDelete.map((item) => item.ID);
+        await deleteSubjectToTeacher(deletePayload).unwrap();
       }
 
       await safeRefetchTeacherSubjects();
@@ -270,6 +375,10 @@ const TeacherSubjectsAssignPage = () => {
       });
     } catch (error) {
       console.error("Error saving:", error);
+      // ✅ conflict হলে সর্বশেষ বরাদ্দ এনে 🔒 চিহ্ন হালনাগাদ করো
+      if (error?.status === 409) {
+        await safeRefetchTeacherSubjects();
+      }
       Swal.fire({
         icon: "error",
         title: "ত্রুটি ঘটেছে!",
@@ -369,7 +478,7 @@ const TeacherSubjectsAssignPage = () => {
                   onClick={handleOpenModal}
                   className="w-full md:w-auto h-[42px] px-6 shadow-md bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
-                  Subject Assign
+                  বিষয় বরাদ্দ করুন
                 </Button>
               </div>
             </div>
@@ -425,7 +534,7 @@ const TeacherSubjectsAssignPage = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Subject Assign / Update"
+        title="বিষয় বরাদ্দ / হালনাগাদ"
         subtitle="শিক্ষক, সেশন ও পরীক্ষা নির্বাচন করে বিষয় বরাদ্দ করুন"
         size="2xl"
         footer={
@@ -487,16 +596,59 @@ const TeacherSubjectsAssignPage = () => {
                   ))}
                 </div>
               ) : ExamClassSubjectsData?.data?.length > 0 ? (
-                ExamClassSubjectsData.data.map((subClass) => (
+                <>
+                {/* ✅ সব শ্রেণির সব বিষয় একসাথে */}
+                <label
+                  className={`sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border bg-emerald-50/95 backdrop-blur border-emerald-200 select-none ${allCheckState.total === 0 ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                >
+                  <span className="flex items-center gap-2.5 text-[14px] font-bold text-emerald-800">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                      checked={allCheckState.all}
+                      ref={(el) => {
+                        if (el) el.indeterminate = allCheckState.some;
+                      }}
+                      disabled={allCheckState.total === 0}
+                      onChange={(e) => toggleAllClasses(e.target.checked)}
+                    />
+                    সব শ্রেণির সব বিষয় নির্বাচন করুন
+                  </span>
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+                    {allCheckState.selectedCount} / {allCheckState.total} নির্বাচিত
+                  </span>
+                </label>
+
+                {ExamClassSubjectsData.data.map((subClass) => {
+                  const classState = getClassCheckState(subClass);
+                  return (
                   <div key={subClass.SubClassID} className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
                     <div className="flex items-center justify-between px-4 py-2 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100">
                       <h3 className="text-[14px] font-bold text-gray-800 flex items-center gap-2">
                         <span className="w-1.5 h-4 rounded-full bg-emerald-500"></span>
                         {subClass.SubClass}
                       </h3>
-                      <span className="text-[11px] font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-full border border-gray-200">
-                        {subClass.Subjects?.length || 0} বিষয়
-                      </span>
+                      <div className="flex items-center gap-3">
+                        {/* ✅ এই শ্রেণির সব বিষয় */}
+                        <label
+                          className={`flex items-center gap-1.5 text-[12px] font-semibold text-gray-600 select-none ${classState.total === 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:text-emerald-700"}`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                            checked={classState.all}
+                            ref={(el) => {
+                              if (el) el.indeterminate = classState.some;
+                            }}
+                            disabled={classState.total === 0}
+                            onChange={(e) => toggleClassAll(subClass, e.target.checked)}
+                          />
+                          সব বিষয়
+                        </label>
+                        <span className="text-[11px] font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-full border border-gray-200">
+                          {subClass.Subjects?.length || 0} বিষয়
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2 p-3">
@@ -511,7 +663,7 @@ const TeacherSubjectsAssignPage = () => {
                             type="button"
                             disabled={isOtherTeacher}
                             onClick={() => handleSubjectToggle(subClass, subject)}
-                            title={isOtherTeacher ? `Assigned to ${info.teacherName}` : "Click to select"}
+                            title={isOtherTeacher ? `${info.teacherName} এর কাছে বরাদ্দ করা আছে` : "নির্বাচন করতে ক্লিক করুন"}
                             className={`relative px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-all duration-200 focus:outline-none ${selected
                               ? "bg-gradient-to-r from-emerald-500 to-green-600 border-transparent text-white shadow-md shadow-emerald-200/80"
                               : isOtherTeacher
@@ -537,7 +689,9 @@ const TeacherSubjectsAssignPage = () => {
                       })}
                     </div>
                   </div>
-                ))
+                  );
+                })}
+                </>
               ) : (
                 <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                   <p className="text-gray-500">কোনো বিষয় পাওয়া যায়নি।</p>
