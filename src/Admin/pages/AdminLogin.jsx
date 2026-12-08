@@ -1,7 +1,7 @@
 import { useForm, FormProvider } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { login } from "../../features/auth/authSlice";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import LoginInput from "../../components/Forms/LoginInput";
@@ -40,6 +40,22 @@ const Login = () => {
       const response = await postLogin(payload).unwrap();
 
       if (response.token) {
+        const permissionType = Number(response.user?.permissionType);
+        if (
+          response.user?.permissionType == null ||
+          response.user.permissionType === "" ||
+          !Number.isFinite(permissionType) ||
+          permissionType > 4
+        ) {
+          Swal.fire({
+            icon: "error",
+            title: "Admin Access Denied",
+            text: "এই ইউজারের Admin Dashboard-এ প্রবেশের অনুমতি নেই।",
+            confirmButtonColor: "#3B82F6",
+          });
+          return;
+        }
+
         dispatch(login({ token: response.token, user: response.user }));
         initSocket(response.token);
         navigate(DASHBOARD_ROUTE);

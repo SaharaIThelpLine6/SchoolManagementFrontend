@@ -9,12 +9,29 @@ import { disconnectSocket } from "../../helper/socket";
 import { FiLogOut, FiLock } from "react-icons/fi";
 import { showModal } from "../../utils/ModalControlar";
 import useTranslate from "../../utils/Translate";
+import { useGetMyProfileQuery } from "../../features/userType/userTypeSlice";
+import bnBijoy2Unicode from "../../utils/conveter";
+
+// User_Info তে নাম Bijoy তে থাকে
+const toUnicode = (value) => {
+  if (!value) return "";
+  try {
+    return bnBijoy2Unicode(String(value)) || String(value);
+  } catch {
+    return String(value);
+  }
+};
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const t = useTranslate();
+
+  // নাম User_Info থেকে, পদ User_PermissionType থেকে (PermissionTypeID ধরে)
+  const { data: profile } = useGetMyProfileQuery(undefined, { skip: !user });
+  const displayName = toUnicode(profile?.UserName) || user?.username || "";
+  const permissionName = profile?.PermissionName || "";
 
   const handleLogout = (dispatch) => {
     console.log("🚀 Logging out...");
@@ -64,9 +81,9 @@ const DropdownUser = () => {
 
       {dropdownOpen && (
         <div
-          className={`absolute right-0 mt-2 flex w-72 flex-col rounded-lg border border-stroke bg-white shadow-[0_0_10px_rgba(0,0,0,0.1)] shadow-gray-300 z-30`}
+          className={`absolute right-0 mt-2 flex w-72 flex-col rounded-lg border border-stroke bg-white shadow-[0_0_10px_rgba(0,0,0,0.1)] shadow-gray-300 z-30 font-default`}
         >
-          <div className="absolute bg-white w-3 h-3 right-[14px] -translate-y-1/2 rotate-[45deg] shadow-[4px_-4px_10px_rgba(0,0,0,0.1)]"></div>
+          <div className="absolute bg-white w-3 h-3 right-[10px] -translate-y-1/2 rotate-[45deg]"></div>
 
           {/* Profile Info */}
           <div className="flex items-center gap-4 p-4 border-b bg-white border-gray-200">
@@ -77,17 +94,18 @@ const DropdownUser = () => {
                 className="h-full w-full object-cover"
               />
             </span>
-            <div>
-              {user?.username ? (
-                <p className="text-sm font-medium text-gray-800">
-                  {user.username}
+            <div className="min-w-0">
+              {displayName ? (
+                <p className="truncate text-sm font-medium text-gray-800" title={displayName}>
+                  {displayName}
                 </p>
               ) : null}
 
-              <div className="flex items-center gap-1 mt-1">
-                <span className="inline-block h-2 w-2 rounded-full bg-green-500"></span>
-                <span className="text-xs text-gray-500">Online</span>
-              </div>
+              {permissionName ? (
+                <span className="mt-1 inline-block rounded-full  py-0.5 text-sm text-[#0b7ed3]">
+                  {t(permissionName)}
+                </span>
+              ) : null}
             </div>
           </div>
 
