@@ -5,6 +5,7 @@ import { useFormContext } from "react-hook-form";
 import { toast } from "react-toastify";
 import useTranslate from "../../utils/Translate";
 import { usePostUserSingleImageUploadMutation } from "../../features/dashboard/dashboardQuerySlice";
+import Swal from "sweetalert2";
 
 const RoundedCropImageUpload = ({
   label,
@@ -20,6 +21,7 @@ const RoundedCropImageUpload = ({
   onUploadSuccess,    // ✅ upload success callback (refetch etc.)
   onFileChange,       // ✅ NEW (optional): userId ছাড়া ব্যবহার হলে cropped File parent-এ পাঠানো হবে
   // (form submit-এর সময় parent নিজে FormData-তে যোগ করবে)
+  uploadDisabled = false, // ✅ true হলে click/drop এ upload না করে "সাময়িক বন্ধ" message দেখাবে
 }) => {
   const {
     register,
@@ -184,6 +186,24 @@ const RoundedCropImageUpload = ({
     e.currentTarget.classList.add("ring-2", "ring-blue-400", "bg-blue-50");
   };
 
+  /** ✅ Upload সাময়িক বন্ধ থাকলে সুন্দর বাংলা message */
+  const showUploadDisabledMessage = () => {
+    Swal.fire({
+      icon: "info",
+      title: "ছবি আপলোড সাময়িকভাবে বন্ধ",
+      html: `
+        <p style="font-size:15px;line-height:1.7;color:#4b5563;margin:0">
+          সিস্টেম উন্নয়নের কাজ চলমান থাকায় কিছু সময়ের জন্য ছবি আপলোড বন্ধ রাখা হয়েছে।
+          <br/>খুব শীঘ্রই আবার চালু করা হবে।
+        </p>
+        <p style="font-size:13px;color:#9ca3af;margin-top:10px">
+          সাময়িক অসুবিধার জন্য আমরা আন্তরিকভাবে দুঃখিত 🙏
+        </p>`,
+      confirmButtonText: "ঠিক আছে",
+      confirmButtonColor: "#2563eb",
+    });
+  };
+
   /** Drag leave */
   const handleDragLeave = (e) => {
     e.preventDefault();
@@ -194,6 +214,12 @@ const RoundedCropImageUpload = ({
   const handleDrop = (e) => {
     e.preventDefault();
     e.currentTarget.classList.remove("ring-2", "ring-blue-400", "bg-blue-50");
+
+    // ✅ upload বন্ধ থাকলে drop করা ছবিও নেওয়া হবে না
+    if (uploadDisabled) {
+      showUploadDisabledMessage();
+      return;
+    }
 
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
@@ -257,9 +283,14 @@ const RoundedCropImageUpload = ({
 
         {/* Circular drop zone */}
         <div
-          onClick={() =>
-            !isUploading && document.getElementById(registerKey)?.click()
-          }
+          onClick={() => {
+            // ✅ upload সাময়িক বন্ধ — file picker না খুলে message দেখাও
+            if (uploadDisabled) {
+              showUploadDisabledMessage();
+              return;
+            }
+            !isUploading && document.getElementById(registerKey)?.click();
+          }}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}

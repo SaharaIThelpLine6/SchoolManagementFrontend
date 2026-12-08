@@ -562,6 +562,7 @@ const StudentInfo = () => {
                                 size="w-16 h-16"
                                 userId={brand.UserID}
                                 onUploadSuccess={() => refetch()}
+                                uploadDisabled // ✅ ছবি আপলোড সাময়িক বন্ধ — আবার চালু করতে এই লাইন মুছে দিন
                               />
                             </ViewPermission>
                           </div>
