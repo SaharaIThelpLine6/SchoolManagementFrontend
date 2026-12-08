@@ -61,7 +61,19 @@ const getLangsFromUser = (u) => {
     u?.arabicName?.ArabicMother
   )
     langs.push('ar');
-  return langs.length > 0 ? langs : ['bn'];
+  // ✅ Bangla সবসময় টিক থাকবে (DB তে bn নাম না থাকলেও)
+  if (!langs.includes('bn')) langs.unshift('bn');
+  return VALID_LANGS.filter((l) => langs.includes(l));
+};
+
+// ✅ Backend (PUT /user/:userId) এর মতো একই নিয়ম:
+// তৈরি তারিখ থেকে ৩০ দিনের বেশি হলে তবেই নাম এডিটে কোটা কাটে।
+// CreateAt না থাকলে backend কোটা কাটে, তাই সেক্ষেত্রেও warning দেখাবে।
+const isQuotaApplicable = (createAt) => {
+  if (!createAt) return true;
+  const created = new Date(createAt);
+  if (isNaN(created.getTime())) return true;
+  return (Date.now() - created.getTime()) / (1000 * 60 * 60 * 24) > 30;
 };
 
 const formatDate = (dateVal) => {
@@ -164,11 +176,11 @@ const UpdateStudentFormModal = ({ userId }) => {
   const [showLoading, setShowLoading] = useState(isEditMode);
   const [nameLangs, setNameLangs] = useState(['bn']);
 
-  // ✅ checkbox toggle (কমপক্ষে একটি ভাষা টিক থাকতে হবে)
+  // ✅ checkbox toggle (Bangla সবসময় টিক থাকবে, বন্ধ করা যাবে না)
   const toggleNameLang = (lang) => {
+    if (lang === 'bn') return;
     setNameLangs((prev) => {
       if (prev.includes(lang)) {
-        if (prev.length === 1) return prev; // শেষ টিকটি খোলা যাবে না
         return prev.filter((l) => l !== lang);
       }
       return VALID_LANGS.filter((l) => l === lang || prev.includes(l));
@@ -763,10 +775,12 @@ const UpdateStudentFormModal = ({ userId }) => {
                 <div className="flex items-center gap-2 flex-wrap">
                   {NAME_LANGUAGES.map((lang) => {
                     const isChecked = nameLangs.includes(lang.value);
+                    const isLocked = lang.value === 'bn';
                     return (
                       <label
                         key={lang.value}
-                        className={`flex items-center gap-2 px-4 py-1.5 rounded-full border cursor-pointer text-sm font-medium transition-all duration-200 select-none ${isChecked
+                        className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-sm font-medium transition-all duration-200 select-none ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                          } ${isChecked
                           ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                           : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
                           }`}
@@ -776,8 +790,9 @@ const UpdateStudentFormModal = ({ userId }) => {
                           name="nameLanguage"
                           value={lang.value}
                           checked={isChecked}
+                          disabled={isLocked}
                           onChange={() => toggleNameLang(lang.value)}
-                          className="h-3.5 w-3.5 accent-yellow-400 cursor-pointer"
+                          className="h-3.5 w-3.5 accent-yellow-400 cursor-pointer disabled:cursor-not-allowed"
                         />
                         {lang.label}
                       </label>
@@ -855,9 +870,11 @@ const UpdateStudentFormModal = ({ userId }) => {
                       require="Name is required!"
                       defaultValue={userData?.UserName || ''}
                     />
-                    <p className="text-rose-600 text-[13px] pt-1">
-                      নাম এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে
-                    </p>
+                    {isQuotaApplicable(userData?.CreateAt) && (
+                      <p className="text-rose-600 text-[13px] pt-1">
+                        নাম এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে
+                      </p>
+                    )}
                   </div>
                   <DefaultInput
                     label="পিতার নাম"

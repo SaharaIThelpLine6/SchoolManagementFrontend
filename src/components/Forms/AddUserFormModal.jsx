@@ -42,8 +42,6 @@ import RoundedCropImageUpload from '../../components/Forms/RoundedCropImageUploa
 import avaterImage from '/avatar.png';
 
 // ✅ Name language config (multiple checkbox)
-const NAME_LANG_STORAGE_KEY = 'admissionNameLangs';
-
 const NAME_LANGUAGES = [
   { value: 'bn', label: 'Bangla' },
   { value: 'en', label: 'English' },
@@ -68,25 +66,6 @@ const RESIDENTIAL_ACTION_MAP = {
   day_care: 3,
 };
 
-const getSavedNameLangs = () => {
-  try {
-    const saved = localStorage.getItem(NAME_LANG_STORAGE_KEY);
-    if (saved) {
-      // পুরনো single value ('bn' / 'en' / 'ar') হলে
-      if (VALID_LANGS.includes(saved)) return [saved];
-
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        const cleaned = VALID_LANGS.filter((l) => parsed.includes(l));
-        if (cleaned.length > 0) return cleaned;
-      }
-    }
-  } catch (e) {
-    // localStorage unavailable / invalid JSON → default
-  }
-  return ['bn'];
-};
-
 const AddUserFormModal = () => {
   const translate = useTranslate();
   const navigate = useNavigate();
@@ -94,7 +73,9 @@ const AddUserFormModal = () => {
   const { hasPermission } = usePermission();
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [nameLangs, setNameLangs] = useState(getSavedNameLangs);
+
+  // ✅ শুরুতে শুধু Bangla টিক থাকবে
+  const [nameLangs, setNameLangs] = useState(['bn']);
 
   // ✅ NEW: শিক্ষার্থীর ছবি (crop করা File) আর তার preview
   // RHF-এ না রেখে আলাদা state-এ রাখা হয়েছে, কারণ hidden file input-এ
@@ -126,19 +107,11 @@ const AddUserFormModal = () => {
     };
   }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(NAME_LANG_STORAGE_KEY, JSON.stringify(nameLangs));
-    } catch (e) {
-      // ignore
-    }
-  }, [nameLangs]);
-
-  // ✅ checkbox toggle (কমপক্ষে একটি ভাষা টিক থাকতে হবে)
+  // ✅ checkbox toggle (Bangla সবসময় টিক থাকবে, বন্ধ করা যাবে না)
   const toggleNameLang = (lang) => {
+    if (lang === 'bn') return;
     setNameLangs((prev) => {
       if (prev.includes(lang)) {
-        if (prev.length === 1) return prev; // শেষ টিকটি খোলা যাবে না
         return prev.filter((l) => l !== lang);
       }
       return VALID_LANGS.filter((l) => l === lang || prev.includes(l));
@@ -363,9 +336,6 @@ const AddUserFormModal = () => {
       : usercode;
     userCodeData = existing?.IDType === 2 ? null : usercodeData;
   }
-
-  // console.log(UserTypeID, "UserTypeID")
-  // console.log(userCodeData, "userCodeData")
 
   // ✅ NEW: ভর্তি সেটিং অনুযায়ী আর্থিক অবস্থা ও আবাসিক অবস্থা বসানো
   // force = false হলে ইউজার আগে কিছু সিলেক্ট করে থাকলে সেটা বদলাবে না
@@ -685,6 +655,7 @@ const AddUserFormModal = () => {
     reset();
     setCurrentStep(1);
     clearStudentImage();
+    setNameLangs(['bn']);
 
     if (userCodeData) {
       setValue('UserCode', String(userCodeData));
@@ -826,12 +797,14 @@ const AddUserFormModal = () => {
               <div className="flex items-center gap-2 flex-wrap">
                 {NAME_LANGUAGES.map((lang) => {
                   const isChecked = nameLangs.includes(lang.value);
+                  const isLocked = lang.value === 'bn';
                   return (
                     <label
                       key={lang.value}
-                      className={`flex items-center gap-2 px-4 py-1.5 rounded-full border cursor-pointer text-sm font-medium transition-all duration-200 select-none ${isChecked
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                      className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-sm font-medium transition-all duration-200 select-none ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                        } ${isChecked
+                          ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                          : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
                         }`}
                     >
                       <input
@@ -839,8 +812,9 @@ const AddUserFormModal = () => {
                         name="nameLanguage"
                         value={lang.value}
                         checked={isChecked}
+                        disabled={isLocked}
                         onChange={() => toggleNameLang(lang.value)}
-                        className="h-3.5 w-3.5 accent-yellow-400 cursor-pointer"
+                        className="h-3.5 w-3.5 accent-yellow-400 cursor-pointer disabled:cursor-not-allowed"
                       />
                       {lang.label}
                     </label>

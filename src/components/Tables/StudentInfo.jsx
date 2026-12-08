@@ -53,8 +53,8 @@ const StudentInfo = () => {
   const filterTypeId = watch("FilterTypeId");
   const filterValue = watch("FilterValue");
   const userAction = watch("UserAction");
-  const sessionId = watch("SessionID"); // ✅ NEW
-  const subClassId = watch("SubClassID"); // ✅ NEW
+  const sessionId = watch("SessionID");
+  const subClassId = watch("SubClassID");
 
   // ✅ Debounce
   const [debouncedFilterValue, setDebouncedFilterValue] = useState("");
@@ -65,14 +65,14 @@ const StudentInfo = () => {
     return () => clearTimeout(handler);
   }, [filterValue]);
 
-  // ✅ NEW: Session clear/change hole SubClass reset hobe
+  // ✅ Session clear/change hole SubClass reset hobe
   useEffect(() => {
     if (!sessionId) {
       setValue("SubClassID", "");
     }
   }, [sessionId, setValue]);
 
-  // ✅ NEW: Kono filter change hole page 1 e fire jabe
+  // ✅ Kono filter change hole page 1 e fire jabe
   useEffect(() => {
     dispatch(setCurrentPage(1));
   }, [filterTypeId, debouncedFilterValue, userAction, sessionId, subClassId, dispatch]);
@@ -121,12 +121,12 @@ const StudentInfo = () => {
     queryParams.UserAction = userAction;
   }
 
-  // ✅ NEW: Session filter
+  // ✅ Session filter
   if (sessionId) {
     queryParams.SessionID = sessionId;
   }
 
-  // ✅ NEW: SubClass filter (session select thakle tobei jabe)
+  // ✅ SubClass filter (session select thakle tobei jabe)
   if (sessionId && subClassId) {
     queryParams.SubClassID = subClassId;
   }
@@ -137,7 +137,6 @@ const StudentInfo = () => {
   const { data: sessionData } = useGetSessionsQuery();
 
   const { data: subClassData } = useGetSubClasssQuery();
-  // console.log(subClassData, "subClassData")
   const [updateUserStatus] = useUpdateUserStatusMutation();
   const { data: userType = [] } = useGetUserTypesQuery(undefined, {
     refetchOnFocus: true,
@@ -147,14 +146,15 @@ const StudentInfo = () => {
   const sessionList = toArray(sessionData);
   const subClassList = toArray(subClassData);
 
-  const brandData = usersData?.users || [];
+  // ✅ NEW: SubClassID -> SubClass name map
+  const subClassMap = {};
+  subClassList.forEach((sc) => {
+    subClassMap[sc.SubClassID] = sc.SubClass;
+  });
 
-  console.log(brandData, "brandData")
+  const brandData = usersData?.users || [];
   const totalPage = usersData?.totalPages || 1;
   const totalUsers = usersData?.totalUsers || 0;
-
-  console.log(usersData?.totalUsers, "usersData")
-  console.log(usersData, "usersData")
 
   useEffect(() => {
     refetch();
@@ -453,7 +453,7 @@ const StudentInfo = () => {
 
           {/* Right: Session, SubClass, Status */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
-            {/* ✅ NEW: Session select */}
+            {/* Session select */}
             <div className="w-full sm:w-[170px]">
               <select
                 {...methods.register("SessionID")}
@@ -468,7 +468,7 @@ const StudentInfo = () => {
               </select>
             </div>
 
-            {/* ✅ NEW: SubClass select (session select korle tobei enable) */}
+            {/* SubClass select (session select korle tobei enable) */}
             <div className="w-full sm:w-[170px]">
               <select
                 {...methods.register("SubClassID")}
@@ -485,7 +485,7 @@ const StudentInfo = () => {
               </select>
             </div>
 
-            {/* ✅ UserAction Dynamic */}
+            {/* UserAction Dynamic */}
             <div className="w-full sm:w-[150px]">
               <select
                 {...methods.register("UserAction")}
@@ -509,6 +509,8 @@ const StudentInfo = () => {
                   <th className="py-3.5 px-4 font-bold text-[13px] whitespace-nowrap">উইজার বিবরণ</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">উইজার কোড</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">পিতার নাম</th>
+                  {/* ✅ NEW */}
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">সাব-ক্লাস</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center">স্ট্যাটাস</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center">তৈরি তারিখ</th>
                   <th className="py-3.5 px-4 font-bold text-[13px] text-center">অ্যাকশন</th>
@@ -532,6 +534,15 @@ const StudentInfo = () => {
                       ? "bg-[#ecfdf5] text-[#059669]"
                       : "bg-[#fef2f2] text-[#dc2626]";
                     const statusText = isActive ? "Active" : "Inactive";
+
+                    // ✅ NEW: ei student-er subclass name (duplicate bad diye)
+                    const subClassNames = [
+                      ...new Set(
+                        (brand?.Admissions || [])
+                          .map((a) => subClassMap[a.SubClassID])
+                          .filter(Boolean)
+                      ),
+                    ];
 
                     return (
                       <tr key={key} className="hover:bg-gray-50/50 transition-colors">
@@ -565,6 +576,23 @@ const StudentInfo = () => {
                         <td className="py-2 px-4 text-[14px] text-gray-700 text-center font-normal whitespace-nowrap">
                           {brand?.FatherName || '-'}
                         </td>
+                        {/* ✅ NEW: SubClass */}
+                        <td className="py-2 px-4 text-center">
+                          {subClassNames.length > 0 ? (
+                            <div className="flex flex-wrap items-center justify-center gap-1">
+                              {subClassNames.map((name) => (
+                                <span
+                                  key={name}
+                                  className="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-blue-50 text-blue-700 whitespace-nowrap"
+                                >
+                                  {name}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-[14px]">-</span>
+                          )}
+                        </td>
                         <td className="py-2 px-4 text-center">
                           <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium tracking-wide ${statusClass}`}>
                             <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${isActive ? 'bg-[#059669]' : 'bg-[#dc2626]'}`}></span>
@@ -580,22 +608,6 @@ const StudentInfo = () => {
                             })
                             : "-"}
                         </td>
-                        {/* <td className="py-2 px-4 text-center">
-                          <ViewPermission
-                            permissionId={permissionsDataList.user_entry}
-                            permissionType="edit"
-                          >
-                            <ToggleSwitch
-                              checked={brand.UserAction === 1}
-                              onChange={(e) =>
-                                handleStatusToggle(
-                                  brand?.UserID,
-                                  e.target.checked
-                                )
-                              }
-                            />
-                          </ViewPermission>
-                        </td> */}
                         <td className="py-2 px-4">
                           <div className="flex items-center justify-center gap-2">
                             {brand?.UserType?.ID === 1 && (
@@ -650,7 +662,7 @@ const StudentInfo = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan="7" className="text-center py-10 text-gray-500 bg-gray-50/50 text-[14px]">
+                    <td colSpan="8" className="text-center py-10 text-gray-500 bg-gray-50/50 text-[14px]">
                       No users found
                     </td>
                   </tr>
@@ -663,12 +675,10 @@ const StudentInfo = () => {
         {/* ✅ Pagination - center aligned */}
         <div className="px-6 py-5 flex flex-row items-center justify-center gap-3 bg-white relative">
 
-          {/* 1. Make this absolutely positioned to the left */}
           <div className="text-[13px] text-gray-500 font-normal text-center absolute left-6">
             Showing <span className="font-semibold text-gray-700">{startRecord}</span> to <span className="font-semibold text-gray-700">{endRecord}</span> of <span className="font-semibold text-gray-700">{totalUsers}</span> users
           </div>
 
-          {/* 2. This container will now perfectly center in the middle of the screen */}
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <select
               className="border border-gray-200 rounded-md bg-white py-1.5 px-3 text-[13px] text-gray-600 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
@@ -730,7 +740,6 @@ const StudentInfo = () => {
             >
               {/* ================= HEADER ================= */}
               <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 px-4 pt-4 pb-5">
-                {/* Decorative circles */}
                 <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full bg-white/10" />
                 <div className="absolute -right-2 top-10 w-12 h-12 rounded-full bg-blue-400/10" />
 
@@ -741,7 +750,6 @@ const StudentInfo = () => {
                       {brand.UserName?.charAt(0)?.toUpperCase() || 'U'}
                     </div>
 
-                    {/* Online status */}
                     <span
                       className={`absolute -right-1 -bottom-1 w-3.5 h-3.5 rounded-full border-2 border-slate-900 ${isActive ? 'bg-emerald-400' : 'bg-gray-400'
                         }`}
