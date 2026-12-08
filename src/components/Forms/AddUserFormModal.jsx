@@ -1290,7 +1290,6 @@ const AddUserFormModal = () => {
                 setPreviewUrl={handleSetImagePreview}
                 onFileChange={setStudentImage}
                 size="w-40 h-40"
-                uploadDisabled // ✅ ছবি আপলোড সাময়িক বন্ধ — আবার চালু করতে এই লাইন মুছে দিন
               />
               <p className="text-xs text-gray-500 text-center">
                 ছবিতে ক্লিক করুন বা ছবি টেনে এনে ছাড়ুন। JPG, PNG বা WEBP, সর্বোচ্চ ৫MB।

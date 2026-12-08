@@ -870,9 +870,14 @@ const UpdateStudentFormModal = ({ userId }) => {
                       require="Name is required!"
                       defaultValue={userData?.UserName || ''}
                     />
-                    {isQuotaApplicable(userData?.CreateAt) && (
+                    {/* ✅ শুধু পূর্ণ নাম (বাংলা) এর নিচে — ৩০ দিনের হিসাব অনুযায়ী আলাদা message */}
+                    {isQuotaApplicable(userData?.CreateAt) ? (
                       <p className="text-rose-600 text-[13px] pt-1">
-                        নাম এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে
+                        নাম এন্ট্রির পর ৩০ দিন অতিক্রম করায় এডিটের ক্ষেত্রে ১ টি কোটা কর্তন হবে
+                      </p>
+                    ) : (
+                      <p className="text-emerald-600 text-[13px] pt-1">
+                        নাম এন্ট্রির পর ৩০ দিন অতিক্রম না করায় কোটা কর্তন হবে না
                       </p>
                     )}
                   </div>
