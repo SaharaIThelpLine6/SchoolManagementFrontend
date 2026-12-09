@@ -200,6 +200,29 @@ const HomWork = ({ pageTitle }) => {
       render: (row) => <p>{row?.User?.UserName}</p>,
     },
     {
+      // ✅ কতজনের পড়া হয়নি (backend এর notDoneCount)
+      title: 'পড়া হয়নি',
+      field: 'notDoneCount',
+      hozAlign: 'center',
+      render: (row) => {
+        const count = Number(row.notDoneCount || 0);
+        return count > 0 ? (
+          <button
+            type="button"
+            onClick={() => handleViewOpenModal(row.HWID)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200 whitespace-nowrap"
+            title="তালিকা দেখুন"
+          >
+            {count.toLocaleString('bn-BD')} জন
+          </button>
+        ) : (
+          <span className="inline-flex px-2.5 py-1 rounded-full text-[12px] font-semibold bg-gray-100 text-gray-500 border border-gray-200 whitespace-nowrap">
+            ০ জন
+          </span>
+        );
+      },
+    },
+    {
       title: translate('Home Work'),
       field: 'HomeWork',
       hozAlign: 'center',

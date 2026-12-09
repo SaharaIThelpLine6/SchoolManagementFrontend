@@ -25,7 +25,7 @@ import {
 
 import { hideModal } from '../../utils/ModalControlar';
 import useTranslate from '../../utils/Translate';
-import SearchableMultiStudentSelect from './SearchableMultiStudentSelect';
+import NotDoneStudentPicker from './NotDoneStudentPicker';
 import { toast } from 'react-toastify';
 
 const HomeWorkCreateUpdateForm = ({ id }) => {
@@ -116,16 +116,29 @@ const HomeWorkCreateUpdateForm = ({ id }) => {
   const SubClassID = useSingleMode ? SingleSubClassID : selectedGroup?.SubClassID;
   const SessionID = useSingleMode ? SingleSessionID : selectedGroup?.SessionID;
 
-  const { data: studentsBySubClassID = [] } = useGetStudentsBySubClassIDQuery(
+  const {
+    data: studentsBySubClassID = [],
+    isFetching: isStudentsFetching,
+  } = useGetStudentsBySubClassIDQuery(
     { SessionID, SubClassID },
     { skip: !SubClassID || !SessionID }
   );
 
+  // ✅ একই শিক্ষার্থী দুইবার এলে একবারই (হিসাব ঠিক রাখতে)
   const studentOptions = useMemo(() => {
-    return (studentsBySubClassID || []).map((item) => ({
-      UserID: item.UserID,
-      StudentName: item.User?.UserName + '-' + item.User?.UserCode,
-    }));
+    const seen = new Set();
+    return (Array.isArray(studentsBySubClassID) ? studentsBySubClassID : [])
+      .filter((item) => {
+        const uid = Number(item?.UserID);
+        if (!uid || seen.has(uid)) return false;
+        seen.add(uid);
+        return true;
+      })
+      .map((item) => ({
+        UserID: Number(item.UserID),
+        UserName: item.User?.UserName || '',
+        UserCode: item.User?.UserCode || '',
+      }));
   }, [studentsBySubClassID]);
 
   const [createHomeWork, { isLoading: isCreating }] = usePostHomeWorkMutation();
@@ -135,7 +148,8 @@ const HomeWorkCreateUpdateForm = ({ id }) => {
 
   /* -------------------- EDIT MODE INIT (Group based) -------------------- */
   useEffect(() => {
-    if (!id || !homeWorks || !groupsData.length || initializedRef.current) return;
+    // ✅ group list load শেষ হলেই (খালি হলেও) — আগে কোনো group না থাকলে edit form ভরত না
+    if (!id || !homeWorks || groupsResponse === undefined || initializedRef.current) return;
 
     const matchedGroup = groupsData.find(
       (g) =>
@@ -159,10 +173,15 @@ const HomeWorkCreateUpdateForm = ({ id }) => {
 
     setValue('ClassWork', homeWorks.ClassWork || '');
     setValue('HomeWork', homeWorks.HomeWork || '');
-    setValue('notDoneStudents', homeWorks.notDoneStudents || []);
+    setValue(
+      'notDoneStudents',
+      Array.isArray(homeWorks.notDoneStudents)
+        ? homeWorks.notDoneStudents.map(Number)
+        : []
+    );
 
     initializedRef.current = true;
-  }, [id, homeWorks, groupsData, setValue]);
+  }, [id, homeWorks, groupsData, groupsResponse, setValue]);
 
   /* -------------------- RESET FORM WHEN ID CHANGES -------------------- */
   useEffect(() => {
@@ -324,19 +343,22 @@ const HomeWorkCreateUpdateForm = ({ id }) => {
 
           <Textarea registerKey="HomeWork" label="Home Work" />
 
-          {!id && (
-            <div className="sm:col-span-2">
-              <SearchableMultiStudentSelect
-                label="যে শিক্ষার্থীর পড়া হয়নি:"
-                registerKey="notDoneStudents"
-                options={studentOptions}
-                valueField="UserID"
-                nameField="StudentName"
-                unicode
-                disabled={!SubClassID || !SessionID}
-              />
-            </div>
-          )}
+          {/* ✅ তৈরি ও এডিট — দুই ক্ষেত্রেই */}
+          <div className="sm:col-span-2">
+            <NotDoneStudentPicker
+              label="যে শিক্ষার্থীর পড়া হয়নি"
+              registerKey="notDoneStudents"
+              options={studentOptions}
+              loading={isStudentsFetching}
+              disabled={!SubClassID || !SessionID}
+              disabledText={
+                useSingleMode
+                  ? 'আগে শিক্ষাবর্ষ ও সাব ক্লাস নির্বাচন করুন'
+                  : 'আগে গ্রুপ নির্বাচন করুন'
+              }
+              unicode
+            />
+          </div>
         </div>
 
         <Button
