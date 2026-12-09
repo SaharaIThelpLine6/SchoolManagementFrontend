@@ -3,8 +3,6 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import { Buffer } from 'buffer';
-
-// Existing imports
 import { permissionsDataList } from '../../Data/permissions';
 import { ViewPermission } from '../../Routes/ViewPermission';
 import { setItemsPerPage, setCurrentPage } from '../../features/pagination/paginationSlice';
@@ -16,13 +14,14 @@ import SvgIcon from '../icons/SvgIcon';
 import { showModal } from '../../utils/ModalControlar';
 import RoundedCropImageUpload from '../Forms/RoundedCropImageUpload';
 import avaterImage from '/avatar.png';
-import { useGetFilteredStudentsQuery } from '../../features/student/studentQuerySlice';
 import { useGetDesignationQuery, useGetFilteredTeachersQuery } from '../../features/teachers/teachersSlice';
 import DefaultSelect from '../Forms/DefaultSelect';
 import ToggleSwitch from '../Switchers/ToggleSwitch';
+import useTranslate from '../../utils/Translate';
 
 const TeacherInfo = () => {
   const dispatch = useDispatch();
+  const translate = useTranslate();
   const itemPerPage = useSelector((state) => state.pagination.itemsPerPage);
   const currentPage = useSelector((state) => state.pagination.currentPage);
   const { user } = useSelector((state) => state.auth);
@@ -139,45 +138,45 @@ const TeacherInfo = () => {
   const handleStatusToggle = async (UserID, checked) => {
     try {
       await updateUserStatus({ id: UserID, UserAction: checked ? 1 : 0 }).unwrap();
-      toast.success(checked ? 'User activated successfully' : 'User deactivated successfully');
+      toast.success(translate(checked ? 'User activated successfully' : 'User deactivated successfully'));
       refetch();
     } catch (err) {
-      toast.error('Failed to update user status');
+      toast.error(translate('Failed to update user status'));
     }
   };
 
   const handleUserCreateModel = useCallback(() => {
-    showModal('শিক্ষার্থী ভর্তি', 'ADD_USER');
-  }, []);
+    showModal(translate('Student Admission'), 'ADD_USER');
+  }, [translate]);
 
   const handleTeacherCreateModel = useCallback(() => {
-    showModal('শিক্ষক তৈরি করুন', 'ADD_TEACHER_INFO');
-  }, []);
+    showModal(translate('Create Teacher'), 'ADD_TEACHER_INFO');
+  }, [translate]);
 
   const handleTeacherUpdateModel = useCallback((id) => {
-    showModal('শিক্ষক আপডেট করুন', 'UPDATE_TEACHER_INFO', id);
-  }, []);
+    showModal(translate('Update Teacher'), 'UPDATE_TEACHER_INFO', id);
+  }, [translate]);
 
   if (isLoading) {
-    return <div className="p-8 text-center text-gray-500 bg-white rounded-xl shadow-sm border border-gray-100 font-sans">Loading users...</div>;
+    return <div className="p-8 text-center text-gray-500 bg-white rounded-xl shadow-sm border border-gray-100 font-sans">{translate('Loading users...')}</div>;
   }
 
   if (isError) {
-    return <div className="p-8 text-center text-red-500 bg-white rounded-xl shadow-sm border border-gray-100 font-sans">Error loading data</div>;
+    return <div className="p-8 text-center text-red-500 bg-white rounded-xl shadow-sm border border-gray-100 font-sans">{translate('Error loading data')}</div>;
   }
 
   const startRecord = totalUsers > 0 ? (currentPage - 1) * itemPerPage + 1 : 0;
   const endRecord = Math.min(currentPage * itemPerPage, totalUsers);
 
   const filterTypeOptions = [
-    { FilterTypeId: "1", FilterTypeName: "উইজার কোড" },
-    { FilterTypeId: "2", FilterTypeName: "নাম" },
-    { FilterTypeId: "3", FilterTypeName: "মোবাইল" },
-    { FilterTypeId: "4", FilterTypeName: "পদবী হিসাবে" },
+    { FilterTypeId: "1", FilterTypeName: translate("User Code") },
+    { FilterTypeId: "2", FilterTypeName: translate("Name") },
+    { FilterTypeId: "3", FilterTypeName: translate("Mobile") },
+    { FilterTypeId: "4", FilterTypeName: translate("By Designation") },
   ];
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden font-sans">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 w-full overflow-hidden font-default pb-15">
       <FormProvider {...methods}>
 
         {/* Header */}
@@ -189,15 +188,15 @@ const TeacherInfo = () => {
               </svg>
             </div>
             <div>
-              <h2 className="text-[22px] font-bold text-gray-900 tracking-tight leading-none">শিক্ষক তালিকা</h2>
-              <p className="text-[13px] text-gray-500 mt-1.5 font-medium">সিস্টেমের শিক্ষক পরিচালনা ও দেখুন</p>
+              <h2 className="text-[22px] font-bold text-gray-900 tracking-tight leading-none">{translate('Teacher Info')}</h2>
+              <p className="text-[13px] text-gray-500 mt-1.5 font-medium">{translate('View and manage the teachers in the system')}</p>
             </div>
           </div>
           <button onClick={handleTeacherCreateModel} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all shadow-sm shadow-blue-200">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path>
             </svg>
-            শিক্ষক তৈরি করুন
+            {translate('Create Teacher')}
           </button>
         </div>
 
@@ -214,7 +213,7 @@ const TeacherInfo = () => {
                 nameField="FilterTypeName"
                 valueField="FilterTypeId"
                 registerKey="FilterTypeId"
-                defaultValue="নির্বাচন করুন"
+                defaultValue={translate("Select")}
               />
             </div>
 
@@ -226,7 +225,7 @@ const TeacherInfo = () => {
                   nameField="Designation"
                   valueField="DNID"
                   registerKey="DNID"
-                  defaultValue="পদবী নির্বাচন করুন"
+                  defaultValue={translate("Select Designation")}
                 />
               </div>
             )}
@@ -253,7 +252,7 @@ const TeacherInfo = () => {
                 <input
                   {...methods.register("FilterValue")}
                   type="text"
-                  placeholder="নাম, উইজার কোড দিয়ে খুঁজুন..."
+                  placeholder={translate("Search by name or user code...")}
                   className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-[13px] w-full focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white placeholder-gray-400"
                 />
               </div>
@@ -265,7 +264,7 @@ const TeacherInfo = () => {
                 type="button"
                 onClick={handleResetFilters}
                 className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors"
-                title="Reset Filters"
+                title={translate('Reset Filters')}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -280,9 +279,9 @@ const TeacherInfo = () => {
               {...methods.register("UserAction")}
               className="border border-gray-200 rounded-lg py-2 px-3 text-[13px] font-medium text-gray-600 bg-white w-full focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
             >
-              <option value="">সকল স্ট্যাটাস</option>
-              <option value="1">সক্রিয়</option>
-              <option value="0">নিষ্ক্রিয়</option>
+              <option value="">{translate('All Status')}</option>
+              <option value="1">{translate('Active')}</option>
+              <option value="0">{translate('Inactive')}</option>
             </select>
           </div>
         </div>
@@ -293,13 +292,13 @@ const TeacherInfo = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#f8fafc] border-y border-gray-100 text-gray-600">
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">ছবি</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] whitespace-nowrap">উইজার বিবরণ</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">উইজার কোড</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">পিতার নাম</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">স্ট্যাটাস</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">পদবী</th>
-                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">অ্যাকশন</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">{translate('Image')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] whitespace-nowrap">{translate('User Details')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">{translate('User Code')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center whitespace-nowrap">{translate('Father Name')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">{translate('Status')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">{translate('Designation')}</th>
+                  <th className="py-3.5 px-4 font-bold text-[13px] text-center">{translate('Action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -313,7 +312,7 @@ const TeacherInfo = () => {
                     }
 
                     const isActive = user.UserAction === 1;
-                    const statusText = isActive ? "Active" : "Inactive";
+                    const statusText = translate(isActive ? "Active" : "Inactive");
                     const statusClass = isActive
                       ? "bg-[#ecfdf5] text-[#059669]"
                       : "bg-[#fef2f2] text-[#dc2626]";
@@ -382,11 +381,11 @@ const TeacherInfo = () => {
                             <button
                               onClick={() => handleTeacherUpdateModel(user.UserID)}
                               className="w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                              title="Edit"
+                              title={translate('Edit')}
                             >
                               <SvgIcon name="FiEdit" size={15} />
                             </button>
-                            <button className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors" title="Delete">
+                            <button className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors" title={translate('Delete')}>
                               <SvgIcon name="FaTrash" size={13} />
                             </button>
                             {/* <button className="w-8 h-8 flex items-center justify-center bg-gray-50 text-gray-500 rounded-md hover:bg-gray-100 border border-gray-200 transition-colors" title="More">
@@ -400,7 +399,7 @@ const TeacherInfo = () => {
                 ) : (
                   <tr>
                     <td colSpan="7" className="text-center py-10 text-gray-500 bg-gray-50/50 text-[14px]">
-                      No teachers found
+                      {translate('No teachers found')}
                     </td>
                   </tr>
                 )}
@@ -412,7 +411,14 @@ const TeacherInfo = () => {
         {/* Pagination */}
         <div className="px-6 py-2 flex flex-col sm:flex-row justify-between items-center bg-white gap-4">
           <div className="text-[13px] text-gray-500 font-normal">
-            Showing <span className="font-semibold text-gray-700">{startRecord}</span> to <span className="font-semibold text-gray-700">{endRecord}</span> of <span className="font-semibold text-gray-700">{totalUsers}</span> teachers
+            {translate('Showing {start} to {end} of {total} teachers')
+              .split(/(\{start\}|\{end\}|\{total\})/)
+              .map((part, i) => {
+                const value = { '{start}': startRecord, '{end}': endRecord, '{total}': totalUsers }[part];
+                return value !== undefined
+                  ? <span key={i} className="font-semibold text-gray-700">{value}</span>
+                  : part;
+              })}
           </div>
 
           <div className="flex items-center gap-4">
@@ -425,7 +431,7 @@ const TeacherInfo = () => {
               value={itemPerPage}
             >
               {[10, 20, 50].map((num) => (
-                <option key={num} value={num}>{num} / page</option>
+                <option key={num} value={num}>{num} / {translate('page')}</option>
               ))}
             </select>
 

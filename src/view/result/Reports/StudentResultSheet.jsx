@@ -89,6 +89,7 @@ const TRANSLATIONS = {
         jointMethods: { average: "সমন্বিত গড় পদ্ধতি", percentage: "শতকরা হার পদ্ধতি" },
         jointLegend: (method, exams) => `যৌথ ফলাফল${method ? ` (${method})` : ""}: ${exams}`,
         jointExamCol: "পরীক্ষা",
+        jointExamTotalCol: "পরীক্ষার মোট",
         jointFinal: "চূড়ান্ত",
         pageOptions: "পেজ অপশন",
         everyPageHeader: "প্রতি পেজে হেডার দেখাও",
@@ -122,6 +123,7 @@ const TRANSLATIONS = {
         jointMethods: { average: "Combined average method", percentage: "Percentage method" },
         jointLegend: (method, exams) => `Joint result${method ? ` (${method})` : ""}: ${exams}`,
         jointExamCol: "Exam",
+        jointExamTotalCol: "Exam Total",
         jointFinal: "Final",
     },
     ar: {
@@ -148,6 +150,7 @@ const TRANSLATIONS = {
         jointMethods: { average: "طريقة المتوسط المجمع", percentage: "طريقة النسبة المئوية" },
         jointLegend: (method, exams) => `نتيجة مشتركة${method ? ` (${method})` : ""}: ${exams}`,
         jointExamCol: "الامتحان",
+        jointExamTotalCol: "مجموع الامتحان",
         jointFinal: "النهائي",
     },
 };
@@ -1087,6 +1090,8 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     const jointResult = reportData?.jointResult || null;
     const jointExams = Array.isArray(jointResult?.exams) ? jointResult.exams : [];
     const hasJoint = jointExams.length > 0 && !isShort;
+    // যৌথ ফলাফলে প্রতিটি পরীক্ষার নিজের মোট আলাদা কলামে (মোট কলামে সব পরীক্ষার সমন্বিত মোট)
+    const hasExamTotal = hasJoint && showCol.total;
 
     // যৌথ average: শুধু টার্গেট (বর্তমান) পরীক্ষার AverageSubsonkha দিয়ে ভাগ
     const jointAverageDivisor = Number(conditionAverage?.AverageSubsonkha) || 0;
@@ -1112,6 +1117,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             (showCol.admission ? COL.admission : 0) +
             (showCol.id ? COL.id : 0) +
             (hasJoint ? JOINT_LABEL_W : 0) +
+            (hasExamTotal ? COL.total : 0) +
             (showCol.total ? COL.total : 0) +
             (showCol.gpa ? COL.gpa : 0) +
             (showCol.grade ? COL.grade : 0) +
@@ -1121,7 +1127,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         const share = Math.floor((PAGE_W - 8 - fixed) / n);
         return Math.max(SUBJECT_MIN_W, Math.min(maxW, share));
     }, [
-        isLandscape, subjectPassNumbers.length, PAGE_W, COL, JOINT_LABEL_W, hasJoint, nameW,
+        isLandscape, subjectPassNumbers.length, PAGE_W, COL, JOINT_LABEL_W, hasJoint, hasExamTotal, nameW,
         showCol.sl, showCol.admission, showCol.id, showCol.name,
         showCol.total, showCol.gpa, showCol.grade, showCol.pos,
     ]);
@@ -1133,6 +1139,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             (showCol.admission ? COL.admission : 0) +
             (showCol.id ? COL.id : 0) +
             (hasJoint ? JOINT_LABEL_W : 0) +
+            (hasExamTotal ? COL.total : 0) +
             (showCol.total ? COL.total : 0) +
             (showCol.gpa ? COL.gpa : 0) +
             (showCol.grade ? COL.grade : 0) +
@@ -1141,7 +1148,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
         const rest = PAGE_W - 6 - fixedNoName - (subjectColW || 0) * subjectPassNumbers.length;
         return Math.max(nameW, rest);
     }, [
-        isLandscape, nameW, PAGE_W, COL, JOINT_LABEL_W, hasJoint, subjectColW, subjectPassNumbers.length,
+        isLandscape, nameW, PAGE_W, COL, JOINT_LABEL_W, hasJoint, hasExamTotal, subjectColW, subjectPassNumbers.length,
         showCol.sl, showCol.admission, showCol.id, showCol.total, showCol.gpa, showCol.grade, showCol.pos,
     ]);
 
@@ -1594,6 +1601,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             {subjectPassNumbers.map((_, i) => (
                 <col key={i} style={subjectColW ? { width: `${subjectColW}px` } : undefined} />
             ))}
+            {hasExamTotal && <col style={{ width: `${COL.total}px` }} />}
             {showCol.total && <col style={{ width: `${COL.total}px` }} />}
             {showCol.gpa && <col style={{ width: `${COL.gpa}px` }} />}
             {showCol.grade && <col style={{ width: `${COL.grade}px` }} />}
@@ -1629,6 +1637,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                     }}>{getSubjectLabel(subject, lang, t.subjectFallback)}</span>
                 </th>
             ))}
+            {hasExamTotal && <th style={{ ...thStrong, whiteSpace: "normal", lineHeight: 1.2 }}>{t.jointExamTotalCol}</th>}
             {showCol.total && <th style={thStrong}>{LABELS.total}</th>}
             {showCol.gpa && <th style={thStrong}>{LABELS.gpa}</th>}
             {showCol.grade && <th style={thStrong}>{LABELS.grade}</th>}
@@ -1786,6 +1795,33 @@ export default function StudentResultSheet({ reportData, query, labels }) {
             );
         };
 
+        // প্রতি পরীক্ষার সারির নিজের মোট: যুক্ত পরীক্ষা = ওই সারির নম্বর যোগ, চূড়ান্ত সারি = বর্তমান পরীক্ষার মোট
+        const renderExamTotal = (r, edge) => {
+            const isFinal = r === span - 1;
+            let value = total;
+            if (!isFinal) {
+                let sum = 0;
+                let filledCount = 0;
+                for (let mi = 0; mi < subjectCount; mi++) {
+                    if (subjectPassNumbers[mi] && isKerat(subjectPassNumbers[mi])) continue;
+                    const val = userJointMarks?.[mi]?.[r];
+                    if (!isFilled(val)) continue;
+                    const n = Number(val);
+                    if (!Number.isFinite(n)) continue;
+                    sum += n;
+                    filledCount++;
+                }
+                value = filledCount ? sum : null;
+            }
+            return (
+                <td style={{
+                    ...subTd, ...edge, ...bg(isFinal ? C.primarySoft : rowBg),
+                    fontSize: fs(isFinal ? 13 : 12), fontWeight: isFinal ? 700 : 500,
+                    color: value == null ? C.muted : (isFinal ? C.primaryDark : C.text),
+                }}>{value == null ? "–" : num(value)}</td>
+            );
+        };
+
         const renderLabel = (r, edge) => {
             const isFinal = r === span - 1;
             return (
@@ -1824,6 +1860,8 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                     {Array.from({ length: subjectCount }).map((__, mi) =>
                         isFinal ? renderFinalMark(mi, edge) : renderSourceMark(mi, r, edge)
                     )}
+
+                    {hasExamTotal && renderExamTotal(r, edge)}
 
                     {isFirst && showCol.total && (
                         <td rowSpan={span} style={{ ...spanTd, ...bg(C.primaryFaint), fontWeight: 700 }}>{num(displayTotal)}</td>
