@@ -1372,6 +1372,25 @@ const useTranslate = () => {
     "Unable to find the user. Please try again.": "ইউজার খুঁজতে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
     "Select a user to open": "তথ্য দেখতে একজন ইউজার নির্বাচন করুন",
     "Showing the first 20 matches. Type more to narrow the search.": "প্রথম ২০টি ফলাফল দেখানো হচ্ছে। আরও লিখে খোঁজ ছোট করুন।",
+
+    // ---- Teacher list (TeacherInfo) ----
+    "View and manage the teachers in the system": "সিস্টেমের শিক্ষক পরিচালনা ও দেখুন",
+    "Create Teacher": "শিক্ষক তৈরি করুন",
+    "Update Teacher": "শিক্ষক আপডেট করুন",
+    "By Designation": "পদবী হিসাবে",
+    "Select Designation": "পদবী নির্বাচন করুন",
+    "Search by name or user code...": "নাম, ইউজার কোড দিয়ে খুঁজুন...",
+    "Reset Filters": "ফিল্টার রিসেট করুন",
+    "All Status": "সকল স্ট্যাটাস",
+    "User Details": "ইউজার বিবরণ",
+    "Loading users...": "ইউজার লোড হচ্ছে...",
+    "Error loading data": "ডাটা লোড করতে সমস্যা হয়েছে",
+    "No teachers found": "কোনো শিক্ষক পাওয়া যায়নি",
+    "Showing {start} to {end} of {total} teachers": "মোট {total} জন শিক্ষকের মধ্যে {start} থেকে {end} দেখানো হচ্ছে",
+    "page": "পৃষ্ঠা",
+    "User activated successfully": "ইউজার সফলভাবে সক্রিয় করা হয়েছে",
+    "User deactivated successfully": "ইউজার সফলভাবে নিষ্ক্রিয় করা হয়েছে",
+    "Failed to update user status": "ইউজারের স্ট্যাটাস আপডেট করা যায়নি",
   };
 
   return (key) =>
