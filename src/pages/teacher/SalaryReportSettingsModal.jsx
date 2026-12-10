@@ -179,6 +179,17 @@ const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply })
             </div>
           )}
 
+          {id === 'slip' && (
+            <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+              <p className="mb-2 text-xs font-semibold text-violet-700">বেতন স্লিপের অপশন</p>
+              <label className={labelCls}>প্রতি পাতায় কপি</label>
+              <select value={Number(draft.slipCopies ?? 2)} onChange={(e) => change({ slipCopies: Number(e.target.value) })} className={inputCls}>
+                <option value={2}>২ কপি — শিক্ষকের কপি + অফিস কপি (A4 এর অর্ধেকে)</option>
+                <option value={1}>১ কপি (A5 কাগজের জন্য ভালো)</option>
+              </select>
+            </div>
+          )}
+
           {id === 4 && (
             <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
               <p className="mb-2 text-xs font-semibold text-violet-700">তালিকার অপশন</p>

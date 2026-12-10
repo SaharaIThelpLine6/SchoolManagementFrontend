@@ -64,6 +64,8 @@ export const DEFAULT_SETTINGS = {
   // ৭ নং: এক পাতায় কয়জন উস্তাদ, আর কয় দিনের সারি
   attendanceCols: 3,
   attendanceDays: 31,
+  // বেতন স্লিপ: প্রতি পাতায় কয় কপি (২ = শিক্ষকের কপি + অফিস কপি, A4 এর অর্ধেকে)
+  slipCopies: 2,
 };
 
 const keyOf = (reportId) => `salaryReportSettings:${reportId}`;

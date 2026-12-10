@@ -2,9 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MoneyInput } from './MoneyInput';
 import { StatusBadge } from './StatusBadge';
 import { SummaryCard } from './SummaryCard';
-import { ReceiptView } from './ReceiptView';
+import { SalarySlipPrint } from './SalarySlipPrint';
 import { TeacherSelect } from './TeacherSelect';
 import { Modal } from './Modal';
+import { ConfirmDialog } from './ConfirmDialog';
+import {
+  PaymentStatusPill,
+  PaymentDetailDrawer,
+  EditPaymentModal,
+  ReversePaymentModal,
+  paymentStateOf,
+} from './PaymentParts';
 import { LABELS } from '../../helper/labels';
 import {
   formatDate,
@@ -28,6 +36,9 @@ import {
   useGetMonthStatusQuery,
   useGetTeacherSummaryQuery,
   useGetYearsQuery,
+  useDeletePaymentMutation,
+  useApprovePaymentsMutation,
+  useReversePaymentMutation,
 } from '../../features/teachers/teachersSlice';
 import {
   useGetGeneralLedgersByCAIDQuery,
@@ -79,6 +90,21 @@ export const PaymentsPage = () => {
   // Filters
   const [searchCode, setSearchCode] = useState('');
   const [searchDate, setSearchDate] = useState('');
+  // সার্ভারে খোঁজা: টাইপ থামার ৪০০ms পর রিকোয়েস্ট
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(searchCode.trim()), 400);
+    return () => window.clearTimeout(t);
+  }, [searchCode]);
+  const [statusTab, setStatusTab] = useState(''); // '' | PENDING | APPROVED | REVERSED
+
+  // ✅ অনুমোদন পদ্ধতি
+  const [detailPayment, setDetailPayment] = useState(null); // ড্রয়ার
+  const [editPayment, setEditPayment] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [approveTargets, setApproveTargets] = useState(null); // payment[] (নিশ্চিতকরণ)
+  const [reverseTarget, setReverseTarget] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set()); // একসাথে অনুমোদনের জন্য
 
   // ✅ Pagination states
   const [page, setPage] = useState(1);
@@ -98,7 +124,9 @@ export const PaymentsPage = () => {
   const [bulkAmount, setBulkAmount] = useState('');
   const [unallocatedNotice, setUnallocatedNotice] = useState(0);
   const [monthInputs, setMonthInputs] = useState({});
-  const [filterMode, setFilterMode] = useState('all');
+  // ✅ শুরুতে শুধু বাকি মাস দেখাবে (১২ মাসের লম্বা তালিকা নয়)
+  const [filterMode, setFilterMode] = useState('due');
+  const [confirmDetails, setConfirmDetails] = useState(null); // সেভের আগে নিশ্চিতকরণ
   const [submitError, setSubmitError] = useState('');
 
   const addToast = (kind, text) => {
@@ -136,12 +164,14 @@ export const PaymentsPage = () => {
   /* ---------------- Payments History (pagination) ---------------- */
   const historyParams = useMemo(() => {
     const p = { Page: page, Limit: limit };
+    if (statusTab) p.Status = statusTab;
+    if (debouncedSearch) p.Search = debouncedSearch;
     if (searchDate) {
       p.From = searchDate;
       p.To = searchDate;
     }
     return p;
-  }, [searchDate, page, limit]);
+  }, [searchDate, page, limit, statusTab, debouncedSearch]);
 
   const {
     data: paymentsRes,
@@ -163,15 +193,73 @@ export const PaymentsPage = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [searchDate, limit]);
+  }, [searchDate, limit, statusTab, debouncedSearch]);
 
-  const filteredPayments = useMemo(() => {
-    if (!searchCode) return payments;
-    const q = searchCode.trim().toLowerCase();
-    return payments.filter((p) =>
-      String(p.userCode ?? '').toLowerCase().includes(q)
-    );
-  }, [payments, searchCode]);
+  // খোঁজা এখন সার্ভারে হয় (সব পেজ জুড়ে), তাই এখানে আর ফিল্টার নেই
+  const filteredPayments = payments;
+  const pendingCount = toNum(paymentsRes?.pendingCount);
+
+  // পেজ/ফিল্টার বদলালে আগের সিলেকশন মুছে যাবে
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [paymentsRes]);
+
+  // ড্রয়ার খোলা থাকলে তালিকা রিফ্রেশের পর নতুন ডাটা দেখাক
+  useEffect(() => {
+    if (!detailPayment) return;
+    const fresh = payments.find((p) => p.paymentId === detailPayment.paymentId);
+    if (fresh && fresh !== detailPayment) setDetailPayment(fresh);
+  }, [payments, detailPayment]);
+
+  const pendingOnPage = filteredPayments.filter((p) => paymentStateOf(p) === 'PENDING');
+  const allPendingSelected = pendingOnPage.length > 0 && pendingOnPage.every((p) => selectedIds.has(p.paymentId));
+  const toggleSelect = (id) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleSelectAll = () =>
+    setSelectedIds(allPendingSelected ? new Set() : new Set(pendingOnPage.map((p) => p.paymentId)));
+
+  /* ---------------- Approval actions ---------------- */
+  const handleConfirmApprove = async () => {
+    const ids = (approveTargets ?? []).map((p) => p.paymentId);
+    try {
+      const res = await approvePayments({ PaymentIDs: ids }).unwrap();
+      addToast('success', `${toBengaliDigits(toNum(res?.count))} টি পেমেন্ট অনুমোদিত হয়েছে`);
+      setSelectedIds(new Set());
+    } catch (err) {
+      addToast('error', err?.data?.error ?? 'অনুমোদন করতে সমস্যা হয়েছে');
+    } finally {
+      setApproveTargets(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    const target = deleteTarget;
+    try {
+      await deletePayment(target.paymentId).unwrap();
+      addToast('success', `${target.receiptNo} ডিলিট করা হয়েছে`);
+      if (detailPayment?.paymentId === target.paymentId) setDetailPayment(null);
+    } catch (err) {
+      addToast('error', err?.data?.error ?? 'ডিলিট করতে সমস্যা হয়েছে');
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
+  const handleConfirmReverse = async (reason) => {
+    const target = reverseTarget;
+    try {
+      await reversePayment({ paymentId: target.paymentId, ReverseReason: reason }).unwrap();
+      addToast('success', `${target.receiptNo} বাতিল করা হয়েছে`);
+      setReverseTarget(null);
+    } catch (err) {
+      addToast('error', err?.data?.error ?? 'বাতিল করতে সমস্যা হয়েছে');
+    }
+  };
 
   /* ---------------- Month Status ---------------- */
   const uidNum = Number(selectedUserId);
@@ -195,6 +283,10 @@ export const PaymentsPage = () => {
   );
 
   const [createPayment, { isLoading: isCreating }] = useCreatePaymentMutation();
+  const [deletePayment, { isLoading: isDeleting }] = useDeletePaymentMutation();
+  const [approvePayments, { isLoading: isApproving }] = useApprovePaymentsMutation();
+  const [reversePayment, { isLoading: isReversing }] = useReversePaymentMutation();
+  const actionBusy = isDeleting || isApproving || isReversing;
 
   const yearInfo = monthStatusRes?.year ?? null;
 
@@ -248,11 +340,32 @@ export const PaymentsPage = () => {
     setSubmitError('');
   };
 
+  // আজকের মাসের পরের মাস = অগ্রিম
+  const nowKey = (() => {
+    const d = new Date();
+    return d.getFullYear() * 12 + (d.getMonth() + 1);
+  })();
+  const isFutureRow = (r) => r.yearValue > 0 && r.monthValue > 0 && r.yearValue * 12 + r.monthValue > nowKey;
+  const isCurrentRow = (r) => r.yearValue > 0 && r.monthValue > 0 && r.yearValue * 12 + r.monthValue === nowKey;
+
+  // শুধু চলতি মাসের বাকি
+  const handlePayCurrentMonth = () => {
+    const row = allMonthRows.find(isCurrentRow);
+    if (!row) return setSubmitError('চলতি মাস এই বছরে নেই — মাসের ঘরে নিজে টাকা লিখুন');
+    if (!row.hasSheet) return setSubmitError('চলতি মাসের বেতনশীট এখনো তৈরি হয়নি');
+    if (row.due <= 0) return setSubmitError('চলতি মাসের বেতন ইতিমধ্যে পরিশোধিত');
+    setMonthInputs({ [row.monthId]: row.due });
+    setBulkAmount(row.due);
+    setUnallocatedNotice(0);
+    setSubmitError('');
+  };
+
+  // ✅ আজ পর্যন্ত সব বাকি — ভবিষ্যতের (অগ্রিম) মাস বাদ
   const handlePayAllDue = () => {
     const next = {};
     let total = 0;
     for (const r of filteredMonthRows) {
-      if (r.hasSheet && r.due > 0) {
+      if (r.hasSheet && r.due > 0 && !isFutureRow(r)) {
         next[r.monthId] = r.due;
         total += r.due;
       }
@@ -315,6 +428,13 @@ export const PaymentsPage = () => {
     if (details.length === 0)
       return setSubmitError('কোনো মাসে পরিমাণ দেওয়া হয়নি');
 
+    // ✅ সরাসরি সেভ নয়: আগে মাসের তালিকা দেখিয়ে নিশ্চিত করা
+    setConfirmDetails(details);
+  };
+
+  const doCreatePayment = async () => {
+    const details = confirmDetails ?? [];
+    setConfirmDetails(null);
     try {
       const res = await createPayment({
         UserID: Number(selectedUserId),
@@ -330,7 +450,7 @@ export const PaymentsPage = () => {
         LABELS.paymentsPage.toastPaymentSaved.replace(
           '{receiptNo}',
           res?.data?.ReceiptNo ?? ''
-        )
+        ) + ' · অনুমোদনের অপেক্ষায়'
       );
       closeModal();
       setReceiptPayment(mapPayment(res.data));
@@ -368,9 +488,32 @@ export const PaymentsPage = () => {
 
       {/* ============ History ============ */}
       <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 space-y-3 sm:space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900">
-          পেমেন্ট হিস্ট্রি
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900">পেমেন্ট হিস্ট্রি</h2>
+          {/* স্ট্যাটাস ট্যাব */}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              ['', 'সব'],
+              ['PENDING', 'অপেক্ষমাণ'],
+              ['APPROVED', 'সফল'],
+              ['REVERSED', 'বাতিল'],
+            ].map(([key, label]) => (
+              <button
+                key={key || 'all'}
+                type="button"
+                onClick={() => setStatusTab(key)}
+                className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-full border transition ${statusTab === key ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+              >
+                {label}
+                {key === 'PENDING' && pendingCount > 0 && (
+                  <span className={`min-w-[18px] px-1 rounded-full text-[10px] leading-[18px] ${statusTab === key ? 'bg-white text-indigo-700' : 'bg-amber-500 text-white'}`}>
+                    {toBengaliDigits(pendingCount)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <div className="relative flex-1 min-w-0">
@@ -379,7 +522,7 @@ export const PaymentsPage = () => {
             </span>
             <input
               type="text"
-              placeholder="শিক্ষকের কোড..."
+              placeholder="শিক্ষকের কোড বা নাম..."
               value={searchCode}
               onChange={(e) => setSearchCode(e.target.value)}
               className="w-full pl-9 h-10 px-3 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500/30"
@@ -413,22 +556,78 @@ export const PaymentsPage = () => {
           </div>
         ) : (
           <>
+            {/* একসাথে অনুমোদন বার */}
+            {selectedIds.size > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                <span className="text-xs font-medium text-emerald-800">
+                  {toBengaliDigits(selectedIds.size)} টি অপেক্ষমাণ পেমেন্ট নির্বাচিত
+                </span>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setSelectedIds(new Set())} className="px-3 py-1.5 text-xs text-slate-600 bg-white border rounded-lg hover:bg-slate-50">
+                    বাদ দিন
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => setApproveTargets(filteredPayments.filter((p) => selectedIds.has(p.paymentId)))}
+                    className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    নির্বাচিতগুলো অনুমোদন দিন
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* ✅ Mobile-এ table horizontal scroll থাকবে কিন্তু পুরো page-এ নয় */}
             <div className="overflow-x-auto rounded-lg border border-slate-200 -mx-1 px-1 sm:mx-0 sm:px-0">
               <table className="w-full text-xs sm:text-sm text-left">
                 <thead className="bg-slate-50 text-slate-600 border-b">
                   <tr>
+                    <th className="py-2 pl-2 sm:pl-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={allPendingSelected}
+                        disabled={pendingOnPage.length === 0}
+                        onChange={toggleSelectAll}
+                        title="এই পেজের সব অপেক্ষমাণ পেমেন্ট নির্বাচন"
+                        className="h-4 w-4 accent-emerald-600 disabled:opacity-30"
+                      />
+                    </th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">তারিখ</th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">রিসিপ্ট</th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">শিক্ষক</th>
+                    <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap hidden lg:table-cell">অ্যাকাউন্টের ধরণ</th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap hidden md:table-cell">অ্যাকাউন্ট</th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold text-right whitespace-nowrap">পরিমাণ</th>
-                    <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold text-center whitespace-nowrap">রশিদ</th>
+                    <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold text-center whitespace-nowrap">স্ট্যাটাস</th>
+                    <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold text-center whitespace-nowrap">অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filteredPayments.map((p) => (
-                    <tr key={p.paymentId} className="hover:bg-slate-50">
+                  {filteredPayments.map((p) => {
+                    const state = paymentStateOf(p);
+                    // বাটন/চেকবক্সে ক্লিক করলে সারির ড্রয়ার খুলবে না
+                    const stop = (fn) => (e) => {
+                      e.stopPropagation();
+                      fn();
+                    };
+                    return (
+                    <tr
+                      key={p.paymentId}
+                      onClick={() => setDetailPayment(p)}
+                      className={`cursor-pointer transition-colors hover:bg-indigo-50/50 ${state === 'REVERSED' ? 'opacity-60' : ''} ${selectedIds.has(p.paymentId) ? 'bg-emerald-50/60' : ''}`}
+                      title="বিস্তারিত দেখতে ক্লিক করুন"
+                    >
+                      <td className="py-2 pl-2 sm:pl-3" onClick={(e) => e.stopPropagation()}>
+                        {state === 'PENDING' && (
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(p.paymentId)}
+                            onChange={() => toggleSelect(p.paymentId)}
+                            className="h-4 w-4 accent-emerald-600"
+                          />
+                        )}
+                      </td>
                       <td className="py-2 px-2 sm:py-2.5 sm:px-3 whitespace-nowrap text-xs">
                         {formatDate(p.paymentDate)}
                       </td>
@@ -436,25 +635,52 @@ export const PaymentsPage = () => {
                         {p.receiptNo}
                       </td>
                       <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs">
-                        {p.userName || `ID: ${p.userId}`}
+                        <p className="font-medium text-slate-900">{p.userName || `ID: ${p.userId}`}</p>
+                        {p.userCode && <p className="text-[11px] text-slate-500">কোড: {toBengaliDigits(p.userCode)}</p>}
                       </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-500 hidden md:table-cell">
-                        {p.subsidiaryLedger?.slName || '-'} (
-                        {p.generalLedger?.glName || '-'})
+                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden lg:table-cell">
+                        {p.glName || '—'}
+                      </td>
+                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden md:table-cell">
+                        {p.slName || '—'}
                       </td>
                       <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-right font-bold text-xs whitespace-nowrap">
                         {formatMoney(p.totalAmount)}
                       </td>
                       <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-center">
-                        <button
-                          onClick={() => setReceiptPayment(p)}
-                          className="text-indigo-600 hover:underline text-xs whitespace-nowrap"
-                        >
-                          দেখুন
-                        </button>
+                        <PaymentStatusPill payment={p} />
+                      </td>
+                      <td className="py-2 px-2 sm:py-2.5 sm:px-3">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={stop(() => setReceiptPayment(p))}
+                            className="px-2 py-1 text-[11px] text-indigo-600 rounded hover:bg-indigo-50 whitespace-nowrap"
+                          >
+                            দেখুন
+                          </button>
+                          {state === 'PENDING' && (
+                            <>
+                              <button onClick={stop(() => setEditPayment(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-slate-700 rounded hover:bg-slate-100 disabled:opacity-50">
+                                এডিট
+                              </button>
+                              <button onClick={stop(() => setDeleteTarget(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-red-600 rounded hover:bg-red-50 disabled:opacity-50">
+                                ডিলিট
+                              </button>
+                              <button onClick={stop(() => setApproveTargets([p]))} disabled={actionBusy} className="px-2 py-1 text-[11px] font-medium text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:opacity-50 whitespace-nowrap">
+                                অনুমোদন
+                              </button>
+                            </>
+                          )}
+                          {state === 'APPROVED' && (
+                            <button onClick={stop(() => setReverseTarget(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-red-600 rounded hover:bg-red-50 disabled:opacity-50">
+                              বাতিল
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -697,6 +923,13 @@ export const PaymentsPage = () => {
 
               <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
                 <button
+                  onClick={handlePayCurrentMonth}
+                  className="px-2.5 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-emerald-200"
+                  title="শুধু চলতি মাসের বাকি বেতন বসবে"
+                >
+                  চলতি মাস
+                </button>
+                <button
                   onClick={handleAutoDistribute}
                   className="px-2.5 py-1.5 bg-indigo-100 text-indigo-700 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-indigo-200"
                 >
@@ -706,7 +939,7 @@ export const PaymentsPage = () => {
                   onClick={handlePayAllDue}
                   className="px-2.5 py-1.5 bg-teal-100 text-teal-700 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-teal-200"
                 >
-                  সব বাকি
+                  আজ পর্যন্ত সব বাকি
                 </button>
                 <button
                   onClick={resetInputs}
@@ -785,6 +1018,16 @@ export const PaymentsPage = () => {
                           className="hover:bg-slate-50"
                         >
                           <td className="py-2.5 px-1.5 sm:px-3 font-medium whitespace-nowrap overflow-hidden">
+                            {isFutureRow(row) && (
+                              <span className="mr-1 rounded bg-amber-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-800" title="ভবিষ্যতের মাস — অগ্রিম পরিশোধ">
+                                অগ্রিম
+                              </span>
+                            )}
+                            {isCurrentRow(row) && (
+                              <span className="mr-1 rounded bg-emerald-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-semibold text-emerald-800">
+                                চলতি
+                              </span>
+                            )}
                             {row.monthName}{' '}
                             <span className="text-slate-500 text-[9px] sm:text-xs">
                               ({toBengaliDigits(
@@ -854,21 +1097,147 @@ export const PaymentsPage = () => {
         </Modal>
       )}
 
-      {/* Receipt Modal */}
-      <ReceiptView
-        payment={receiptPayment}
-        teacher={teachers.find(
-          (t) => Number(t.userId) === Number(receiptPayment?.userId)
-        )}
-        isOpen={Boolean(receiptPayment)}
-        onClose={() => setReceiptPayment(null)}
+      {/* ✅ বিস্তারিত ড্রয়ার */}
+      <PaymentDetailDrawer
+        payment={detailPayment}
+        onClose={() => setDetailPayment(null)}
+        busy={actionBusy}
+        onReceipt={(p) => setReceiptPayment(p)}
+        onEdit={(p) => setEditPayment(p)}
+        onDelete={(p) => setDeleteTarget(p)}
+        onApprove={(p) => setApproveTargets([p])}
+        onReverse={(p) => setReverseTarget(p)}
       />
+
+      <EditPaymentModal
+        payment={editPayment}
+        onClose={() => setEditPayment(null)}
+        onSaved={() => {
+          addToast('success', `${editPayment?.receiptNo ?? ''} আপডেট হয়েছে`);
+          setEditPayment(null);
+        }}
+      />
+
+      <ReversePaymentModal
+        payment={reverseTarget}
+        busy={isReversing}
+        onClose={() => setReverseTarget(null)}
+        onConfirm={handleConfirmReverse}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="পেমেন্ট ডিলিট"
+        message={deleteTarget ? `${deleteTarget.receiptNo} (${formatMoney(deleteTarget.totalAmount)}) স্থায়ীভাবে মুছে যাবে। এটা আর ফেরানো যাবে না।` : ''}
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(approveTargets)}
+        onClose={() => setApproveTargets(null)}
+        onConfirm={handleConfirmApprove}
+        title="পেমেন্ট অনুমোদন"
+        message={
+          approveTargets
+            ? `${toBengaliDigits(approveTargets.length)} টি পেমেন্ট (মোট ${formatMoney(approveTargets.reduce((a, p) => a + toNum(p.totalAmount), 0))}) অনুমোদন করবেন? অনুমোদনের পর আর এডিট বা ডিলিট করা যাবে না, শুধু বাতিল করা যাবে।`
+            : ''
+        }
+        variant="primary"
+      />
+
+      {/* Receipt Modal */}
+      {/* ✅ পেশাদার বেতন স্লিপ (খাতভিত্তিক, ২ কপি) */}
+      {receiptPayment && (
+        <SalarySlipPrint
+          payment={receiptPayment}
+          teacher={teachers.find(
+            (t) => Number(t.userId) === Number(receiptPayment?.userId)
+          )}
+          onClose={() => setReceiptPayment(null)}
+        />
+      )}
+
+      {/* ✅ সেভের আগে নিশ্চিতকরণ: কোন মাসে কত যাচ্ছে */}
+      {confirmDetails && (
+        <Modal
+          isOpen={Boolean(confirmDetails)}
+          onClose={() => setConfirmDetails(null)}
+          title="পেমেন্ট নিশ্চিত করুন"
+          subtitle={teachers.find((t) => Number(t.userId) === Number(selectedUserId))?.name ?? ''}
+          size="lg"
+          footer={
+            <div className="flex w-full justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDetails(null)} className="px-4 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-100">
+                ফিরে যান
+              </button>
+              <button type="button" onClick={doCreatePayment} disabled={isCreating} className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50">
+                {isCreating ? '...' : 'নিশ্চিত, সেভ করুন'}
+              </button>
+            </div>
+          }
+        >
+          {(() => {
+            const rowsById = new Map(allMonthRows.map((r) => [r.monthId, r]));
+            const futureCount = confirmDetails.filter((d) => {
+              const r = rowsById.get(d.MonthID);
+              return r && isFutureRow(r);
+            }).length;
+            const total = confirmDetails.reduce((a, d) => a + toNum(d.Amount), 0);
+            return (
+              <div className="space-y-3">
+                <div className="rounded-lg border border-slate-200 overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-600 border-b">
+                      <tr>
+                        <th className="text-left font-semibold px-3 py-2">মাস</th>
+                        <th className="text-right font-semibold px-3 py-2">পরিমাণ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {confirmDetails.map((d) => {
+                        const r = rowsById.get(d.MonthID);
+                        const future = r && isFutureRow(r);
+                        return (
+                          <tr key={d.MonthID} className={future ? 'bg-amber-50' : ''}>
+                            <td className="px-3 py-2">
+                              {r?.monthName} {toBengaliDigits(r?.yearValue || '')}
+                              {future && <span className="ml-2 text-[11px] font-semibold text-amber-800">অগ্রিম</span>}
+                            </td>
+                            <td className="px-3 py-2 text-right font-medium">{formatMoney(d.Amount)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-slate-50 border-t font-bold">
+                        <td className="px-3 py-2">মোট ({toBengaliDigits(confirmDetails.length)} মাস)</td>
+                        <td className="px-3 py-2 text-right text-indigo-700">{formatMoney(total)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                {futureCount > 0 && (
+                  <p className="rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-xs text-amber-900">
+                    ⚠ {toBengaliDigits(futureCount)} টি ভবিষ্যতের মাসের অগ্রিম বেতন দিচ্ছেন। নিশ্চিত না হলে ফিরে গিয়ে ঠিক করুন।
+                  </p>
+                )}
+                {confirmDetails.length > 1 && (
+                  <p className="text-xs text-slate-500">একাধিক মাস: প্রিন্টে প্রথমে সংক্ষিপ্ত রশিদ, তারপর প্রতি মাসের আলাদা বেতন স্লিপ আসবে।</p>
+                )}
+                <p className="text-xs text-slate-500">সেভের পর পেমেন্ট অনুমোদনের অপেক্ষায় থাকবে।</p>
+              </div>
+            );
+          })()}
+        </Modal>
+      )}
 
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg ${toast.kind === 'error' ? 'bg-red-600' : 'bg-slate-900'
-            }`}
+          role="status"
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[9999] max-w-[92vw] rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-xl ${toast.kind === 'error' ? 'bg-red-600' : toast.kind === 'success' ? 'bg-emerald-600' : 'bg-slate-900'}`}
         >
           {toast.text}
         </div>

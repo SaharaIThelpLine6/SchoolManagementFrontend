@@ -20,6 +20,18 @@ const PersonalRegisterPaper = ({ data, teacher, settings, institute, title }) =>
     return m;
   }, [data]);
 
+  // মাস -> (খাত -> মন্তব্য)
+  const remarkByMonth = useMemo(() => {
+    const m = new Map();
+    for (const d of data?.details ?? []) {
+      if (!d.Remarks) continue;
+      const mid = Number(d.MonthID);
+      if (!m.has(mid)) m.set(mid, new Map());
+      m.get(mid).set(Number(d.HeadID), d.Remarks);
+    }
+    return m;
+  }, [data]);
+
   const heads = useMemo(() => {
     const sumOf = (hid) =>
       [...byMonth.values()].reduce((a, mm) => a + Math.abs(mm.get(Number(hid)) || 0), 0);
@@ -81,12 +93,16 @@ const PersonalRegisterPaper = ({ data, teacher, settings, institute, title }) =>
           ) : (
             rows.map(({ m, monthly, prev, total, paid, due }) => {
               const amounts = byMonth.get(Number(m.MonthID));
+              const remarks = remarkByMonth.get(Number(m.MonthID));
               return (
                 <tr key={m.MonthID} style={{ height: '2.6em' }}>
                   <td className={td}>{m.MonthName}</td>
                   {heads.map((h) => (
                     <td key={h.HeadID} className={tdC}>
                       {bnAmount(amounts?.get(Number(h.HeadID)) || 0)}
+                      {remarks?.get(Number(h.HeadID)) && (
+                        <div style={{ fontSize: '0.72em', lineHeight: 1.15 }}>({remarks.get(Number(h.HeadID))})</div>
+                      )}
                     </td>
                   ))}
                   <td className={tdC}>{bnAmount(monthly)}</td>

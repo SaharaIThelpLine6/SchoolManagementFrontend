@@ -1,5 +1,11 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { paymentSlice } from "../payment/paymentSlice";
+import { teachersSlice } from "../teachers/teachersSlice";
+
+// ইউজার (শিক্ষক/স্টাফ) বদলালে আলাদা api (teachersSlice) এর ক্যাশও রিফ্রেশ করতে হয়:
+// RTK tag শুধু নিজের createApi-র ভেতরে কাজ করে
+const refreshTeacherCaches = (dispatch) =>
+  dispatch(teachersSlice.util.invalidateTags(['Teacher', 'SalaryReport', 'Payment']));
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -136,6 +142,7 @@ export const userTypeSlice = createApi({
           dispatch(
             paymentSlice.util.invalidateTags(['MadrashaQuotaInfo'])
           );
+          refreshTeacherCaches(dispatch);
         } catch (err) {
           console.error(err);
         }
@@ -169,6 +176,7 @@ export const userTypeSlice = createApi({
           dispatch(
             paymentSlice.util.invalidateTags(['MadrashaQuotaInfo'])
           );
+          refreshTeacherCaches(dispatch);
         } catch (err) {
           console.error(err);
         }
@@ -272,6 +280,15 @@ export const userTypeSlice = createApi({
         },
       }),
       invalidatesTags: ['Users'],
+      // শিক্ষক সক্রিয়/নিষ্ক্রিয় হলে বেতন পেজের শিক্ষক তালিকাও বদলাবে
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          refreshTeacherCaches(dispatch);
+        } catch {
+          /* ব্যর্থ হলে কিছু রিফ্রেশ করার দরকার নেই */
+        }
+      },
     }),
     getUserFullInfo: builder.query({
       query: (UserCode) => `${API_URL}/api/academic/user_full_info/${UserCode}`,

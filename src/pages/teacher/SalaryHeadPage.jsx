@@ -385,7 +385,8 @@ export const SalaryHeadsPage = () => {
         await createHead(payload).unwrap();
         addToast('success', LABELS.headsPage.toastAdded);
       }
-      setModalOpen(false);
+      setHeadName("")
+      // setModalOpen(false);
       refetch();
     } catch (err) {
       setFormError(err?.data?.error ?? 'কিছু ভুল হয়েছে, আবার চেষ্টা করুন');

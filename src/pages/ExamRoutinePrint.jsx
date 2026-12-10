@@ -597,7 +597,7 @@ function fitInner(doc, baseHeight) {
   }
 }
 
-const ExamRoutinePrint = ({ items, onClose }) => {
+const ExamRoutinePrint = ({ items, onClose, repeatToFill = false }) => {
   const previewRef = useRef(null);
   const closeRef = useRef(null);
   const savedTimer = useRef(null);
@@ -616,7 +616,14 @@ const ExamRoutinePrint = ({ items, onClose }) => {
   const loading = loadingRoutines || loadingInstitution;
   const validRoutines = results.filter((result) => result.details && hasVisibleRows(result.details));
   const failedCount = results.length - validRoutines.length;
-  const pages = chunk(validRoutines, settings.perPage);
+
+  // Single print (repeatToFill + ১টা routine) হলে ঐ routine "প্রতি পেজে রুটিন" সংখ্যা বার repeat হবে।
+  // ১ → ১টা, ২ → ২টা, ৩ → ৩টা, ৪ → ৪টা। সকল প্রিন্টে আগের মতোই থাকবে।
+  const displayItems =
+    repeatToFill && validRoutines.length === 1
+      ? Array.from({ length: settings.perPage }, () => validRoutines[0])
+      : validRoutines;
+  const pages = chunk(displayItems, settings.perPage);
 
   const { cols, rows, sheetWidth, sheetHeight } = getLayout(settings);
   const sheetPx = sheetWidth * MM_TO_PX;
@@ -945,7 +952,7 @@ const ExamRoutinePrint = ({ items, onClose }) => {
 
           <section className="erp-card">
             <div className="erp-stats">
-              <div className="erp-stat"><b>{bn(validRoutines.length)}</b><span>রুটিন</span></div>
+              <div className="erp-stat"><b>{bn(displayItems.length)}</b><span>রুটিন</span></div>
               <div className="erp-stat"><b>{bn(pages.length)}</b><span>পেজ</span></div>
               <div className="erp-stat">
                 <b>{fit.ready ? `${bn(Math.round(fit.scale * 100))}%` : '—'}</b>
@@ -996,7 +1003,7 @@ const ExamRoutinePrint = ({ items, onClose }) => {
                       if (showCutLines && col < cols - 1) classes.push('erp-cell--cut-r');
                       if (showCutLines && row < rows - 1) classes.push('erp-cell--cut-b');
                       return (
-                        <div className={classes.join(' ')} key={routine.key}>
+                        <div className={classes.join(' ')} key={`${routine.key}-${pageIndex}-${index}`}>
                           <RoutineCell fit={fit}>
                             <ExamRoutineDocument details={routine.details} institution={institution} />
                           </RoutineCell>
@@ -1035,6 +1042,7 @@ ExamRoutinePrint.propTypes = {
     })
   ).isRequired,
   onClose: PropTypes.func.isRequired,
+  repeatToFill: PropTypes.bool,
 };
 
 export default ExamRoutinePrint;

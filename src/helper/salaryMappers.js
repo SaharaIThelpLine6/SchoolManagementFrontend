@@ -28,6 +28,21 @@ export const mapPayment = (p) => ({
   inWord: p.InWord ?? p.inWord ?? '',
   isReversed: Boolean(p.IsReversed ?? p.isReversed),
   reverseReason: p.ReverseReason ?? p.reverseReason ?? null,
+  // ✅ নাম/অ্যাকাউন্ট/অনুমোদন (backend attachPaymentPeople + include থেকে)
+  userName: p.UserName ?? p.userName ?? '',
+  userCode: p.UserCode ?? p.userCode ?? '',
+  glid: p.GLID ?? p.glid ?? null,
+  slid: p.SLID ?? p.slid ?? null,
+  glName: p.GeneralLedger?.GlName ?? p.glName ?? '',
+  slName: p.SubsidiaryLedger?.SlName ?? p.slName ?? '',
+  // পুরনো/স্ট্যাটাসহীন রেকর্ড = APPROVED (DB default এর সাথে মিল)
+  status: p.Status ?? p.status ?? 'APPROVED',
+  createdByName: p.CreatedByName ?? p.createdByName ?? '',
+  approvedByName: p.ApprovedByName ?? p.approvedByName ?? '',
+  approvedAt: p.ApprovedAt ?? p.approvedAt ?? null,
+  reversedByName: p.ReversedByName ?? p.reversedByName ?? '',
+  reversedAt: p.ReversedAt ?? p.reversedAt ?? null,
+  updatedByName: p.UpdatedByName ?? p.updatedByName ?? '',
   details: (p.Details ?? p.details ?? []).map((d) => ({
     yearId: d.YearID ?? d.yearId,
     monthId: d.MonthID ?? d.monthId,
@@ -51,6 +66,7 @@ export const mapMonthRow = (r) => {
     monthName: r.MonthName ?? r.monthName ?? '',
     yearId: Number(yearValue) || 0,       // ✅ কখনো undefined হবে না
     yearValue: Number(r.Year?.YearValue ?? r.YearValue ?? 0),
+    monthValue: Number(r.MonthValue ?? r.monthValue ?? 0), // ১-১২: অগ্রিম মাস চিনতে
     hasSheet: !!(r.SheetID ?? r.sheetId),
     sheetId: r.SheetID ?? r.sheetId ?? null,
     status: r.SheetStatus ?? r.status ?? null,

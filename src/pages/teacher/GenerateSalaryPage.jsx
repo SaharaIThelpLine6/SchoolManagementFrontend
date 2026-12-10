@@ -1,5 +1,5 @@
 // GenerateSalaryPage.jsx — মাসিক বেতন তৈরি (v2)
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DataTable } from './DataTable';
 import { MoneyInput } from './MoneyInput';
@@ -14,6 +14,7 @@ import {
   useGenerateSheetsMutation,
   useSyncSheetsMutation,
   useUpdateSheetMutation,
+  useSetSheetHeadRemarkMutation,
   useFinalizeSheetMutation,
   useFinalizeSheetsForMonthMutation,
   useRevertSheetMutation,
@@ -51,7 +52,10 @@ const IC = {
   power: ['M18.36 6.64a9 9 0 1 1-12.73 0', 'M12 2v10'],
   plus: ['M5 12h14', 'M12 5v14'],
   grid: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M14 14h7v7h-7z', 'M3 14h7v7H3z'],
+  note: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
 };
+
+const REMARK_MAX = 250; // DB: Salary_SheetDetail_Teacher.Remarks NVARCHAR(250)
 
 // ─── Mappers ──────────────────────────────────────────────────────
 const mapTeacher = (t) => ({
@@ -73,6 +77,7 @@ const mapDetail = (d) => ({
   headId: Number(d.HeadID ?? d.headId),
   headType: d.HeadType ?? d.headType ?? '',
   amount: toNum(d.Amount ?? d.amount),
+  remarks: (d.Remarks ?? d.remarks ?? '') || '',
 });
 
 const mapSheet = (s) => ({
@@ -160,9 +165,14 @@ export const GenerateSalaryPage = () => {
   const [finalizeSheet, { isLoading: isFinalizingRow }] = useFinalizeSheetMutation();
   const [finalizeSheetsForMonth, { isLoading: isFinalizingAll }] = useFinalizeSheetsForMonthMutation();
   const [revertSheet, { isLoading: isRevertingRow }] = useRevertSheetMutation();
+  const [setSheetHeadRemark, { isLoading: isSavingRemark }] = useSetSheetHeadRemarkMutation();
+
+  // খাতভিত্তিক মন্তব্য মডাল: { mode: 'cell' | 'column', head, sheet?, text }
+  const [remarkModal, setRemarkModal] = useState(null);
 
   const isLoading = teachersLoading || headsLoading || sheetsLoading || sheetsFetching;
   const isBusy = isGenerating || isSyncing || isSavingRow || isFinalizingRow || isFinalizingAll || isRevertingRow;
+  // note: isSavingRemark আলাদা রাখা হয়েছে — শুধু মন্তব্য মডালের বাটন লক করে
 
   // ─── Normalized data ──────────────────────────────────────────
   const teachers = useMemo(() => (teachersRes?.data ?? []).map(mapTeacher), [teachersRes]);
@@ -222,6 +232,56 @@ export const GenerateSalaryPage = () => {
     });
 
   const teacherName = (sheet) => teacherMap.get(sheet.userId)?.name ?? '';
+
+  // ─── খাতভিত্তিক মন্তব্য ───────────────────────────────────────
+  const getCellRemark = (sheet, headId) =>
+    sheet.details.find((d) => d.headId === Number(headId))?.remarks ?? '';
+
+  // কলামের সব খসড়া শিটে একই মন্তব্য থাকলে সেটাই মডালে প্রি-ফিল হবে
+  const commonColumnRemark = (headId) => {
+    const drafts = monthSheets.filter((s) => s.status === 'DRAFT');
+    if (!drafts.length) return '';
+    const first = getCellRemark(drafts[0], headId);
+    return drafts.every((s) => getCellRemark(s, headId) === first) ? first : '';
+  };
+
+  const columnRemarkCount = (headId) => monthSheets.filter((s) => getCellRemark(s, headId)).length;
+
+  const openCellRemark = (sheet, head) =>
+    setRemarkModal({ mode: 'cell', sheet, head, text: getCellRemark(sheet, head.headId) });
+
+  const openColumnRemark = (head) =>
+    setRemarkModal({ mode: 'column', head, text: commonColumnRemark(head.headId) });
+
+  // clear = true হলে মন্তব্য মুছে যাবে (Remarks: null)
+  const handleSaveRemark = async (clear = false) => {
+    if (!remarkModal) return;
+    const { mode, sheet, head } = remarkModal;
+    const text = clear ? '' : remarkModal.text.trim();
+    try {
+      const res = await setSheetHeadRemark({
+        YearID: selectedYearId,
+        MonthID: selectedMonthId,
+        HeadID: head.headId,
+        Remarks: text || null,
+        ...(mode === 'cell' ? { SheetIDs: [sheet.sheetId] } : {}),
+      }).unwrap();
+
+      if (mode === 'cell') {
+        addToast('success', text ? `${teacherName(sheet)} - ${head.headName}: মন্তব্য সংরক্ষিত` : 'মন্তব্য মুছে ফেলা হয়েছে');
+      } else {
+        const locked = toNum(res?.locked);
+        addToast(
+          'success',
+          `${head.headName}: ${toBengaliDigits(toNum(res?.updated))} টি খসড়া শিটে মন্তব্য ${text ? 'বসানো' : 'মুছে ফেলা'} হয়েছে` +
+            (locked ? ` · চূড়ান্ত ${toBengaliDigits(locked)} টি বাদ` : '')
+        );
+      }
+      setRemarkModal(null);
+    } catch (err) {
+      addToast('error', err?.data?.error ?? 'মন্তব্য সংরক্ষণ করতে সমস্যা হয়েছে');
+    }
+  };
 
   // ─── Actions ──────────────────────────────────────────────────
   const handleGenerate = async () => {
@@ -483,6 +543,16 @@ export const GenerateSalaryPage = () => {
                 <th key={h.headId} className={`py-2 sm:py-3 px-2 sm:px-3 font-semibold text-right whitespace-nowrap min-w-[110px] sm:min-w-[130px] ${h.headType === 'EARNING' ? 'text-emerald-700 bg-emerald-50/40' : 'text-red-700 bg-red-50/40'}`}>
                   {h.headName}
                   {!h.isActive && <span className="ml-1 text-[10px] font-normal text-slate-400">(নিষ্ক্রিয়)</span>}
+                  {/* সব শিক্ষকের এই খাতে একসাথে মন্তব্য */}
+                  <button
+                    type="button"
+                    onClick={() => openColumnRemark(h)}
+                    disabled={draftCount === 0 || isBusy}
+                    className={`ml-1.5 inline-flex items-center align-middle rounded p-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${columnRemarkCount(h.headId) ? 'text-amber-600 hover:bg-amber-100' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-600'}`}
+                    title={`সব খসড়া শিটে "${h.headName}" এর মন্তব্য দিন`}
+                  >
+                    <Icon size={13} d={IC.note} />
+                  </button>
                 </th>
               ))}
               <th className="py-2 sm:py-3 px-2 sm:px-4 font-semibold text-right whitespace-nowrap min-w-[105px] sm:min-w-[120px] bg-slate-100/70">{LABELS.generatePage.colNet}</th>
@@ -514,17 +584,41 @@ export const GenerateSalaryPage = () => {
                   </td>
                   <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[10px] sm:text-xs text-slate-600 whitespace-nowrap">{teacher?.designation || '—'}</td>
 
-                  {displayHeads.map((h) => (
-                    <td key={h.headId} className="py-1.5 sm:py-2 px-1.5 sm:px-2.5">
-                      <MoneyInput
-                        compact
-                        disabled={isFinal}
-                        value={getCellValue(sheet, h.headId)}
-                        onChange={(val) => handleCellChange(sheet.sheetId, h.headId, val)}
-                        ariaLabel={`${teacher?.name ?? ''} - ${h.headName}`}
-                      />
-                    </td>
-                  ))}
+                  {displayHeads.map((h) => {
+                    const remark = getCellRemark(sheet, h.headId);
+                    return (
+                      <td key={h.headId} className="py-1.5 sm:py-2 px-1.5 sm:px-2.5 align-top">
+                        <div className="flex items-center gap-1">
+                          <div className="flex-1 min-w-0">
+                            <MoneyInput
+                              compact
+                              disabled={isFinal}
+                              value={getCellValue(sheet, h.headId)}
+                              onChange={(val) => handleCellChange(sheet.sheetId, h.headId, val)}
+                              ariaLabel={`${teacher?.name ?? ''} - ${h.headName}`}
+                            />
+                          </div>
+                          {/* মন্তব্য থাকলে সবসময় দেখাবে; চূড়ান্ত শিটে শুধু দেখা যাবে, এডিট নয় */}
+                          {(!isFinal || remark) && (
+                            <button
+                              type="button"
+                              onClick={() => !isFinal && openCellRemark(sheet, h)}
+                              disabled={isBusy}
+                              className={`shrink-0 rounded p-1 transition-colors ${remark ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-slate-300 hover:text-slate-500 hover:bg-slate-100'} ${isFinal ? 'cursor-default' : ''}`}
+                              title={remark ? `মন্তব্য: ${remark}` : 'মন্তব্য যোগ করুন'}
+                            >
+                              <Icon size={13} d={IC.note} />
+                            </button>
+                          )}
+                        </div>
+                        {remark && (
+                          <p className="mt-0.5 max-w-[150px] truncate text-[10px] leading-tight text-amber-700" title={remark}>
+                            {remark}
+                          </p>
+                        )}
+                      </td>
+                    );
+                  })}
 
                   <td className="py-2 sm:py-2.5 px-2 sm:px-4 text-right text-xs sm:text-sm font-mono-num font-bold text-slate-900 bg-slate-50/60 whitespace-nowrap">{formatMoney(liveNet)}</td>
                   <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-center"><StatusBadge variant={{ kind: 'sheet', status: sheet.status }} /></td>
@@ -590,6 +684,80 @@ export const GenerateSalaryPage = () => {
         variant="warning"
       />
 
+      {/* খাতভিত্তিক মন্তব্য মডাল */}
+      <Modal
+        isOpen={Boolean(remarkModal)}
+        onClose={() => !isSavingRemark && setRemarkModal(null)}
+        title={remarkModal?.mode === 'column' ? 'সব শিক্ষকের জন্য মন্তব্য' : 'খাতের মন্তব্য'}
+        subtitle={
+          remarkModal
+            ? remarkModal.mode === 'column'
+              ? `${remarkModal.head.headName} · ${selectedMonthName} ${toBengaliDigits(selectedYearValue)} এর সব খসড়া শিট`
+              : `${teacherName(remarkModal.sheet)} · ${remarkModal.head.headName}`
+            : ''
+        }
+        size="md"
+        icon={<Icon size={18} d={IC.note} />}
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => handleSaveRemark(true)}
+              disabled={isSavingRemark}
+              className="px-3 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50"
+            >
+              মন্তব্য মুছুন
+            </button>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setRemarkModal(null)} disabled={isSavingRemark} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50">
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveRemark(false)}
+                disabled={isSavingRemark || !remarkModal?.text.trim()}
+                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {isSavingRemark ? '...' : 'সংরক্ষণ'}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        {remarkModal && (
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">মন্তব্য (ঐচ্ছিক)</label>
+            <input
+              type="text"
+              autoFocus
+              value={remarkModal.text}
+              maxLength={REMARK_MAX}
+              onChange={(e) => setRemarkModal((m) => ({ ...m, text: e.target.value }))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && remarkModal.text.trim() && !isSavingRemark) {
+                  e.preventDefault();
+                  handleSaveRemark(false);
+                }
+              }}
+              placeholder="যেমন: ১ম সাময়িক পরীক্ষা"
+              className="w-full h-10 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+            />
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>
+                রিপোর্টে দেখাবে: {remarkModal.head.headName}
+                {remarkModal.text.trim() ? ` (${remarkModal.text.trim()})` : ''}
+              </span>
+              <span>{toBengaliDigits(remarkModal.text.length)}/{toBengaliDigits(REMARK_MAX)}</span>
+            </div>
+            {remarkModal.mode === 'column' && (
+              <p className="rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] text-amber-800">
+                এই মাসের সব খসড়া শিটে "{remarkModal.head.headName}" খাতে এই মন্তব্য বসবে (আগের মন্তব্য থাকলে বদলে যাবে)। চূড়ান্ত শিট বদলাবে না।
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
+
       <YearModal
         isOpen={yearModalOpen}
         onClose={() => setYearModalOpen(false)}
@@ -610,7 +778,7 @@ export const GenerateSalaryPage = () => {
       />
 
       {toast && (
-        <div className={`fixed bottom-5 right-5 z-50 rounded-lg px-4 py-2.5 text-sm text-white shadow-lg ${toast.kind === 'error' ? 'bg-red-600' : 'bg-slate-900'}`}>
+        <div role="status" className={`fixed top-4 left-1/2 -translate-x-1/2 z-[9999] max-w-[92vw] rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-xl ${toast.kind === 'error' ? 'bg-red-600' : toast.kind === 'success' ? 'bg-emerald-600' : 'bg-slate-900'}`}>
           {toast.text}
         </div>
       )}
@@ -782,6 +950,50 @@ const RowActions = ({ onEdit, onToggle, active }) => (
 );
 
 /* ═══════════════════════════════════════════════════════════════
+   ✅ একসাথে ১২ মাস — নম্বর লিখে Enter দিলে মাসের নাম
+   ১ → জানুয়ারি / January / محرم ... ১২ → ডিসেম্বর / December / ذو الحجة
+   (Arabic = হিজরি মাস)
+   ═══════════════════════════════════════════════════════════════ */
+const MONTH_NAME_LANGS = [
+  {
+    key: 'bn',
+    label: 'Bangla',
+    names: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
+  },
+  {
+    key: 'en',
+    label: 'English',
+    names: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  },
+  {
+    key: 'ar',
+    label: 'Arabic (হিজরি)',
+    // ✅ হিজরি মাস: ১ → মুহাররম ... ১২ → জিলহজ্জ
+    names: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+  },
+];
+
+// বাংলা (০-৯) ও আরবি (٠-٩) অঙ্কও বুঝবে — "৩" বা "٣" দিলেও মার্চ
+const toAsciiDigits = (s) =>
+  String(s)
+    .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+/** "3" → 3, "১২" → 12; ১–১২ এর বাইরে বা লেখা হলে null */
+const parseMonthNumber = (value) => {
+  const v = toAsciiDigits(String(value || '').trim());
+  if (!/^\d{1,2}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= 1 && n <= 12 ? n : null;
+};
+
+/** নির্বাচিত ভাষাগুলোতে নাম — একাধিক হলে "জানুয়ারি / January" */
+const buildMonthName = (num, langs) =>
+  MONTH_NAME_LANGS.filter((l) => langs.includes(l.key))
+    .map((l) => l.names[num - 1])
+    .join(' / ');
+
+/* ═══════════════════════════════════════════════════════════════
    MONTH MODAL — একক বা একসাথে ১২ মাস
    ═══════════════════════════════════════════════════════════════ */
 const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMonthId, onSelectYear, onSelectMonth }) => {
@@ -794,6 +1006,10 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
   const [bulkRows, setBulkRows] = useState([]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ done: 0, total: 0 });
+
+  // ✅ মাসের নামের ভাষা (কমপক্ষে একটি টিক থাকবে) + Enter এ পরের ঘরে যাওয়ার জন্য ref
+  const [nameLangs, setNameLangs] = useState(['bn']);
+  const bulkInputRefs = useRef([]);
 
   const [createMonth, { isLoading: isCreatingMonth }] = useCreateMonthMutation();
   const [updateMonth, { isLoading: isUpdatingMonth }] = useUpdateMonthMutation();
@@ -869,6 +1085,38 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
   };
 
   const handleBulkRowChange = (idx, val) => setBulkRows((prev) => prev.map((row, i) => (i === idx ? { ...row, name: val } : row)));
+
+  // ভাষার checkbox — শেষ টিকটি খোলা যাবে না
+  const toggleNameLang = (key) =>
+    setNameLangs((prev) => {
+      if (prev.includes(key)) return prev.length === 1 ? prev : prev.filter((k) => k !== key);
+      // ক্রম সবসময় Bangla → English → Arabic
+      return MONTH_NAME_LANGS.map((l) => l.key).filter((k) => k === key || prev.includes(k));
+    });
+
+  // ✅ Enter: নম্বর (১–১২) হলে মাসের নাম বসাও, তারপর পরের ঘরে যাও
+  const handleBulkKeyDown = (e, idx) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); // form submit / অন্য কিছু যেন না হয়
+
+    const num = parseMonthNumber(e.currentTarget.value);
+    if (num) handleBulkRowChange(idx, buildMonthName(num, nameLangs));
+
+    const next = bulkInputRefs.current[idx + 1];
+    if (next) {
+      next.focus();
+      next.select?.();
+    } else {
+      e.currentTarget.blur(); // শেষ ঘর
+    }
+  };
+
+  // ✅ Reset: সব ঘর আগের অবস্থায় (আগে সেভ করা নাম থাকবে, নতুন লেখা মুছে যাবে)
+  const handleBulkReset = () => {
+    setBulkRows((prev) => prev.map((row) => ({ ...row, name: row.original })));
+    setBulkProgress({ done: 0, total: 0 });
+    bulkInputRefs.current[0]?.focus();
+  };
 
   // শুধু নতুন বা নাম বদলানো রো সেভ হবে
   const changedRows = bulkRows.filter((r) => r.name.trim() && (!r.id || r.name.trim() !== r.original));
@@ -995,8 +1243,32 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
           <div className="rounded-lg border-2 border-purple-300 bg-purple-50/40 p-3 sm:p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="min-w-0">
-                <h5 className="text-sm font-bold text-purple-900">একসাথে ১২ মাস</h5>
-                <p className="text-xs text-purple-700 mt-0.5">আগের মাসগুলো অটো ফিলাপ হয়েছে। শুধু নতুন/বদলানো নাম সেভ হবে।</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <h5 className="text-sm font-bold text-purple-900">একসাথে ১২ মাস</h5>
+                  {/* ✅ মাসের নামের ভাষা */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {MONTH_NAME_LANGS.map((l) => {
+                      const checked = nameLangs.includes(l.key);
+                      return (
+                        <label
+                          key={l.key}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium cursor-pointer select-none transition-colors ${checked ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white border-purple-200 text-purple-800 hover:bg-purple-50'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleNameLang(l.key)}
+                            disabled={bulkSaving}
+                            className="h-3.5 w-3.5 accent-purple-300 cursor-pointer"
+                          />
+                          {l.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+                <p className="text-xs text-purple-700 mt-1">আগের মাসগুলো অটো ফিলাপ হয়েছে। শুধু নতুন/বদলানো নাম সেভ হবে।</p>
+                <p className="text-[11px] text-purple-600 mt-0.5">ঘরে ১–১২ নম্বর লিখে Enter দিন — মাসের নাম বসে যাবে, পরের ঘরে চলে যাবে (যেমন ৩ → মার্চ)।</p>
               </div>
               <span className="text-xs font-semibold text-purple-800 bg-purple-100 px-2 py-1 rounded-full">{toBengaliDigits(changedRows.length)} টি পরিবর্তন</span>
             </div>
@@ -1011,8 +1283,10 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
                     type="text"
                     value={row.name}
                     onChange={(e) => handleBulkRowChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleBulkKeyDown(e, idx)}
+                    ref={(el) => { bulkInputRefs.current[idx] = el; }}
                     disabled={bulkSaving}
-                    placeholder={`মাস ${idx + 1} এর নাম`}
+                    placeholder={`মাস ${idx + 1} এর নাম বা নম্বর`}
                     className="flex-1 h-9 px-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:outline-none disabled:opacity-60"
                   />
                 </div>
@@ -1031,7 +1305,9 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 pt-1">
+            <div className="grid grid-cols-3 sm:flex items-center justify-end gap-2 pt-1">
+              {/* ✅ Reset — সব ঘর আগের অবস্থায় */}
+              <button type="button" onClick={handleBulkReset} disabled={bulkSaving} className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 disabled:opacity-50">রিসেট</button>
               <button type="button" onClick={() => { setBulkOpen(false); setBulkRows([]); }} disabled={bulkSaving} className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50">বাতিল</button>
               <button type="button" onClick={handleBulkSave} disabled={bulkSaving || changedRows.length === 0} className="inline-flex justify-center items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed">
                 <Icon d={IC.check} /> {bulkSaving ? 'সেভ হচ্ছে...' : `${toBengaliDigits(changedRows.length)} টি সেভ করুন`}

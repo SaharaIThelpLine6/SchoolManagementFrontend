@@ -24,7 +24,7 @@ export const ReceiptView = ({ payment, teacher, isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={onClose}
       title={LABELS.receipt.title}
-      size="lg"
+      size="4xl"
       footer={
         <>
           <button
@@ -69,6 +69,14 @@ export const ReceiptView = ({ payment, teacher, isOpen, onClose }) => {
           </p>
         </div>
 
+        {/* ✅ অনুমোদনের আগের রশিদ আসল রশিদ হিসেবে চালানো যাবে না */}
+        {!payment.isReversed && payment.status === 'PENDING' && (
+          <div className="mt-4 px-4 py-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-sm text-center">
+            <p className="font-bold">খসড়া — অনুমোদিত নয়</p>
+            <p className="text-xs mt-0.5">অনুমোদনের পর এই রশিদ বৈধ হবে</p>
+          </div>
+        )}
+
         {payment.isReversed && (
           <div className="mt-4 px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
             <p className="font-semibold">{LABELS.receipt.reversedWatermark}</p>
@@ -92,7 +100,7 @@ export const ReceiptView = ({ payment, teacher, isOpen, onClose }) => {
             <div className="flex gap-2">
               <span className="text-slate-500 w-28 shrink-0">{LABELS.receipt.teacherName}:</span>
               <span className="font-semibold text-slate-900">
-                {teacher?.name ?? payment.userId}
+                {teacher?.name ?? (payment.userName || payment.userId)}
               </span>
             </div>
             <div className="flex gap-2">
@@ -110,12 +118,15 @@ export const ReceiptView = ({ payment, teacher, isOpen, onClose }) => {
             </div>
             <div className="flex sm:justify-end gap-2">
               <span className="text-slate-500">{LABELS.receipt.teacherCode}:</span>
-              <span className="font-mono-num text-slate-800">{teacher?.userCode ?? '—'}</span>
+              <span className="font-mono-num text-slate-800">{teacher?.userCode ?? (payment.userCode || '—')}</span>
             </div>
             <div className="flex sm:justify-end gap-2">
               <span className="text-slate-500">{LABELS.receipt.method}:</span>
               <span className="font-medium text-slate-900">
-                {LABELS.paymentMethods[payment.method]}
+                {/* অ্যাকাউন্ট থাকলে সেটাই, পুরনো রেকর্ডে আগের মতো পদ্ধতি */}
+                {payment.slName
+                  ? `${payment.slName}${payment.glName ? ` (${payment.glName})` : ''}`
+                  : LABELS.paymentMethods[payment.method]}
               </span>
             </div>
           </div>

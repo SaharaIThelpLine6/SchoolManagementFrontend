@@ -32,6 +32,38 @@ import useTranslate from '../utils/Translate';
 import CropImageUpload from '../components/Forms/CropImageUpload';
 
 const PAGE_SIZE = 10;
+const DEFAULT_AVATAR = '/avatar.png'; // public/avatar.png
+
+// ✅ ছবি না থাকলে বা লোড না হলে (ভাঙা লিংক/RustFS বন্ধ) ডিফল্ট অ্যাভাটার
+const AvatarImg = ({ src, className }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]); // নতুন ছবি এলে আবার চেষ্টা
+  const showDefault = !src || failed;
+  return (
+    <img
+      src={showDefault ? DEFAULT_AVATAR : src}
+      alt={showDefault ? 'ছবি নেই' : 'User'}
+      title={showDefault ? 'ছবি নেই' : undefined}
+      loading="lazy"
+      onError={() => !showDefault && setFailed(true)}
+      className={`${className} ${showDefault ? 'opacity-60' : ''}`}
+    />
+  );
+};
+
+// ✅ ছবির src: নতুন ছবি RustFS-এ (ImageUrl), পুরনো ছবি DB buffer-এ
+// backend RustFS ছবির জন্য Image=null পাঠায়, তাই শুধু buffer দেখলে ছবি আসত না
+const userImageSrc = (row) => {
+  if (row?.ImageUrl) return row.ImageUrl;
+  const img = row?.UserImage?.Image;
+  const bytes = img?.data ?? img; // { type:'Buffer', data:[...] } বা সরাসরি array
+  if (!bytes || (Array.isArray(bytes) && bytes.length === 0)) return null;
+  try {
+    return `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`;
+  } catch {
+    return null;
+  }
+};
 
 const UserImage = ({ pageTitle }) => {
   const location = useLocation();
@@ -74,14 +106,7 @@ const UserImage = ({ pageTitle }) => {
 
   useEffect(() => {
     if (filteredStudent) {
-      const imageBuffer = filteredStudent?.UserImage?.Image?.data;
-      if (imageBuffer) {
-        const base64String = Buffer.from(imageBuffer).toString('base64');
-        const src = `data:image/png;base64,${base64String}`;
-        setPreviewImg(src);
-      } else {
-        setPreviewImg(null);
-      }
+      setPreviewImg(userImageSrc(filteredStudent));
     } else {
       setPreviewImg(null);
     }
@@ -94,19 +119,14 @@ const UserImage = ({ pageTitle }) => {
 
   const handleEditOpenModal = (row) => {
     setPreviewUrl(null);
-    const imageBuffer = row?.UserImage?.Image;
-    if (imageBuffer) {
-      const base64String = Buffer.from(imageBuffer).toString('base64');
-      const src = `data:image/png;base64,${base64String}`;
-      setPreviewImg(src);
-    } else {
-      setPreviewImg(null);
-    }
+    setPreviewImg(userImageSrc(row));
     reset({
       ID: row.UserID || '',
       UserCode: row.UserCode || '',
       UserName: row.UserName || '',
     });
+    // এডিট ফর্ম উপরে, তাই সেখানে স্ক্রল
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteOpenModal = async (ImageID) => {
@@ -186,15 +206,11 @@ const UserImage = ({ pageTitle }) => {
       field: 'UserImage',
       hozAlign: 'center',
       render: (row) => {
-        if (!row.UserImage || row.UserImage.length === 0) return <span>-</span>;
-        const imageBuffer = row.UserImage?.Image;
-        if (!imageBuffer) return <span>-</span>;
-        const base64String = Buffer.from(imageBuffer).toString('base64');
-        const src = `data:image/png;base64,${base64String}`;
+        const src = userImageSrc(row);
         return (
           <div className="flex justify-center items-center">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden shadow-md border border-gray-200">
-              <img src={src} alt="User" className="w-full h-full object-cover" />
+              <AvatarImg src={src} className="w-full h-full object-cover" />
             </div>
           </div>
         );
@@ -208,11 +224,16 @@ const UserImage = ({ pageTitle }) => {
 
   const onSubmit = async (data) => {
     const file = data.singleImage;
-    if (!file) {
+    if (!data.ID) {
+      Swal.fire({ icon: 'warning', title: 'ইউজার নির্বাচন করুন', text: 'ফিল্টার অথবা তালিকার এডিট বাটন থেকে ইউজার বেছে নিন।' });
+      return;
+    }
+    // এডিটে আগের ছবিটা (URL স্ট্রিং) ফর্মে থাকে, সেটা ফাইল নয়
+    if (!(file instanceof File || file instanceof Blob)) {
       Swal.fire({
         icon: 'warning',
-        title: 'No Image Selected',
-        text: 'Please select an image before submitting.',
+        title: 'নতুন ছবি নির্বাচন করুন',
+        text: 'ফাইল থেকে আপলোড অথবা ক্যামেরা দিয়ে নতুন ছবি দিন।',
       });
       return;
     }
@@ -225,8 +246,10 @@ const UserImage = ({ pageTitle }) => {
       await postUserInage(formData).unwrap();
       Swal.fire({
         icon: 'success',
-        title: 'Uploaded Successfully',
-        text: 'User image has been uploaded.',
+        title: previewImg ? 'আপডেট হয়েছে' : 'আপলোড হয়েছে',
+        text: previewImg ? 'ছবি সফলভাবে পরিবর্তন করা হয়েছে।' : 'ছবি সফলভাবে আপলোড হয়েছে।',
+        timer: 1800,
+        showConfirmButton: false,
       });
       reset({ ID: '', UserCode: '', UserName: '', singleImage: null });
       setPreviewImg(null);
@@ -341,6 +364,7 @@ const UserImage = ({ pageTitle }) => {
                       image={previewImg}
                       setPreviewUrl={setPreviewUrl}
                       previewUrl={previewUrl}
+                      showCamera
                     />
                   </div>
                 </div>
@@ -385,7 +409,8 @@ const UserImage = ({ pageTitle }) => {
                       <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                       </svg>
-                      {translate('Upload')}
+                      {/* আগের ছবি থাকলে আপডেট, না থাকলে আপলোড */}
+                      {previewImg ? 'আপডেট করুন' : translate('Upload')}
                     </Button>
                   </ViewPermission>
 
@@ -461,9 +486,7 @@ const UserImage = ({ pageTitle }) => {
                 <DefaultPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  onPageChange={(currentPage) => {
-                    console.log(currentPage);
-                  }}
+                  onPageChange={setCurrentPage}
                 />
               </div>
             </>

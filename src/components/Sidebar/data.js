@@ -59,13 +59,13 @@ export const menuData = [
         icon: 'SubCard'
       },
 
-      // {
-      //   id: '7',
-      //   name: 'User Image',
-      //   route: 'general-info/user-image',
-      //   subMenu: false,
-      //   icon: 'SubImage'
-      // },
+      {
+        id: '7',
+        name: 'User Image',
+        route: 'general-info/user-image',
+        subMenu: false,
+        icon: 'SubImage'
+      },
       {
         id: '8',
         name: 'Bulk Image',
@@ -313,31 +313,31 @@ export const menuData = [
       //   id: "2",
       //   name: "বেতন খাত ব্যবস্থাপনা",
       //   route: "/teacherinfo/payRole",
-      //   icon: 'SubUser',
+      //   icon: "Wallet",
       // },
       // {
       //   id: "3",
       //   name: "বেতন কাঠামো ব্যবস্থাপনা",
       //   route: "/teacherinfo/payStructure",
-      //   icon: 'SubUser',
+      //   icon: "Layers",
       // },
       // {
       //   id: "4",
       //   name: "মাসিক বেতন তৈরি",
       //   route: "/teacherinfo/monthlySalary",
-      //   icon: 'SubUser',
+      //   icon: "Calculator",
       // },
       // {
       //   id: "5",
       //   name: "বেতন পরিশোধ ব্যবস্থাপনা",
       //   route: "/teacherinfo/salaryPayment",
-      //   icon: 'SubUser',
+      //   icon: "Banknote",
       // },
       // {
       //   id: "6",
       //   name: "বেতন সংক্রান্ত রিপোর্ট",
       //   route: "/teacherinfo/salaryReport",
-      //   icon: 'SubUser',
+      //   icon: "ChartNoAxesCombined",
       // },
       // {
       //   id: "2",

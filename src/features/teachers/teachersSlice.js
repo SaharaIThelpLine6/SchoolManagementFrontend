@@ -78,11 +78,11 @@ export const teachersSlice = createApi({
     }),
     updateTeacher: builder.mutation({
       query: (data) => ({ url: "update_teacher_info", method: 'PUT', body: data }),
-      invalidatesTags: ['Teacher', 'SalaryReport'],
+      invalidatesTags: ['Teacher', 'SalaryReport', 'Payment'],
     }),
     postTeacherInfoRegistered: builder.mutation({
       query: (body) => ({ url: 'insert_teacher', method: 'POST', body }),
-      invalidatesTags: ['Teacher', 'SalaryReport'],
+      invalidatesTags: ['Teacher', 'SalaryReport', 'Payment'],
     }),
     createDesignation: builder.mutation({
       query: (body) => ({ url: 'designation', method: 'POST', body }),
@@ -90,7 +90,7 @@ export const teachersSlice = createApi({
     }),
     updateDesignation: builder.mutation({
       query: (data) => ({ url: `/designation/${data.DNID}`, method: 'PUT', body: { Designation: data.Designation } }),
-      invalidatesTags: ['Designation', 'SalaryReport'],
+      invalidatesTags: ['Designation', 'Teacher', 'SalaryReport'],
     }),
     deleteDesignation: builder.mutation({
       query: (DNID) => ({ url: `/designation/${DNID}`, method: 'DELETE' }),
@@ -98,7 +98,7 @@ export const teachersSlice = createApi({
     }),
     updateTeacherInfo: builder.mutation({
       query: (body) => ({ url: 'update_teacher', method: 'PUT', body }),
-      invalidatesTags: ['Teacher', 'SalaryReport'],
+      invalidatesTags: ['Teacher', 'SalaryReport', 'Payment'],
     }),
     postSubjectToTeacher: builder.mutation({
       query: (body) => ({ url: 'teacher_subject', method: 'POST', body }),
@@ -120,7 +120,7 @@ export const teachersSlice = createApi({
     }),
     postInsertTeacherInfo: builder.mutation({
       query: (body) => ({ url: 'insert_teacher_info', method: 'POST', body }),
-      invalidatesTags: ['Teacher', 'SalaryReport'],
+      invalidatesTags: ['Teacher', 'SalaryReport', 'Payment'],
     }),
     getFilteredTeachers: builder.query({
       query: ({ page = 1, limit = 10, userTypeID, filterTypeId, filterValue, DNID, UserAction }) => {
@@ -177,15 +177,15 @@ export const teachersSlice = createApi({
     }),
     createHead: builder.mutation({
       query: (body) => ({ url: "heads", method: "POST", body }),
-      invalidatesTags: ["Head", "Sheet", "SalaryReport"],
+      invalidatesTags: ["Head", "Structure", "Sheet", "SalaryReport"],
     }),
     updateHead: builder.mutation({
       query: ({ headId, ...body }) => ({ url: `heads/${headId}`, method: "PUT", body }),
-      invalidatesTags: ["Head", "Sheet", "ReportTeacherMonthly", "SalaryReport"],
+      invalidatesTags: ["Head", "Structure", "Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     toggleHeadActive: builder.mutation({
       query: (headId) => ({ url: `heads/${headId}/toggle`, method: "PATCH" }),
-      invalidatesTags: ["Head", "Structure", "Sheet", "SalaryReport"],
+      invalidatesTags: ["Head", "Structure", "Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
 
     /* ============================================================
@@ -202,7 +202,7 @@ export const teachersSlice = createApi({
     }),
     createYear: builder.mutation({
       query: (body) => ({ url: "years", method: "POST", body }),
-      invalidatesTags: ["Year"],
+      invalidatesTags: ["Year", "Month", ...SALARY_VIEW_TAGS],
     }),
     updateYear: builder.mutation({
       query: ({ yearId, ...body }) => ({ url: `years/${yearId}`, method: "PUT", body }),
@@ -210,7 +210,7 @@ export const teachersSlice = createApi({
     }),
     updateYearStatus: builder.mutation({
       query: ({ yearId, ...body }) => ({ url: `years/${yearId}/status`, method: "PATCH", body }),
-      invalidatesTags: ["Year", "Month"],
+      invalidatesTags: ["Year", "Month", ...SALARY_VIEW_TAGS],
     }),
     getMonths: builder.query({
       query: ({ yearId } = {}) => {
@@ -231,7 +231,7 @@ export const teachersSlice = createApi({
     }),
     updateMonthStatus: builder.mutation({
       query: ({ monthId, ...body }) => ({ url: `months/${monthId}/status`, method: "PATCH", body }),
-      invalidatesTags: ["Month"],
+      invalidatesTags: ["Month", ...SALARY_VIEW_TAGS],
     }),
 
     /* ============================================================
@@ -249,12 +249,12 @@ export const teachersSlice = createApi({
     saveTeacherStructure: builder.mutation({
       // body: { Amounts: { "<HeadID>": 5000, ... } }  (0 দিলে ওই খাত মুছে যায়)
       query: ({ userId, Amounts }) => ({ url: `structures/teacher/${userId}`, method: "PUT", body: { Amounts } }),
-      invalidatesTags: ["Structure"],
+      invalidatesTags: ["Structure", "SalaryReport"],
     }),
     applyStructureBulk: builder.mutation({
       // body: { UserIDs: [1,2,3], Amounts: {...} }
       query: (body) => ({ url: "structures/apply-bulk", method: "POST", body }),
-      invalidatesTags: ["Structure"],
+      invalidatesTags: ["Structure", "SalaryReport"],
     }),
 
     /* ============================================================
@@ -276,39 +276,47 @@ export const teachersSlice = createApi({
     generateSheets: builder.mutation({
       // body: { YearID, MonthID, UserIDs? }
       query: (body) => ({ url: "sheets/generate", method: "POST", body }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     // কাঠামো থেকে খসড়া শিট আপডেট
     syncSheets: builder.mutation({
       // body: { YearID, MonthID, UserIDs? }
       query: (body) => ({ url: "sheets/sync", method: "POST", body }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     updateSheet: builder.mutation({
       // body: { Details: [{ HeadID, Amount }], Remarks? }
       query: ({ sheetId, ...body }) => ({ url: `sheets/${sheetId}`, method: "PUT", body }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
+    }),
+    setSheetHeadRemark: builder.mutation({
+      // body: { YearID, MonthID, HeadID, Remarks, SheetIDs? }
+      // SheetIDs না দিলে ওই মাসের সব খসড়া শিটে একই মন্তব্য বসে
+      query: (body) => ({ url: "sheets/head-remark", method: "PATCH", body }),
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     finalizeSheet: builder.mutation({
       query: (sheetId) => ({ url: `sheets/${sheetId}/finalize`, method: "PATCH" }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     finalizeSheetsForMonth: builder.mutation({
       // body: { YearID, MonthID }
       query: (body) => ({ url: "sheets/finalize", method: "POST", body }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
     revertSheet: builder.mutation({
       query: (sheetId) => ({ url: `sheets/${sheetId}/revert`, method: "PATCH" }),
-      invalidatesTags: ["Sheet", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Sheet", "Payment", ...SALARY_VIEW_TAGS],
     }),
 
     /* ============================================================
        E) PAYMENTS
        ============================================================ */
     getPayments: builder.query({
-      query: ({ UserID, From, To, SLID, GLID, IsReversed, Page, Limit } = {}) => {
+      query: ({ UserID, From, To, SLID, GLID, IsReversed, Page, Limit, Status, Search } = {}) => {
         const params = new URLSearchParams();
+        if (Status) params.append("Status", String(Status)); // PENDING | APPROVED | REVERSED
+        if (Search) params.append("Search", String(Search)); // শিক্ষকের কোড/নাম
         if (UserID) params.append("UserID", String(UserID));
         if (From) params.append("From", From);
         if (To) params.append("To", To);
@@ -331,7 +339,27 @@ export const teachersSlice = createApi({
       // body: { UserID, PaymentDate, Note, SLID, GLID, Details: [{ YearID, MonthID, Amount }] }
       query: (body) => ({ url: "payments", method: "POST", body }),
       // ✅ "SalaryReport" যোগ: নতুন পেমেন্ট দিলে দৈনিক/ব্যক্তি রিপোর্টে সাথে সাথে আসবে
-      invalidatesTags: ["Payment", "SalaryReport"],
+      // অপেক্ষমাণ পেমেন্টও মাসের বাকি থেকে বাদ যায়, তাই মাসের স্ট্যাটাসও রিফ্রেশ
+      invalidatesTags: ["Payment", "Sheet", ...SALARY_VIEW_TAGS],
+    }),
+    // শুধু PENDING: body { PaymentDate, GLID, SLID, Note, Details }
+    updatePayment: builder.mutation({
+      query: ({ paymentId, ...body }) => ({ url: `payments/${paymentId}`, method: "PUT", body }),
+      invalidatesTags: ["Payment", "Sheet", ...SALARY_VIEW_TAGS],
+    }),
+    // শুধু PENDING
+    deletePayment: builder.mutation({
+      query: (paymentId) => ({ url: `payments/${paymentId}`, method: "DELETE" }),
+      invalidatesTags: ["Payment", "Sheet", ...SALARY_VIEW_TAGS],
+    }),
+    // body: { PaymentIDs: [..] }
+    approvePayments: builder.mutation({
+      query: (body) => ({ url: "payments/approve", method: "POST", body }),
+      invalidatesTags: ["Payment", "Sheet", ...SALARY_VIEW_TAGS],
+    }),
+    getPaymentBreakdown: builder.query({
+      query: (paymentId) => `payments/${paymentId}/breakdown`,
+      providesTags: ["Payment"],
     }),
     reversePayment: builder.mutation({
       query: ({ paymentId, ReverseReason }) => ({
@@ -339,7 +367,7 @@ export const teachersSlice = createApi({
         method: "PATCH",
         body: { ReverseReason },
       }),
-      invalidatesTags: ["Payment", ...SALARY_VIEW_TAGS],
+      invalidatesTags: ["Payment", "Sheet", ...SALARY_VIEW_TAGS],
     }),
 
     /* ============================================================
@@ -459,6 +487,7 @@ export const {
   useGenerateSheetsMutation,
   useSyncSheetsMutation,
   useUpdateSheetMutation,
+  useSetSheetHeadRemarkMutation,
   useFinalizeSheetMutation,
   useFinalizeSheetsForMonthMutation,
   useRevertSheetMutation,
@@ -468,6 +497,10 @@ export const {
   useGetPaymentByIdQuery,
   useCreatePaymentMutation,
   useReversePaymentMutation,
+  useUpdatePaymentMutation,
+  useDeletePaymentMutation,
+  useApprovePaymentsMutation,
+  useGetPaymentBreakdownQuery,
 
   // Status & Reports
   useGetMonthStatusQuery,
