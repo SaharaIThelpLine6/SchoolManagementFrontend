@@ -247,8 +247,9 @@ export const teachersSlice = createApi({
       providesTags: ["Structure"],
     }),
     saveTeacherStructure: builder.mutation({
-      // body: { Amounts: { "<HeadID>": 5000, ... } }  (0 দিলে ওই খাত মুছে যায়)
-      query: ({ userId, Amounts }) => ({ url: `structures/teacher/${userId}`, method: "PUT", body: { Amounts } }),
+      // body: { Amounts: { "<HeadID>": 5000, ... }, Percents?: { "<HeadID>": 2.5 } }
+      // (0 দিলে ওই খাত মুছে যায়; Percents = মূল বেতনের শতাংশ, টাকা সার্ভারে হিসাব)
+      query: ({ userId, Amounts, Percents }) => ({ url: `structures/teacher/${userId}`, method: "PUT", body: { Amounts, Percents } }),
       invalidatesTags: ["Structure", "SalaryReport"],
     }),
     applyStructureBulk: builder.mutation({

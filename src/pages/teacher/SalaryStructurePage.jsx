@@ -28,6 +28,7 @@ const mapHead = (h) => ({
   headType: h.HeadType,
   sortOrder: h.SortOrder,
   isActive: Boolean(h.IsActive),
+  isBase: Boolean(h.IsBase), // ✅ মূল বেতন (শতাংশের ভিত্তি)
 });
 
 const mapStructure = (s) => ({
@@ -35,7 +36,12 @@ const mapStructure = (s) => ({
   userId: s.UserID,
   headId: s.HeadID,
   amount: Number(s.Amount) || 0,
+  calcType: s.CalcType === 'PERCENT' ? 'PERCENT' : 'FIXED',
+  percent: s.Percent != null ? Number(s.Percent) : null,
 });
+
+// ✅ শতাংশ -> টাকা (backend এর মতো পূর্ণ টাকায় রাউন্ড)
+const pctAmount = (base, pct) => Math.round((Number(base) || 0) * (Number(pct) || 0) / 100);
 
 const mapDesignations = (arr) =>
   [...(arr ?? [])]
@@ -76,6 +82,12 @@ export const SalaryStructurePage = () => {
     for (const s of structures) m.set(`${Number(s.userId)}-${Number(s.headId)}`, s.amount);
     return m;
   }, [structures]);
+  // userId-headId → শতাংশ (শুধু PERCENT খাত)
+  const percentMap = useMemo(() => {
+    const m = new Map();
+    for (const s of structures) if (s.calcType === 'PERCENT') m.set(`${Number(s.userId)}-${Number(s.headId)}`, s.percent);
+    return m;
+  }, [structures]);
 
   const designations = useMemo(() => Array.from(new Set(mapDesignations(designationData))), [designationData]);
 
@@ -85,6 +97,7 @@ export const SalaryStructurePage = () => {
   );
   const earningHeads = useMemo(() => activeHeads.filter((h) => h.headType === 'EARNING'), [activeHeads]);
   const deductionHeads = useMemo(() => activeHeads.filter((h) => h.headType === 'DEDUCTION'), [activeHeads]);
+  const baseHead = useMemo(() => activeHeads.find((h) => h.isBase && h.headType === 'EARNING') ?? null, [activeHeads]);
 
   // ─── Local UI state ───────────────────────────────────────────
   const [search, setSearch] = useState('');
@@ -93,6 +106,7 @@ export const SalaryStructurePage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [draftAmounts, setDraftAmounts] = useState({});
+  const [draftPercents, setDraftPercents] = useState({}); // { headId: শতাংশ } — থাকলে খাতটি % মোডে
   const [isDirty, setIsDirty] = useState(false);
   const [applyDesignationOpen, setApplyDesignationOpen] = useState(false);
 
@@ -106,13 +120,22 @@ export const SalaryStructurePage = () => {
   useEffect(() => {
     if (!selectedUserId || !isModalOpen) return;
     const map = {};
+    const pcts = {};
     for (const h of activeHeads) {
-      const amt = structureMap.get(`${Number(selectedUserId)}-${Number(h.headId)}`) ?? 0;
+      const key = `${Number(selectedUserId)}-${Number(h.headId)}`;
+      const amt = structureMap.get(key) ?? 0;
       map[h.headId] = amt > 0 ? amt : '';
+      if (percentMap.has(key) && !h.isBase) pcts[h.headId] = percentMap.get(key) ?? '';
     }
     setDraftAmounts(map);
+    setDraftPercents(pcts);
     setIsDirty(false);
-  }, [selectedUserId, isModalOpen, activeHeads, structureMap]);
+  }, [selectedUserId, isModalOpen, activeHeads, structureMap, percentMap]);
+
+  const isPercentHead = (h) => Boolean(baseHead) && !h.isBase && Object.prototype.hasOwnProperty.call(draftPercents, h.headId);
+  const baseAmount = baseHead ? Number(draftAmounts[baseHead.headId]) || 0 : 0;
+  // খাতের কার্যকর টাকা (শতাংশ হলে মূল বেতন থেকে হিসাব)
+  const effectiveAmount = (h) => (isPercentHead(h) ? pctAmount(baseAmount, draftPercents[h.headId]) : Number(draftAmounts[h.headId]) || 0);
 
   // ─── Filtering ────────────────────────────────────────────────
   const filteredTeachers = useMemo(() => {
@@ -139,17 +162,19 @@ export const SalaryStructurePage = () => {
     let gross = 0;
     let deduction = 0;
     for (const h of activeHeads) {
-      const val = Number(draftAmounts[h.headId]) || 0;
+      const val = effectiveAmount(h);
       if (h.headType === 'EARNING') gross += val;
       else deduction += val;
     }
     return { gross, deduction, net: Math.max(0, gross - deduction) };
-  }, [activeHeads, draftAmounts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeHeads, draftAmounts, draftPercents, baseHead]);
 
   // ─── Handlers ─────────────────────────────────────────────────
   const handleOpenModal = (userId = '') => {
     setSelectedUserId(userId ? String(userId) : '');
     setDraftAmounts({});
+    setDraftPercents({});
     setIsDirty(false);
     setIsModalOpen(true);
   };
@@ -164,17 +189,58 @@ export const SalaryStructurePage = () => {
     setIsDirty(true);
   };
 
+  // ৳ <-> % বদল
+  const setHeadMode = (h, mode) => {
+    const next = { ...draftPercents };
+    if (mode === 'PERCENT') {
+      // বর্তমান টাকা থেকে আন্দাজি শতাংশ বসানো (যেমন ২০০ / ১০,০০০ = ২%)
+      const amt = Number(draftAmounts[h.headId]) || 0;
+      next[h.headId] = amt && baseAmount ? Math.round((amt / baseAmount) * 10000) / 100 : '';
+    } else {
+      // % থেকে ৳: হিসাব করা টাকাটাই ঘরে থাকবে
+      const amt = pctAmount(baseAmount, draftPercents[h.headId]);
+      setDraftAmounts((a) => ({ ...a, [h.headId]: amt > 0 ? amt : '' }));
+      delete next[h.headId];
+    }
+    setDraftPercents(next);
+    setIsDirty(true);
+  };
+
+  const handlePercentChange = (headId, raw) => {
+    // শুধু সংখ্যা আর একটি দশমিক, সর্বোচ্চ ১০০
+    let v = String(raw).replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
+    if (Number(v) > 100) v = '100';
+    setDraftPercents((prev) => ({ ...prev, [headId]: v }));
+    setIsDirty(true);
+  };
+
   // ✅ সব সক্রিয় খাত পাঠানো হয় (0 সহ) — 0 দিলে backend ওই খাত মুছে দেয়
+  // শতাংশের খাত Percents-এ যায় (টাকা সার্ভারে হিসাব); খালি শতাংশ = খাত মুছে যাবে
   const toAmountsPayload = () => {
     const out = {};
-    for (const h of activeHeads) out[String(h.headId)] = Number(draftAmounts[h.headId]) || 0;
+    for (const h of activeHeads) {
+      if (isPercentHead(h) && Number(draftPercents[h.headId]) > 0) continue;
+      out[String(h.headId)] = isPercentHead(h) ? 0 : Number(draftAmounts[h.headId]) || 0;
+    }
+    return out;
+  };
+  const toPercentsPayload = () => {
+    const out = {};
+    for (const h of activeHeads) {
+      const p = Number(draftPercents[h.headId]);
+      if (isPercentHead(h) && p > 0) out[String(h.headId)] = p;
+    }
     return out;
   };
 
   const handleSave = async () => {
     if (!selectedUserId) return;
     try {
-      await saveTeacherStructure({ userId: Number(selectedUserId), Amounts: toAmountsPayload() }).unwrap();
+      await saveTeacherStructure({
+        userId: Number(selectedUserId),
+        Amounts: toAmountsPayload(),
+        Percents: toPercentsPayload(),
+      }).unwrap();
       setIsDirty(false);
       addToast('success', LABELS.structurePage.toastSaved);
       setIsModalOpen(false);
@@ -199,7 +265,7 @@ export const SalaryStructurePage = () => {
     if (!selectedTeacher || sameDesignationTeachers.length === 0) return;
     const UserIDs = sameDesignationTeachers.map((t) => Number(t.userId));
     try {
-      await applyStructureBulk({ UserIDs, Amounts: toAmountsPayload() }).unwrap();
+      await applyStructureBulk({ UserIDs, Amounts: toAmountsPayload(), Percents: toPercentsPayload() }).unwrap();
       setIsDirty(false);
       addToast(
         'success',
@@ -215,19 +281,74 @@ export const SalaryStructurePage = () => {
   };
 
   const renderHeadInputs = (list) =>
-    list.map((head) => (
-      <div key={head.headId} className="space-y-1.5">
-        <label htmlFor={`struct-${head.headId}`} className="block text-sm font-medium text-slate-700">
-          {head.headName}
-        </label>
-        <MoneyInput
-          id={`struct-${head.headId}`}
-          value={draftAmounts[head.headId] ?? ''}
-          onChange={(val) => handleAmountChange(head.headId, val)}
-          placeholder="0.00"
-        />
-      </div>
-    ));
+    list.map((head) => {
+      const isPct = isPercentHead(head);
+      const canPct = Boolean(baseHead) && !head.isBase;
+      return (
+        <div key={head.headId} className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`struct-${head.headId}`} className="block text-sm font-medium text-slate-700">
+              {head.headName}
+              {head.isBase && (
+                <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">মূল বেতন</span>
+              )}
+            </label>
+            {/* ৳ / % বদল — মূল বেতনের খাতে নেই */}
+            {!head.isBase && (
+              <div
+                className={`inline-flex shrink-0 rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold ${!canPct ? 'opacity-50' : ''}`}
+                title={canPct ? 'টাকা না শতাংশ' : 'শতাংশ দিতে আগে খাত ব্যবস্থাপনায় একটি খাতকে "মূল বেতন" চিহ্নিত করুন'}
+              >
+                <button
+                  type="button"
+                  onClick={() => isPct && setHeadMode(head, 'FIXED')}
+                  className={`rounded px-2 py-0.5 ${!isPct ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400'}`}
+                >
+                  ৳
+                </button>
+                <button
+                  type="button"
+                  disabled={!canPct}
+                  onClick={() => !isPct && setHeadMode(head, 'PERCENT')}
+                  className={`rounded px-2 py-0.5 disabled:cursor-not-allowed ${isPct ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400'}`}
+                >
+                  %
+                </button>
+              </div>
+            )}
+          </div>
+          {isPct ? (
+            <>
+              <div className="relative">
+                <input
+                  id={`struct-${head.headId}`}
+                  type="text"
+                  inputMode="decimal"
+                  value={draftPercents[head.headId] ?? ''}
+                  onChange={(e) => handlePercentChange(head.headId, e.target.value)}
+                  placeholder="0"
+                  className="w-full h-10 pl-3 pr-9 text-right text-sm bg-white border border-indigo-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-indigo-600">%</span>
+              </div>
+              <p className="text-[11px] text-indigo-700">
+                = <b>{formatMoney(effectiveAmount(head))}</b>
+                <span className="text-slate-500">
+                  {' '}({baseHead?.headName} {formatMoney(baseAmount)} এর {toBengaliDigits(draftPercents[head.headId] || 0)}%)
+                </span>
+              </p>
+            </>
+          ) : (
+            <MoneyInput
+              id={`struct-${head.headId}`}
+              value={draftAmounts[head.headId] ?? ''}
+              onChange={(val) => handleAmountChange(head.headId, val)}
+              placeholder="0.00"
+            />
+          )}
+        </div>
+      );
+    });
 
   return (
     <div className="space-y-5">
@@ -266,6 +387,11 @@ export const SalaryStructurePage = () => {
       <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800">
         এখানের টাকা হলো <b>ডিফল্ট বেতন</b>। কোনো মাসে কারো বেতন আলাদা হলে "মাসিক বেতন তৈরি" পেজে ওই মাসের শিটে এডিট করুন।
         কাঠামো বদলানোর পর খসড়া শিটে নতুন টাকা আনতে সেখানে "কাঠামো থেকে আপডেট করুন" চাপুন।
+        <span className="block mt-1">
+          {baseHead
+            ? <>শতাংশের খাত "<b>{baseHead.headName}</b>" থেকে হিসাব হয় — খাতের পাশের <b>%</b> চাপুন। মূল বেতন বদলালে শতাংশের খাত নিজে থেকে বদলায়।</>
+            : <>শতাংশে (%) দিতে চাইলে আগে "বেতন খাত ব্যবস্থাপনা"-য় একটি খাতকে <b>মূল বেতন (শতাংশের ভিত্তি)</b> চিহ্নিত করুন।</>}
+        </span>
       </div>
 
       {/* ===================== টেবিল */}
@@ -308,7 +434,7 @@ export const SalaryStructurePage = () => {
                   পদবি
                 </th>
                 <th className="py-2 sm:py-3 px-2 sm:px-4 font-semibold text-right whitespace-nowrap">
-                  মোট আয়
+                  মোট বেতন
                 </th>
                 <th className="py-2 sm:py-3 px-2 sm:px-4 font-semibold text-right whitespace-nowrap">
                   মোট কর্তন
@@ -398,7 +524,7 @@ export const SalaryStructurePage = () => {
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         title="স্যালারি স্ট্রাকচার"
-        size="lg"
+        size="2xl"
         footer={
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
 

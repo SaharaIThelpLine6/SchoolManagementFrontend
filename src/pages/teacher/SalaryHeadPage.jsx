@@ -41,6 +41,7 @@ const mapHead = (h) => ({
   headType: h.HeadType,
   sortOrder: h.SortOrder,
   isActive: Boolean(h.IsActive),
+  isBase: Boolean(h.IsBase), // ✅ শতাংশের ভিত্তি (মূল বেতন)
   slId: h.SLID ?? null,
   fundId: h.SubsidiaryLedger?.FundID ?? null,
   glId: h.SubsidiaryLedger?.GLID ?? null,
@@ -111,7 +112,17 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
       <td className="py-3 px-4 font-mono-num text-slate-600">{head.sortOrder}</td>
 
       {/* Head name */}
-      <td className="py-3 px-4 font-medium text-slate-900">{head.headName}</td>
+      <td className="py-3 px-4 font-medium text-slate-900">
+        {head.headName}
+        {head.isBase && (
+          <span
+            className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 align-middle"
+            title="শতাংশের খাতগুলো এই খাতের টাকা থেকে হিসাব হয়"
+          >
+            মূল বেতন (ভিত্তি)
+          </span>
+        )}
+      </td>
 
       {/* Fund */}
       <td className="py-3 px-4 text-slate-700">
@@ -224,6 +235,7 @@ export const SalaryHeadsPage = () => {
   const [headType, setHeadType] = useState('EARNING');
   const [sortOrder, setSortOrder] = useState(1);
   const [formError, setFormError] = useState('');
+  const [isBase, setIsBase] = useState(false); // ✅ মূল বেতন (শতাংশের ভিত্তি)
 
   const [selectedFundID, setSelectedFundID] = useState('');
   const [selectedGLID, setSelectedGLID] = useState('');
@@ -327,6 +339,7 @@ export const SalaryHeadsPage = () => {
     setEditingHead(null);
     setHeadName('');
     setHeadType('EARNING');
+    setIsBase(false);
     const maxOrder = heads.reduce((m, h) => Math.max(m, h.sortOrder), 0);
     setSortOrder(maxOrder + 1);
     setFormError('');
@@ -343,6 +356,7 @@ export const SalaryHeadsPage = () => {
     setEditingHead(head);
     setHeadName(head.headName);
     setHeadType(head.headType);
+    setIsBase(Boolean(head.isBase));
     setSortOrder(head.sortOrder);
     setFormError('');
 
@@ -375,6 +389,8 @@ export const SalaryHeadsPage = () => {
       HeadType: headType,
       SortOrder: sortOrder,
       SLID: Number(selectedSLID),
+      // শুধু আয়ের খাত ভিত্তি হতে পারে
+      IsBase: headType === 'EARNING' && isBase,
     };
 
     try {
@@ -758,6 +774,32 @@ export const SalaryHeadsPage = () => {
               })}
             </div>
           </div>
+
+          {/* ✅ মূল বেতন (শতাংশের ভিত্তি) — নাম যাই হোক, এই চিহ্ন দিয়েই চেনা হয় */}
+          {headType === 'EARNING' && (() => {
+            const currentBase = heads.find((h) => h.isBase && h.headId !== editingHead?.headId);
+            return (
+              <label className={`flex items-start gap-3 rounded-lg border px-3.5 py-3 cursor-pointer transition-colors ${isBase ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+                <input
+                  type="checkbox"
+                  checked={isBase}
+                  onChange={(e) => setIsBase(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-amber-600"
+                />
+                <span className="text-sm">
+                  <span className="font-semibold text-slate-800">এটাই মূল বেতন (শতাংশের ভিত্তি)</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
+                    বেতন কাঠামোতে অন্য খাত "%" দিলে এই খাতের টাকা থেকে হিসাব হবে। যেমন মূল বেতন ১০,০০০ হলে চিকিৎসা ভাতা ২% = ২০০।
+                  </span>
+                  {isBase && currentBase && (
+                    <span className="block text-xs text-amber-800 mt-1">
+                      এখন "{currentBase.headName}" ভিত্তি আছে — সেভ করলে সেটার বদলে এটা ভিত্তি হবে, আর সব শিক্ষকের শতাংশের খাত নতুন করে হিসাব হবে।
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          })()}
         </form>
       </Modal>
 
