@@ -78,11 +78,24 @@ const NumberSheetPaper = ({
   }, [rows, cfg.blankRows]);
 
   const info = useMemo(() => {
-    const contactRaw = header?.ContactNumber || first.ContactNumber || '';
+    const institutionInfo = reportData?.institution || {};
+    const contactRaw =
+      institutionInfo.ContactNumber ||
+      header?.ContactNumber ||
+      first.ContactNumber ||
+      '';
 
     return {
-      institutionName: header?.InstitutionName || first.InstitutionName || '',
-      address: header?.Address || first.Address || '',
+      institutionName:
+        institutionInfo.InstitutionName ||
+        header?.InstitutionName ||
+        first.InstitutionName ||
+        '',
+      address:
+        institutionInfo.Address ||
+        header?.Address ||
+        first.Address ||
+        '',
       contact: String(contactRaw).split('#')[0].trim(),
       examName: header?.ExamName || first.ExamName || '',
       sessionName: header?.SessionName || first.SessionName || '',
@@ -94,6 +107,8 @@ const NumberSheetPaper = ({
         String(examinerName ?? '').trim() ||
         findSubjectTeacher(header?.Subjects, kitabName),
       logo:
+        toLogoSrc(institutionInfo.InstitutionLogo) ||
+        toLogoSrc(institutionInfo.Logo) ||
         toLogoSrc(header?.InstitutionLogo) ||
         toLogoSrc(header?.Logo) ||
         toLogoSrc(instituteLogo) ||
@@ -103,7 +118,7 @@ const NumberSheetPaper = ({
       printDate: new Date().toLocaleDateString('bn-BD').replace(/\//g, '-'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [header, first, subClassName, kitabName, examinerName, instituteLogo, watermarkLogo]);
+  }, [reportData, header, first, subClassName, kitabName, examinerName, instituteLogo, watermarkLogo]);
 
   const stampSrc = info.stamp || info.logo;
   const wmAlpha = clampWatermark(cfg.watermarkOpacity) / 100;

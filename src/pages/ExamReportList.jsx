@@ -24,7 +24,7 @@ import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetExamNamesQuery } from '../features/exam/examQuerySlice';
 import { useGetExamRoutineReportQuery } from '../features/reports/reportQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
-import { useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
+import { useGetInstitutionInfoQuery, useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
 import { fetchSettingsData } from '../features/settings/settingsSlice';
 import { useGetExamReportQuery } from '../features/userReports/userReportsSlice';
 import useTranslate from '../utils/Translate';
@@ -376,6 +376,7 @@ const ExamReportList = ({ pageTitle }) => {
   const { data: SubClassListData } = useGetSubClassListQuery();
   const { data: examNameData } = useGetExamNamesQuery();
   const { data: residentialData } = useGetResidentialQuery();
+  const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const { data: examHallList } = useGetExamHallListQuery();
 
   const routineClassOptions = useMemo(() => routineData?.classes ?? [], [routineData]);
@@ -560,8 +561,16 @@ const ExamReportList = ({ pageTitle }) => {
   );
 
   const numberSheetHeader = useMemo(
-    () => (isNumberSheet && data && !Array.isArray(data) ? data.header ?? null : null),
-    [isNumberSheet, data]
+    () => {
+      if (!isNumberSheet || !data) return null;
+      const baseHeader = !Array.isArray(data) ? data.header ?? null : null;
+      return {
+        ...(institutionInfo || {}),
+        ...(baseHeader || {}),
+        ...(Array.isArray(data) ? {} : data.institution || {}),
+      };
+    },
+    [isNumberSheet, data, institutionInfo]
   );
 
   const subjectLabel = (sub) => {
@@ -597,8 +606,8 @@ const ExamReportList = ({ pageTitle }) => {
     '';
 
   const instituteLogo = useMemo(
-    () => findInstituteLogo(settingsState) || findInstituteLogo(docSettings),
-    [settingsState, docSettings]
+    () => findInstituteLogo(institutionInfo) || findInstituteLogo(settingsState) || findInstituteLogo(docSettings),
+    [institutionInfo, settingsState, docSettings]
   );
 
   const showWatermark = !isFeeReport || feeSettings?.showWatermark !== false;
@@ -630,8 +639,16 @@ const ExamReportList = ({ pageTitle }) => {
     : 0.05;
 
   const feeReportData = useMemo(
-    () => (isFeeReport && data ? { ...data, data: feeRows, total: feeRows.length, summary } : data),
-    [isFeeReport, data, feeRows, summary]
+    () => (isFeeReport && data
+      ? {
+          ...data,
+          institution: data.institution || institutionInfo || null,
+          data: feeRows,
+          total: feeRows.length,
+          summary,
+        }
+      : data),
+    [isFeeReport, data, feeRows, summary, institutionInfo]
   );
 
   return (

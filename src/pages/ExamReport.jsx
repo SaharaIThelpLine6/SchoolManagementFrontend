@@ -21,7 +21,7 @@ import { setPageName } from '../features/auth/authSlice';
 import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetExamNamesQuery } from '../features/exam/examQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
-import { useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
+import { useGetInstitutionInfoQuery, useGetResidentialQuery } from '../features/settings/settingsQuerySlice';
 import { fetchSettingsData } from '../features/settings/settingsSlice';
 import { useGetExamReportQuery } from '../features/userReports/userReportsSlice';
 import useTranslate from '../utils/Translate';
@@ -237,6 +237,7 @@ const ExamReport = ({ pageTitle }) => {
   const { data: SubClassListData } = useGetSubClassListQuery();
   const { data: examNameData } = useGetExamNamesQuery();
   const { data: residentialData } = useGetResidentialQuery();
+  const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const { data: examHallList } = useGetExamHallListQuery();
 
   useEffect(() => {
@@ -636,7 +637,13 @@ const ExamReport = ({ pageTitle }) => {
             Number(selectedPdfID) === 6 && <ArobicNameWithLegal />}
 
           {/* 5. নম্বরপত্র ভর্তি সিরিয়ালে */}
-          {Number(selectedReportID) === 5 && <ExamReportFive data={data} />}
+          {Number(selectedReportID) === 5 && (
+            <ExamReportFive
+              data={data}
+              institution={data?.institution || institutionInfo || data?.header}
+              header={data?.header}
+            />
+          )}
           {/* {Number(selectedReportID) === 5 &&
             Number(languageID) === 2 &&
             Number(selectedPdfID) === 2 && <AdmissionSerialNWOTC />} */}

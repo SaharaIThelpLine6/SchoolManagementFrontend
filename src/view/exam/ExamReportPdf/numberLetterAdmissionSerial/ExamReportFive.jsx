@@ -312,6 +312,7 @@ const Page = ({ chunk, pageIndex, pageCount, total, info, cols }) => {
 const ExamReportFive = ({
   data,
   header,
+  institution,
   subClassName = '',
   kitabName = '',
   // ⭐ পরীক্ষার্থীর নামের ঘরটা থাকবে কি না। না দিলে আগের মতোই নামসহ।
@@ -329,27 +330,63 @@ const ExamReportFive = ({
   /* কাগজের মাথার সব মান — header প্রপ আগে, না পেলে প্রথম সারি।
      কোনোটাই না থাকলে ফাঁকা, ডেমো লেখা নয়। */
   const info = React.useMemo(() => {
-    const contactRaw = header?.ContactNumber || first.ContactNumber || '';
+    const unwrap = (value) => value?.dataValues ? value.dataValues : value || {};
+    const candidates = [
+      unwrap(institution),
+      unwrap(data?.institution),
+      unwrap(header),
+      unwrap(first),
+    ];
+    const firstText = (keys) => {
+      for (const candidate of candidates) {
+        for (const key of keys) {
+          const value = candidate?.[key];
+          if (value !== null && value !== undefined && String(value).trim()) {
+            return String(value).trim();
+          }
+        }
+      }
+      return '';
+    };
+
+    const reportInstitution = candidates.find((candidate) =>
+      candidate?.InstitutionName ||
+      candidate?.AraInstitutionName ||
+      candidate?.EngInstitutionName ||
+      candidate?.Address ||
+      candidate?.ContactNumber
+    ) || {};
+    const contactRaw =
+      firstText(['ContactNumber', 'AraContactNumber']);
 
     return {
-      institutionName: header?.InstitutionName || first.InstitutionName || '',
-      address: header?.Address || first.Address || '',
+      institutionName: firstText([
+        'InstitutionName',
+        'InstitutionNameBn',
+        'EngInstitutionName',
+        'AraInstitutionName',
+      ]),
+      address: firstText([
+        'Address',
+        'EngAddress',
+        'AraAddress',
+      ]),
       // ফোন নম্বর একাধিক হলে '#' দিয়ে আলাদা করা থাকে — প্রথমটাই যথেষ্ট
       contact: String(contactRaw).split('#')[0].trim(),
-      examName: header?.ExamName || first.ExamName || '',
-      sessionName: header?.SessionName || first.SessionName || '',
-      /* হিজরি সন — পট্টিতে "১৪৪৭-৪৮হি:" অংশটা এখান থেকে আসে।
-         আগে ওটা হার্ডকোড লেখার ভেতরে ছিল, তাই শিক্ষাবর্ষ বদলালেও
-         একই সন ছাপা হত। শিক্ষাবর্ষের আরবি নামটা না থাকলে অংশটা
-         বসেই না — ভুল সন ছাপার চেয়ে না ছাপা ভালো। */
-      sessionAraName: header?.SessionAraName || first.SessionAraName || '',
-      subClassName: subClassName || header?.SubClass || first.SubClassName || first.SubClass || '',
+      examName: firstText(['ExamName']),
+      sessionName: firstText(['SessionName']),
+      sessionAraName: firstText(['SessionAraName']),
+      subClassName: subClassName || firstText(['SubClass', 'SubClassName']),
       kitabName,
-      principalName: header?.PrincipalName || first.PrincipalName || '',
+      principalName:
+        reportInstitution.PrincipalName ||
+        header?.PrincipalName ||
+        first.PrincipalName ||
+        '',
       printDate: new Date().toLocaleDateString('bn-BD').replace(/\//g, '-'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [header, first, subClassName, kitabName]);
+  }, [header, institution, data, first, subClassName, kitabName]);
 
   const cols = React.useMemo(() => columnsFor(showName), [showName]);
 

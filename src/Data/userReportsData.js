@@ -95,6 +95,10 @@ export const resultReports = [
     ReportID: 7,
     ReportName: '7. জামাত পরিবর্তনের পর ফলাফল ভিত্তিক হাজিরা খাতা',
   },
+  {
+    ReportID: 8,
+    ReportName: '8. কাস্টম যৌথ ফলাফল',
+  },
 ];
 export const resultReportsOld = [
   {

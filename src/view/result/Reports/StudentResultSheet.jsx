@@ -3512,7 +3512,7 @@ function SignatureSection({ C, fs, dateText, dateLabel, NajemName, PrincipalName
 /* ═══════════════════════════════════════════════════════════
    MAIN
    ═══════════════════════════════════════════════════════════ */
-export default function StudentResultSheet({ reportData, query, labels }) {
+export default function StudentResultSheet({ reportData, query, labels, jointSettings = null }) {
 
 
 
@@ -3530,9 +3530,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     );
     const [colorMode, setColorMode] = useState(() => loadStr(LS_COLOR, COLOR_OPTIONS, DEFAULT_COLOR_MODE));
     const [lang, setLang] = useState(() => loadStr(LS_LANG, LANGUAGE_OPTIONS, DEFAULT_LANGUAGE));
-    const [gpaLabelMode, setGpaLabelMode] = useState(() =>
-        loadStr(LS_GPA_LABEL, GPA_LABEL_OPTIONS, DEFAULT_GPA_LABEL)
-    );
+    const [gpaLabelMode, setGpaLabelMode] = useState(() => loadStr(LS_GPA_LABEL, GPA_LABEL_OPTIONS, DEFAULT_GPA_LABEL));
     const [gpaText, setGpaText] = useState(() => loadText(LS_GPA_TEXT));
     const [gradeText, setGradeText] = useState(() => loadText(LS_GRADE_TEXT));
     const [pageOptions, setPageOptions] = useState(() => loadObj(LS_PAGE_OPTS, DEFAULT_PAGE_OPTIONS));
@@ -4707,6 +4705,9 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     const renderSettingsPanels = () => (
         <>
             <LanguageSelector t={tUI} value={lang} onChange={setLang} />
+            {Number(reportData?.reportid) === 8 && jointSettings && (
+                <JointReportSettings settings={jointSettings} />
+            )}
             <ColumnSelector
                 t={tUI}
                 num={numUI}
@@ -5039,6 +5040,85 @@ const NameSettings = ({ t, num, weight, onWeightChange, size, onSizeChange, onRe
             </div>
 
             <p className="text-[10px] text-slate-400 leading-snug">{t.nameSettingsNote}</p>
+        </div>
+    );
+};
+
+const JointReportSettings = ({ settings }) => {
+    const eligibleExams = Array.isArray(settings?.eligibleExams)
+        ? settings.eligibleExams
+        : [];
+    const selectedExamIDs = Array.isArray(settings?.selectedExamIDs)
+        ? settings.selectedExamIDs
+        : [];
+    const rankingModes = [
+        { id: "auto", name: "Auto / ডাটাবেস অনুযায়ী" },
+        { id: "total", name: "মোট নম্বর অনুযায়ী" },
+        { id: "division", name: "ডিভিশন অনুযায়ী" },
+    ];
+
+    return (
+        <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-700">অন্য পরীক্ষা যোগ করুন</p>
+                    {selectedExamIDs.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={settings.onClearExams}
+                            className="rounded-md px-2 py-1 text-[10px] font-semibold text-rose-600 bg-white border border-rose-100 hover:bg-rose-50"
+                        >
+                            সব মুছুন
+                        </button>
+                    )}
+                </div>
+                <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+                    {eligibleExams.map((exam) => {
+                        const id = String(exam.ExamID);
+                        return (
+                            <label key={id} className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedExamIDs.includes(id)}
+                                    onChange={() => settings.onToggleExam(id)}
+                                    className="h-3.5 w-3.5 accent-emerald-600"
+                                />
+                                <span className="truncate">{exam.ExamName || `পরীক্ষা ${exam.ExamID}`}</span>
+                            </label>
+                        );
+                    })}
+                    {eligibleExams.length === 0 && (
+                        <p className="text-[10px] leading-snug text-slate-400">
+                            একই পরীক্ষার ধরন ও শ্রেণির আর কোনো পরীক্ষা পাওয়া যায়নি
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
+                <p className="text-xs font-bold text-slate-700">মেধা স্থান নির্ণয়</p>
+                <div className="grid gap-2">
+                    {rankingModes.map((mode) => (
+                        <label
+                            key={mode.id}
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                                settings.rankingMode === mode.id
+                                    ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-medium"
+                                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="jointRankingMode"
+                                checked={settings.rankingMode === mode.id}
+                                onChange={() => settings.onRankingModeChange(mode.id)}
+                                className="h-3.5 w-3.5 accent-emerald-600"
+                            />
+                            {mode.name}
+                        </label>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 };
