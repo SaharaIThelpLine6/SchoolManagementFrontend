@@ -27,6 +27,7 @@ import {
   useUpdateMonthMutation,
   useUpdateMonthStatusMutation,
 } from '../../features/teachers/teachersSlice';
+import { salaryAlert } from './salaryAlert'; // ✅ উইন্ডোজ alert/confirm এর বদলে SweetAlert2
 import { findCurrentSalaryYear, isCurrentSalaryYear } from '../../Data/salaryReportConfig';
 
 // ─── Helpers ──────────────────────────────────────────────────────
@@ -275,7 +276,7 @@ export const GenerateSalaryPage = () => {
         addToast(
           'success',
           `${head.headName}: ${toBengaliDigits(toNum(res?.updated))} টি খসড়া শিটে মন্তব্য ${text ? 'বসানো' : 'মুছে ফেলা'} হয়েছে` +
-            (locked ? ` · চূড়ান্ত ${toBengaliDigits(locked)} টি বাদ` : '')
+          (locked ? ` · চূড়ান্ত ${toBengaliDigits(locked)} টি বাদ` : '')
         );
       }
       setRemarkModal(null);
@@ -697,7 +698,7 @@ export const GenerateSalaryPage = () => {
               : `${teacherName(remarkModal.sheet)} · ${remarkModal.head.headName}`
             : ''
         }
-        size="md"
+        size="2xl"
         icon={<Icon size={18} d={IC.note} />}
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -829,7 +830,7 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
       else await createYear({ YearValue: text }).unwrap();
       closeForm();
     } catch (err) {
-      alert(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
     }
   };
 
@@ -837,7 +838,7 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
     try {
       await updateYearStatus({ yearId: year.YearID, IsActive: !year.IsActive }).unwrap();
     } catch (err) {
-      alert(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
     }
   };
 
@@ -847,7 +848,7 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
       onClose={onClose}
       title="বছর ম্যানেজমেন্ট"
       subtitle="বছর তৈরি, এডিট এবং স্টেটাস পরিবর্তন করুন"
-      size="lg"
+      size="2xl"
       icon={<Icon size={18} d={IC.cal} />}
       footer={<button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">বন্ধ করুন</button>}
     >
@@ -1062,7 +1063,7 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
       else await createMonth(payload).unwrap();
       closeForm();
     } catch (err) {
-      alert(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
     }
   };
 
@@ -1070,7 +1071,7 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
     try {
       await updateMonthStatus({ monthId: month.MonthID, IsActive: !month.IsActive }).unwrap();
     } catch (err) {
-      alert(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
     }
   };
 
@@ -1124,9 +1125,14 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
   const changedRows = bulkRows.filter((r) => r.name.trim() && (!r.id || r.name.trim() !== r.original));
 
   const handleBulkSave = async () => {
-    if (!selectedYearId) return alert('বছর সিলেক্ট করুন');
-    if (changedRows.length === 0) return alert('কোনো নতুন/পরিবর্তিত মাস নেই');
-    if (!window.confirm(`আপনি ${changedRows.length} টি মাস সেভ করতে যাচ্ছেন। নিশ্চিত?`)) return;
+    if (!selectedYearId) return salaryAlert.warning('আগে বছর সিলেক্ট করুন');
+    if (changedRows.length === 0) return salaryAlert.warning('কোনো নতুন বা পরিবর্তিত মাস নেই');
+    const ok = await salaryAlert.confirm({
+      title: 'মাস সেভ করবেন?',
+      text: `আপনি ${toBengaliDigits(changedRows.length)} টি মাস সেভ করতে যাচ্ছেন।`,
+      confirmText: 'হ্যাঁ, সেভ করুন',
+    });
+    if (!ok) return;
 
     setBulkSaving(true);
     setBulkProgress({ done: 0, total: changedRows.length });
@@ -1148,11 +1154,14 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
 
     setBulkSaving(false);
     if (errors.length === 0) {
-      alert(`সফলভাবে ${success} টি মাস সেভ হয়েছে ✅`);
+      salaryAlert.success(`${toBengaliDigits(success)} টি মাস সেভ হয়েছে`);
       setBulkOpen(false);
       setBulkRows([]);
     } else {
-      alert(`${success} টি সফল, ${errors.length} টি ব্যর্থ:\n${errors.slice(0, 5).join('\n')}`);
+      salaryAlert.error(
+        `${toBengaliDigits(success)} টি সফল, ${toBengaliDigits(errors.length)} টি ব্যর্থ:\n${errors.slice(0, 5).join('\n')}`,
+        'কিছু মাস সেভ হয়নি'
+      );
     }
   };
 
@@ -1164,7 +1173,7 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
       onClose={onClose}
       title="মাস ম্যানেজমেন্ট"
       subtitle="একক বা একসাথে ১২ মাস তৈরি, এডিট এবং স্টেটাস পরিবর্তন"
-      size="2xl"
+      size="5xl"
       icon={<Icon size={18} d={IC.cal} />}
       footer={<button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">বন্ধ করুন</button>}
     >

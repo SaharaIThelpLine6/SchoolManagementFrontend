@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
+import { salaryAlert } from './salaryAlert'; // ✅ উইন্ডোজ confirm এর বদলে SweetAlert2
 import { MoneyInput } from './MoneyInput';
 import { LABELS } from '../../helper/labels';
 import { formatMoney, toBengaliDigits } from '../../utils/format';
@@ -179,8 +180,19 @@ export const SalaryStructurePage = () => {
     setIsModalOpen(true);
   };
 
-  const handleCloseModal = () => {
-    if (isDirty && !window.confirm(LABELS.structurePage.unsavedMessage)) return;
+  // ✅ সেভ না করা পরিবর্তন থাকলে SweetAlert দিয়ে জিজ্ঞেস (window.confirm এর বদলে)
+  const confirmDiscard = () =>
+    salaryAlert.confirm({
+      title: 'পরিবর্তন সেভ হয়নি',
+      text: LABELS.structurePage.unsavedMessage,
+      icon: 'warning',
+      confirmText: 'হ্যাঁ, বাদ দিন',
+      cancelText: 'না, থাকুক',
+      danger: true,
+    });
+
+  const handleCloseModal = async () => {
+    if (isDirty && !(await confirmDiscard())) return;
     setIsModalOpen(false);
   };
 
@@ -593,9 +605,10 @@ export const SalaryStructurePage = () => {
             <select
               id="teacher-select"
               value={selectedUserId}
-              onChange={(e) => {
-                if (isDirty && !window.confirm(LABELS.structurePage.unsavedMessage)) return;
-                setSelectedUserId(e.target.value);
+              onChange={async (e) => {
+                const nextUserId = e.target.value; // await এর আগে মান রেখে দেওয়া
+                if (isDirty && !(await confirmDiscard())) return;
+                setSelectedUserId(nextUserId);
               }}
               className="w-full h-10 sm:h-11 px-3 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600"
             >

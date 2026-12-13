@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import useTranslate from "../../utils/Translate";
 
 const Textarea = ({
@@ -13,6 +13,7 @@ const Textarea = ({
   labelPosition = "top",
   showError = false,
   defaultValue = "", // নতুন prop
+  maxLength, // ✅ ঐচ্ছিক: দিলে অক্ষর গোনা + সীমায় পৌঁছালে বাংলা বার্তা (না দিলে আগের মতো)
 }) => {
   const {
     register,
@@ -22,6 +23,12 @@ const Textarea = ({
 
   const translate = useTranslate();
   const [isTouched, setIsTouched] = useState(false);
+
+  // ✅ অক্ষর গোনা (শুধু maxLength দিলে কাজে লাগে)
+  const watchedValue = useWatch({ name: registerKey }) || "";
+  const charCount = String(watchedValue).length;
+  const toBn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
+  const atLimit = Boolean(maxLength) && charCount >= maxLength;
 
   // যখন defaultValue prop পরিবর্তন হবে তখন react-hook-form এর state update হবে
   useEffect(() => {
@@ -70,7 +77,11 @@ const Textarea = ({
                       }`}
           {...register(registerKey, {
             required: require ? "এই ফিল্ডটি প্রয়োজনীয়" : false,
+            ...(maxLength
+              ? { maxLength: { value: maxLength, message: `সর্বোচ্চ ${toBn(maxLength)} অক্ষর লেখা যাবে। লেখা একটু ছোট করুন।` } }
+              : {}),
           })}
+          maxLength={maxLength || undefined}
           disabled={disable}
           onBlur={() => setIsTouched(true)}
         />
@@ -80,6 +91,18 @@ const Textarea = ({
             {errors[registerKey].message}
           </p>
         )}
+
+        {/* ✅ অক্ষর গোনা ও সীমার বার্তা */}
+        {maxLength ? (
+          <div className="mt-1 flex items-start justify-between gap-3 text-xs">
+            <span className={atLimit ? "font-semibold text-red-600" : "text-transparent select-none"}>
+              {atLimit ? `সীমা পূর্ণ হয়েছে — সর্বোচ্চ ${toBn(maxLength)} অক্ষর লেখা যাবে, এর বেশি লেখা যাবে না।` : "."}
+            </span>
+            <span className={`shrink-0 font-medium ${atLimit ? "text-red-600" : charCount > maxLength * 0.9 ? "text-amber-600" : "text-gray-500"}`}>
+              {toBn(charCount)} / {toBn(maxLength)}
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -218,6 +218,30 @@ const SignBlock = ({ img, name, title, date, show, color, z, lang }) => (
  * লেখা লম্বা হলে (বিশেষত A5) মূল লেখা নিজে থেকে একটু ছোট হয়ে আঁটে —
  * কাগজের বাইরে কিছু যায় না।
  */
+// ✅ হেডারের নিচের দাগ — "টেমপ্লেট ও ডাটা সেটিং" থেকে ডিজাইন বাছাই (রং টেমপ্লেটের)
+const HeaderBar = ({ barStyle = 'double', primary = '#111827', accent = '#9ca3af', z = 1 }) => {
+  const t = Math.max(1, Math.round(2 * z));
+  switch (barStyle) {
+    case 'none':
+      return null;
+    case 'single':
+      return <div style={{ height: Math.max(1, Math.round(1.5 * z)), background: primary }} />;
+    case 'thick':
+      return <div style={{ height: Math.max(3, Math.round(4 * z)), background: primary, borderRadius: 1 }} />;
+    case 'dashed':
+      return <div style={{ borderTop: `${t}px dashed ${primary}` }} />;
+    case 'dotted':
+      return <div style={{ borderTop: `${Math.max(2, Math.round(2.5 * z))}px dotted ${primary}` }} />;
+    default: // double (আগের ডিজাইন)
+      return (
+        <>
+          <div style={{ height: 2, background: primary }} />
+          <div style={{ height: 1, background: accent, marginTop: 2 }} />
+        </>
+      );
+  }
+};
+
 const CertificateFace = ({
   template,
   paperId,
@@ -377,6 +401,8 @@ const CertificateFace = ({
             display: 'grid',
             gridTemplateColumns: `${show.photo ? photoW : logoW}px 1fr ${show.photo ? photoW : logoW}px`,
             alignItems: 'center',
+            // ✅ হেডারের জায়গা: ০ = লেখা অনুযায়ী, বেশি দিলে অন্তত ততটা (ছাপা প্যাডের খালি জায়গা)
+            minHeight: (Number(setup.headerSpace) || 0) * z,
             gap: 12 * z,
             flexShrink: 0,
           }}
@@ -388,10 +414,13 @@ const CertificateFace = ({
           </div>
 
           <div style={{ textAlign: 'center', minWidth: 0 }}>
-            <div style={{ fontSize: styles.nameSize * z, fontWeight: 800, color: styles.nameColor, lineHeight: 1.25 }}>
-              {inst.name}
-            </div>
-            {inst.address ? (
+            {/* ✅ "কী কী দেখাবে" থেকে নাম/ঠিকানা বন্ধ করা যায় (পুরনো সেভে key না থাকলে দেখাবে) */}
+            {show.instName !== false && (
+              <div style={{ fontSize: styles.nameSize * z, fontWeight: 800, color: styles.nameColor, lineHeight: 1.25 }}>
+                {inst.name}
+              </div>
+            )}
+            {show.instAddress !== false && inst.address ? (
               <div style={{ fontSize: styles.addressSize * z, color: styles.addressColor, marginTop: 3 * z, lineHeight: 1.35 }}>
                 {inst.address}
               </div>
@@ -416,8 +445,7 @@ const CertificateFace = ({
         {/* হেডারের নিচের দাগ */}
         {template?.uploaded ? null : (
           <div className="cert-paper-only" style={{ transform: `translateY(${off.header}px)`, marginTop: 8 * z, flexShrink: 0 }}>
-            <div style={{ height: 2, background: template?.primary }} />
-            <div style={{ height: 1, background: template?.accent, marginTop: 2 }} />
+            <HeaderBar barStyle={setup.barStyle} primary={template?.primary} accent={template?.accent} z={z} />
           </div>
         )}
 

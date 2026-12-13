@@ -33,6 +33,8 @@ import {
   CERT_PLACEHOLDERS,
   CERT_TEMPLATES,
   CERT_TYPES,
+  CERT_BAR_STYLES,
+  CERT_HEADER_SPACE_MAX,
   DEFAULT_CERT_SETUP,
   DEFAULT_CERT_TEMPLATE,
   OFFSET_KEYS,
@@ -1155,6 +1157,8 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
               <p className="mb-3 text-[15px] font-bold text-gray-800">{ui('display')}</p>
               <div className="flex flex-wrap items-center gap-2">
                 {[
+                  ['instName', 'showInstName'], // ✅ প্রতিষ্ঠানের নাম
+                  ['instAddress', 'showInstAddress'], // ✅ ঠিকানা
                   ['logo', 'showLogo'],
                   ['photo', 'showPhoto'],
                   ['watermark', 'showWatermark'],
@@ -1191,6 +1195,55 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
               </div>
             </div>
 
+            {/* ✅ হেডারের জায়গা ও দাগ — নাম/ঠিকানা বন্ধ থাকলে খালি জায়গা আর দাগের ডিজাইন */}
+            <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-4">
+              <p className="mb-3 text-[15px] font-bold text-gray-800">{ui('headerBox')}</p>
+              <Slider
+                label={ui('headerSpace')}
+                hint={ui('headerSpaceHint')}
+                value={setup.headerSpace || 0}
+                onChange={(v) => patch({ headerSpace: v })}
+                min={0}
+                max={CERT_HEADER_SPACE_MAX}
+                step={5}
+                suffix="px"
+                resetTo={0}
+                resetLabel={ui('auto')}
+              />
+              <p className="mb-2 mt-4 text-[12px] font-semibold text-gray-600">{ui('barStyle')}</p>
+              <div className="flex flex-wrap gap-2">
+                {CERT_BAR_STYLES.map((id) => {
+                  const active = (setup.barStyle || 'double') === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => patch({ barStyle: id })}
+                      className={`flex w-[92px] flex-col items-center gap-1.5 rounded-lg border px-2 py-2 transition ${
+                        active ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'border-gray-200 bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      {/* ছোট নমুনা */}
+                      <span className="flex h-[10px] w-full flex-col justify-center px-1">
+                        {id === 'double' && (
+                          <>
+                            <span className="block h-[2px] bg-gray-700" />
+                            <span className="mt-[2px] block h-px bg-gray-400" />
+                          </>
+                        )}
+                        {id === 'single' && <span className="block h-[1.5px] bg-gray-700" />}
+                        {id === 'thick' && <span className="block h-[4px] rounded-sm bg-gray-700" />}
+                        {id === 'dashed' && <span className="block border-t-2 border-dashed border-gray-700" />}
+                        {id === 'dotted' && <span className="block border-t-[3px] border-dotted border-gray-700" />}
+                        {id === 'none' && <span className="block text-center text-[10px] leading-none text-gray-400">—</span>}
+                      </span>
+                      <span className={`text-[11px] font-semibold ${active ? 'text-indigo-700' : 'text-gray-600'}`}>{ui(`bar_${id}`)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* স্বাক্ষর */}
             {[
               { side: 'najem', title: ui('leftSign'), nameKey: 'najemName', titleKey: 'najemTitle', ph: inst.najemName, desig: ui('designNajem') },
@@ -1203,13 +1256,16 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                   <Chip checked={Boolean(setup.show[`${s.side}Name`])} onChange={(v) => patchShow(`${s.side}Name`, v)} label={ui('signName')} />
                   <Chip checked={Boolean(setup.show[`${s.side}Date`])} onChange={(v) => patchShow(`${s.side}Date`, v)} label={ui('signDate')} />
                 </div>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
-                    value={setup[s.nameKey]}
-                    onChange={(e) => patch({ [s.nameKey]: e.target.value })}
-                    placeholder={s.ph || ui('signNamePh')}
-                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-[13px] outline-none focus:border-indigo-500"
-                  />
+                {/* ✅ নামের ঘর শুধু "নাম" টিক দিলে — না হলে শুধু পদবির ঘর (পুরো চওড়া) */}
+                <div className={`mt-3 grid grid-cols-1 gap-2 ${setup.show[`${s.side}Name`] ? 'sm:grid-cols-2' : ''}`}>
+                  {setup.show[`${s.side}Name`] && (
+                    <input
+                      value={setup[s.nameKey]}
+                      onChange={(e) => patch({ [s.nameKey]: e.target.value })}
+                      placeholder={s.ph || ui('signNamePh')}
+                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-[13px] outline-none focus:border-indigo-500"
+                    />
+                  )}
                   <input
                     value={setup[s.titleKey]}
                     onChange={(e) => patch({ [s.titleKey]: e.target.value })}
