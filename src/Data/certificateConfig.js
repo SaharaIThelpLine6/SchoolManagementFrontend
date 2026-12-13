@@ -279,6 +279,10 @@ export const getTemplateTitle = (tpl, lang) =>
    ⚠️ ব্যাকএন্ডের OFFSET_LIMIT এর সমান রাখুন। */
 export const OFFSET_LIMIT = 80;
 export const OFFSET_KEYS = ['headerOffsetY', 'titleOffsetY', 'bodyOffsetY', 'signOffsetY'];
+// ✅ হেডারের নিচের দাগের ডিজাইন
+export const CERT_BAR_STYLES = ['double', 'single', 'thick', 'dashed', 'dotted', 'none'];
+export const CERT_HEADER_SPACE_MAX = 250; // px (জুম ১০০% এ)
+
 export const ZERO_OFFSETS = { headerOffsetY: 0, titleOffsetY: 0, bodyOffsetY: 0, signOffsetY: 0 };
 export const OVERLAY_KEY = 'overlayPrint';
 
@@ -349,11 +353,17 @@ export const DEFAULT_CERT_SETUP = {
   certType: DEFAULT_CERT_TYPE,
   show: {
     logo: true, photo: true, watermark: true, ref: true, date: true, highlight: true,
-    najemSign: true, najemName: true, najemDate: true,
-    principalSign: true, principalName: true, principalDate: true,
+    // ✅ প্রতিষ্ঠানের নাম ও ঠিকানা — কেউ কেউ প্যাডে ছাপা থাকায় চায় না, তাই বন্ধ করা যায়
+    instName: true, instAddress: true,
+    // ✅ স্বাক্ষরের নাম ও তারিখ ডিফল্ট বন্ধ (শুধু স্বাক্ষর চালু)
+    najemSign: true, najemName: false, najemDate: false,
+    principalSign: true, principalName: false, principalDate: false,
   },
   zoom: 100,
   lineHeight: 1.9,
+  // ✅ হেডারের জায়গা: ০ = স্বয়ংক্রিয় (লেখা অনুযায়ী); বেশি দিলে অন্তত ততটা খালি জায়গা (ছাপা প্যাডের জন্য)
+  headerSpace: 0,
+  barStyle: 'double', // CERT_BAR_STYLES
   offsets: { ...ZERO_OFFSETS },
   styles: {},   // { [templateId]: { nameSize, nameColor, ... } }
   bodies: {},   // { [type]: { [lang]: text } }
@@ -385,6 +395,8 @@ export const mergeSetup = (saved) => {
     titles: isObj(s.titles) ? s.titles : {},
     zoom: Number(s.zoom) || 100,
     lineHeight: Number(s.lineHeight) || DEFAULT_CERT_SETUP.lineHeight,
+    headerSpace: Math.min(CERT_HEADER_SPACE_MAX, Math.max(0, Number(s.headerSpace) || 0)),
+    barStyle: pick(s.barStyle, CERT_BAR_STYLES, DEFAULT_CERT_SETUP.barStyle),
   };
 };
 
@@ -621,6 +633,14 @@ const UI = {
     offsetsHint: 'মাইনাস = উপরে, প্লাস = নিচে',
     auto: 'স্বয়ংক্রিয়',
     display: 'কী কী দেখাবে',
+    showInstName: 'প্রতিষ্ঠানের নাম',
+    showInstAddress: 'ঠিকানা',
+    headerBox: 'হেডারের জায়গা ও দাগ',
+    headerSpace: 'হেডারের জায়গা',
+    headerSpaceHint: 'প্যাডে নাম-ঠিকানা ছাপা থাকলে খালি জায়গা রাখুন',
+    barStyle: 'হেডারের দাগ',
+    bar_double: 'দুই দাগ', bar_single: 'এক দাগ', bar_thick: 'মোটা দাগ',
+    bar_dashed: 'ভাঙা দাগ', bar_dotted: 'ফোঁটা দাগ', bar_none: 'দাগ নেই',
     showLogo: 'লোগো',
     showPhoto: 'ছবি',
     showWatermark: 'জলছাপ',
@@ -681,7 +701,10 @@ const UI = {
     bodyText: 'Body text', valueColor: 'Data colour', zoom: 'All text size',
     zoomHint: 'Header, body and signatures together', lineHeight: 'Line spacing',
     offsets: 'Move up / down', offsetsHint: 'Minus = up, plus = down', auto: 'Auto',
-    display: 'What to show', showLogo: 'Logo', showPhoto: 'Photo', showWatermark: 'Watermark',
+    display: 'What to show', showInstName: 'Institution name', showInstAddress: 'Address', showLogo: 'Logo',
+    headerBox: 'Header space & line', headerSpace: 'Header space', headerSpaceHint: 'Keep blank space for a printed pad',
+    barStyle: 'Header line', bar_double: 'Double', bar_single: 'Single', bar_thick: 'Thick',
+    bar_dashed: 'Dashed', bar_dotted: 'Dotted', bar_none: 'None', showPhoto: 'Photo', showWatermark: 'Watermark',
     showRef: 'Ref. no', showDate: 'Date', highlight: 'Bold data',
     leftSign: 'Left signature', rightSign: 'Right signature', sign: 'Signature', signName: 'Name',
     signDate: 'Date', signNamePh: 'Signer name', signTitlePh: 'Designation',
@@ -714,7 +737,10 @@ const UI = {
     bodyText: 'النص', valueColor: 'لون البيانات', zoom: 'حجم كل النصوص',
     zoomHint: 'الترويسة والنص والتوقيعات معًا', lineHeight: 'تباعد الأسطر',
     offsets: 'تحريك لأعلى / لأسفل', offsetsHint: 'سالب = لأعلى، موجب = لأسفل', auto: 'تلقائي',
-    display: 'ما يظهر', showLogo: 'الشعار', showPhoto: 'الصورة', showWatermark: 'العلامة المائية',
+    display: 'ما يظهر', showInstName: 'اسم المؤسسة', showInstAddress: 'العنوان', showLogo: 'الشعار',
+    headerBox: 'مساحة الترويسة والخط', headerSpace: 'مساحة الترويسة', headerSpaceHint: 'اترك مساحة فارغة للورق المطبوع',
+    barStyle: 'خط الترويسة', bar_double: 'مزدوج', bar_single: 'مفرد', bar_thick: 'سميك',
+    bar_dashed: 'متقطع', bar_dotted: 'منقط', bar_none: 'بدون', showPhoto: 'الصورة', showWatermark: 'العلامة المائية',
     showRef: 'الرقم المرجعي', showDate: 'التاريخ', highlight: 'بيانات بخط عريض',
     leftSign: 'التوقيع الأيسر', rightSign: 'التوقيع الأيمن', sign: 'التوقيع', signName: 'الاسم',
     signDate: 'التاريخ', signNamePh: 'اسم الموقّع', signTitlePh: 'المنصب',

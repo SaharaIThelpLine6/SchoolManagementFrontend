@@ -1,13 +1,14 @@
 // SalarySlipPrint.jsx — পেশাদার বেতন স্লিপ (Payslip) প্রিন্ট
 // ─────────────────────────────────────────────────────────────────────
 // • এক মাসের পেমেন্ট  -> শুধু ওই মাসের স্লিপ
-// • একাধিক মাস       -> প্রথমে সংক্ষিপ্ত রশিদ, তারপর প্রতি মাসের আলাদা স্লিপ
-//                       (প্রিন্টের আগে কোনগুলো ছাপবে বাছাই করা যায়)
+// • একাধিক মাস       -> এক রশিদ নং = এক কাগজ: সব মাসের সারাংশ + খাতভিত্তিক বিবরণ একসাথে
+// • লেখা এক কাগজে না ধরলে নিজে থেকে "ফ্লো মোড": ১ কপি, লেখা পরের পাতায় গড়িয়ে যায়
+//   (একই রশিদ নং আলাদা আলাদা কাগজে ভাগ হয় না)
 // • কাগজ/কপি/লেখার মাপ: বেতন রিপোর্টের "কাগজের সেটিংস" (localStorage: salaryReportSettings:slip)
 //   ২ কপি = A4 এর অর্ধেকে শিক্ষকের কপি + অফিস কপি, মাঝে কাটার দাগ
 // • অপেক্ষমাণ = "খসড়া — অনুমোদিত নয়" জলছাপ, বাতিল = "বাতিল" জলছাপ
 // ─────────────────────────────────────────────────────────────────────
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SalaryReportSettingsModal from './SalaryReportSettingsModal';
 import { mapPayment } from '../../helper/salaryMappers';
@@ -120,8 +121,9 @@ const MetaGrid = ({ rows }) => (
 );
 
 const Signatures = ({ payment }) => (
-  // স্বাক্ষর লেখার পরেই (নিচে ঠেলে দিলে মাঝে বড় ফাঁকা জায়গা থাকত); সই করার জন্য ২.৮em জায়গা
-  <div style={{ marginTop: '2.8em' }}>
+  // ✅ স্বাক্ষর কাগজের (কপির) একদম নিচে: marginTop 'auto' — বাবা flex column, তাই বাকি ফাঁকা জায়গা উপরে যায়।
+  // paddingTop: লেখা আর স্বাক্ষরের মাঝে অন্তত ২.৮em সই করার জায়গা থাকবেই।
+  <div style={{ marginTop: 'auto', paddingTop: '2.8em', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1.5em', textAlign: 'center', fontSize: '0.88em' }}>
       <div><div style={{ borderTop: '1px solid #000', paddingTop: '0.2em' }}>গ্রহীতার স্বাক্ষর</div></div>
       <div><div style={{ borderTop: '1px solid #000', paddingTop: '0.2em' }}>হিসাবরক্ষক</div></div>
@@ -233,54 +235,162 @@ const MonthSlipBody = ({ payment, teacher, month: m, institute, settings, copyLa
 };
 
 /* ───────────── একাধিক মাসের সংক্ষিপ্ত রশিদ ───────────── */
-const SummaryBody = ({ payment, teacher, months, institute, settings, copyLabel }) => (
-  <>
-    <SlipHeader institute={institute} settings={settings} title="বেতন পরিশোধ রশিদ" copyLabel={copyLabel} />
-    <MetaGrid
-      rows={[
-        ['রশিদ নং', payment.receiptNo],
-        ['তারিখ', bnDate(payment.paymentDate)],
-        ['নাম', payment.userName || teacher?.name],
-        ['কোড', toBn(payment.userCode || teacher?.userCode || '')],
-        ['পদবি', teacher?.designation],
-        ['অ্যাকাউন্ট', payment.slName ? `${payment.slName}${payment.glName ? ` (${payment.glName})` : ''}` : ''],
-      ]}
-    />
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.95em' }}>
-      <thead>
-        <tr style={{ fontWeight: 700, textAlign: 'center' }}>
-          <td style={{ ...cell, width: '8%' }}>ক্র.</td>
-          <td style={cell}>বেতনের মাস</td>
-          <td style={cell}>নিট বেতন</td>
-          <td style={cell}>এই রশিদে পরিশোধ</td>
-          <td style={cell}>বাকি</td>
-        </tr>
-      </thead>
-      <tbody>
-        {months.map((m, i) => (
-          <tr key={m.MonthID}>
-            <td style={{ ...cell, textAlign: 'center' }}>{toBn(i + 1)}</td>
-            <td style={cell}>{monthLabel(m)}</td>
-            <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(m.NetAmount) : '—'}</td>
-            <td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{taka(m.ThisPayment)}</td>
-            <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(Math.max(0, n(m.DueAmount))) : '—'}</td>
-          </tr>
+// ✅ এক রশিদ = এক পাতা: মাসভিত্তিক মোট প্রাপ্য / কর্তন / নিট সব এখানেই, তাই আলাদা স্লিপ ছাড়াই পুরো হিসাব
+// ✅ খাতভিত্তিক বিবরণ: সারি = খাত, কলাম = মাস (+ মোট)।
+// খাত যত বাড়ুক টেবিল নিচে বাড়ে, পাশে কাগজের বাইরে যায় না। ৬ মাসের বেশি হলে ৬ টা করে আলাদা টেবিল।
+const MONTHS_PER_TABLE = 6;
+const HeadMatrix = ({ months }) => {
+  // সব মাসের খাত একসাথে (প্রথম যেভাবে এসেছে সেই ক্রমে), প্রাপ্য আগে, কর্তন পরে
+  const heads = [];
+  const seen = new Map();
+  months.forEach((m) =>
+    (m.Heads || []).forEach((h) => {
+      const key = `${h.HeadType === 'EARNING' ? 'E' : 'D'}-${h.HeadID ?? h.HeadName}`;
+      if (!seen.has(key)) {
+        seen.set(key, true);
+        heads.push({ key, HeadID: h.HeadID, HeadName: h.HeadName, isEarning: h.HeadType === 'EARNING' });
+      }
+    })
+  );
+  const amountOf = (m, hd) =>
+    (m.Heads || []).find((h) => (h.HeadType === 'EARNING') === hd.isEarning && (h.HeadID ?? h.HeadName) === (hd.HeadID ?? hd.HeadName));
+  const nonZero = (hd) => months.some((m) => n(amountOf(m, hd)?.Amount) !== 0);
+  const earnings = heads.filter((hd) => hd.isEarning && nonZero(hd));
+  const deductions = heads.filter((hd) => !hd.isEarning && nonZero(hd));
+
+  const chunks = [];
+  for (let i = 0; i < months.length; i += MONTHS_PER_TABLE) chunks.push(months.slice(i, i + MONTHS_PER_TABLE));
+  const showTotal = chunks.length === 1 && months.length > 1; // সব মাস এক টেবিলে হলেই মোট কলাম
+
+  const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' };
+  const sectionRow = (label, cols) => (
+    <tr style={{ fontWeight: 700, background: '#f1f5f9', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+      <td style={cell} colSpan={cols}>{label}</td>
+    </tr>
+  );
+  const headRow = (hd, list) => {
+    const vals = list.map((m) => amountOf(m, hd));
+    return (
+      <tr key={hd.key}>
+        <td style={{ ...cell, wordBreak: 'break-word' }}>{hd.HeadName}</td>
+        {vals.map((v, i) => (
+          <td key={list[i].MonthID} style={num}>
+            {v && n(v.Amount) !== 0 ? taka(v.Amount) : '—'}
+            {/* খাতের মন্তব্য (যেমন "১ম সাময়িক") — ছোট করে, দরকারে ভাঙবে */}
+            {v?.Remarks && <div style={{ fontSize: '0.8em', whiteSpace: 'normal', wordBreak: 'break-word', textAlign: 'left' }}>{v.Remarks}</div>}
+          </td>
         ))}
-        <tr style={{ fontWeight: 800 }}>
-          <td style={{ ...cell, textAlign: 'center' }} colSpan={3}>মোট ({toBn(months.length)} মাস)</td>
-          <td style={{ ...cell, textAlign: 'right' }}>{taka(payment.totalAmount)}</td>
-          <td style={cell} />
-        </tr>
-      </tbody>
-    </table>
-    <p style={{ marginTop: '0.35em', fontSize: '0.92em' }}>
-      কথায়: <b>{payment.inWord || numberToBengaliWords(payment.totalAmount)}</b>
-    </p>
-    <p style={{ fontSize: '0.8em', color: '#333' }}>প্রতি মাসের খাতভিত্তিক হিসাব সংযুক্ত বেতন স্লিপে দেখুন।</p>
-    {payment.note && <p style={{ fontSize: '0.85em' }}>নোট: {payment.note}</p>}
-    <Signatures payment={payment} />
-  </>
-);
+        {showTotal && <td style={{ ...num, fontWeight: 700 }}>{taka(months.reduce((a, m) => a + n(amountOf(m, hd)?.Amount), 0))}</td>}
+      </tr>
+    );
+  };
+  const totalRow = (label, key, list) => (
+    <tr style={{ fontWeight: 700 }}>
+      <td style={cell}>{label}</td>
+      {list.map((m) => <td key={m.MonthID} style={num}>{taka(m[key])}</td>)}
+      {showTotal && <td style={num}>{taka(months.reduce((a, m) => a + n(m[key]), 0))}</td>}
+    </tr>
+  );
+
+  return chunks.map((list, ci) => {
+    const cols = 1 + list.length + (showTotal ? 1 : 0);
+    return (
+      <table
+        key={ci}
+        style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', marginTop: '0.45em', fontSize: '0.82em' }}
+      >
+        <colgroup>
+          <col style={{ width: '26%' }} />
+          {list.map((m) => <col key={m.MonthID} />)}
+          {showTotal && <col />}
+        </colgroup>
+        <thead>
+          <tr style={{ fontWeight: 700, textAlign: 'center' }}>
+            <td style={cell}>খাত</td>
+            {list.map((m) => <td key={m.MonthID} style={{ ...cell, wordBreak: 'break-word' }}>{monthLabel(m)}</td>)}
+            {showTotal && <td style={cell}>মোট</td>}
+          </tr>
+        </thead>
+        <tbody>
+          {sectionRow('প্রাপ্য খাত', cols)}
+          {earnings.map((hd) => headRow(hd, list))}
+          {totalRow('মোট প্রাপ্য', 'GrossAmount', list)}
+          {deductions.length > 0 && (
+            <>
+              {sectionRow('কর্তন খাত', cols)}
+              {deductions.map((hd) => headRow(hd, list))}
+              {totalRow('মোট কর্তন', 'DeductionAmount', list)}
+            </>
+          )}
+          {totalRow('নিট বেতন', 'NetAmount', list)}
+        </tbody>
+      </table>
+    );
+  });
+};
+
+const SummaryBody = ({ payment, teacher, months, institute, settings, copyLabel }) => {
+  const detailMonths = months.filter((m) => m.HasSheet && Array.isArray(m.Heads) && m.Heads.length);
+  const withSheet = months.filter((m) => m.HasSheet);
+  const sum = (key) => withSheet.reduce((a, m) => a + n(m[key]), 0);
+  const sumDue = withSheet.reduce((a, m) => a + Math.max(0, n(m.DueAmount)), 0);
+  return (
+    <>
+      <SlipHeader institute={institute} settings={settings} title="বেতন পরিশোধ রশিদ" copyLabel={copyLabel} />
+      <MetaGrid
+        rows={[
+          ['রশিদ নং', payment.receiptNo],
+          ['তারিখ', bnDate(payment.paymentDate)],
+          ['নাম', payment.userName || teacher?.name],
+          ['কোড', toBn(payment.userCode || teacher?.userCode || '')],
+          ['পদবি', teacher?.designation],
+          ['অ্যাকাউন্ট', payment.slName ? `${payment.slName}${payment.glName ? ` (${payment.glName})` : ''}` : ''],
+        ]}
+      />
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.95em' }}>
+        <thead>
+          <tr style={{ fontWeight: 700, textAlign: 'center' }}>
+            <td style={{ ...cell, width: '7%' }}>ক্র.</td>
+            <td style={cell}>বেতনের মাস</td>
+            <td style={cell}>মোট প্রাপ্য</td>
+            <td style={cell}>মোট কর্তন</td>
+            <td style={cell}>নিট বেতন</td>
+            <td style={cell}>এই রশিদে পরিশোধ</td>
+            <td style={cell}>বাকি</td>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m, i) => (
+            <tr key={m.MonthID}>
+              <td style={{ ...cell, textAlign: 'center' }}>{toBn(i + 1)}</td>
+              <td style={cell}>{monthLabel(m)}</td>
+              <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(m.GrossAmount) : '—'}</td>
+              <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(m.DeductionAmount) : '—'}</td>
+              <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(m.NetAmount) : '—'}</td>
+              <td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{taka(m.ThisPayment)}</td>
+              <td style={{ ...cell, textAlign: 'right' }}>{m.HasSheet ? taka(Math.max(0, n(m.DueAmount))) : '—'}</td>
+            </tr>
+          ))}
+          <tr style={{ fontWeight: 800 }}>
+            <td style={{ ...cell, textAlign: 'center' }} colSpan={2}>মোট ({toBn(months.length)} মাস)</td>
+            <td style={{ ...cell, textAlign: 'right' }}>{taka(sum('GrossAmount'))}</td>
+            <td style={{ ...cell, textAlign: 'right' }}>{taka(sum('DeductionAmount'))}</td>
+            <td style={{ ...cell, textAlign: 'right' }}>{taka(sum('NetAmount'))}</td>
+            <td style={{ ...cell, textAlign: 'right' }}>{taka(payment.totalAmount)}</td>
+            <td style={{ ...cell, textAlign: 'right' }}>{taka(sumDue)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style={{ marginTop: '0.35em', fontSize: '0.92em' }}>
+        কথায়: <b>{payment.inWord || numberToBengaliWords(payment.totalAmount)}</b>
+      </p>
+      {/* ✅ খাতভিত্তিক বিবরণ — একই রশিদে সব মাস (আলাদা স্লিপ লাগে না), ভেঙে বাইরে যায় না */}
+      {detailMonths.length > 0 && <HeadMatrix months={detailMonths} />}
+      {payment.note && <p style={{ fontSize: '0.85em' }}>নোট: {payment.note}</p>}
+      <Signatures payment={payment} />
+    </>
+  );
+};
 
 /* ───────────── মূল কম্পোনেন্ট ───────────── */
 export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
@@ -290,14 +400,9 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
 
   const [settings, setSettings] = useState(() => loadReportSettings(SLIP_REPORT.id));
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showSummary, setShowSummary] = useState(true);
-  const [hiddenMonths, setHiddenMonths] = useState(() => new Set()); // প্রিন্ট থেকে বাদ দেওয়া মাস
-
-  // নতুন পেমেন্ট খুললে বাছাই আগের অবস্থায়
-  useEffect(() => {
-    setShowSummary(true);
-    setHiddenMonths(new Set());
-  }, [paymentId]);
+  // ✅ ফ্লো মোড: লেখা নির্দিষ্ট কাগজে না ধরলে true — ১ কপি, পরের পাতায় গড়িয়ে যায়
+  const [flow, setFlow] = useState(false);
+  const pagesRef = useRef(null);
 
   // Esc = বন্ধ (সেটিংস মডাল খোলা থাকলে সেটাই আগে বন্ধ হবে)
   useEffect(() => {
@@ -325,11 +430,34 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
   );
   const months = useMemo(() => data?.data?.months ?? [], [data]);
 
+  // পেমেন্ট / সেটিংস / ডাটা বদলালে আবার নির্দিষ্ট মাপে চেষ্টা (বড় কাগজে হয়তো ধরে যাবে)
+  useEffect(() => {
+    setFlow(false);
+  }, [paymentId, settings, months]);
+
+  // লেখা কপির বাক্সের বাইরে গেলে (কাটা পড়ছে) -> ফ্লো মোড
+  useLayoutEffect(() => {
+    if (flow) return undefined;
+    let cancelled = false;
+    const check = () => {
+      if (cancelled || !pagesRef.current) return;
+      const boxes = pagesRef.current.querySelectorAll('[data-copybox]');
+      if ([...boxes].some((b) => b.scrollHeight > b.clientHeight + 2)) setFlow(true);
+    };
+    check();
+    // ফন্ট লোডের পর উচ্চতা বদলায়, তাই আবার মাপা
+    document.fonts?.ready?.then(check);
+    return () => {
+      cancelled = true;
+    };
+  });
+
   if (!listPayment) return null;
 
   const state = stateOf(payment);
   const isMulti = months.length > 1;
-  const copies = Number(settings.slipCopies ?? 2) === 1 ? 1 : 2;
+  // ফ্লো মোডে ১ কপি — অর্ধেক কাগজে না ধরলে দুই কপি পাশাপাশি রাখা সম্ভব নয়
+  const copies = flow ? 1 : Number(settings.slipCopies ?? 2) === 1 ? 1 : 2;
   const fontSize = clamp(settings.fontSize, FONT_MIN, FONT_MAX);
   const { w, h } = paperSizeMm(settings.paper, settings.orientation);
   const margin = Number(settings.marginMm) || 0;
@@ -339,9 +467,10 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
   const copyH = copies === 2 ? (innerH - gapMm) / 2 : innerH;
 
   // কোন কোন কাগজ ছাপা হবে
+  // ✅ এক রশিদ নং = একটাই কাগজ: একাধিক মাস হলে সারাংশ + খাতভিত্তিক বিবরণ একসাথে
   const docs = [];
-  if (isMulti && showSummary) docs.push({ key: 'summary', kind: 'summary' });
-  for (const m of months) if (!hiddenMonths.has(m.MonthID)) docs.push({ key: `m-${m.MonthID}`, kind: 'month', month: m });
+  if (isMulti) docs.push({ key: 'summary', kind: 'summary' });
+  else if (months[0]) docs.push({ key: `m-${months[0].MonthID}`, kind: 'month', month: months[0] });
 
   const renderBody = (doc, copyLabel) =>
     doc.kind === 'summary' ? (
@@ -360,23 +489,17 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
 
   const copyBox = (doc, copyLabel) => (
     <div
-      style={{
-        position: 'relative', height: `${copyH}mm`, overflow: 'hidden',
-        display: 'flex', flexDirection: 'column',
-      }}
+      data-copybox
+      style={
+        flow
+          ? { position: 'relative', display: 'flex', flexDirection: 'column' } // উচ্চতা লেখা অনুযায়ী
+          : { position: 'relative', height: `${copyH}mm`, overflow: 'hidden', display: 'flex', flexDirection: 'column' }
+      }
     >
       <Watermark state={state} logo={institute.logo} settings={settings} />
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', flex: 1 }}>{renderBody(doc, copyLabel)}</div>
     </div>
   );
-
-  const toggleMonth = (id) =>
-    setHiddenMonths((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   // ✅ body-তে portal: ড্যাশবোর্ডের স্ক্রল/overflow কন্টেইনারের বাইরে, প্রিন্টে কাটা পড়ে না
   return createPortal(
@@ -402,6 +525,13 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
             .slip-print-area { padding: 0 !important; }
             .slip-page { margin: 0 !important; box-shadow: none !important; break-after: page; page-break-after: always; }
             .slip-page:last-child { break-after: auto; page-break-after: auto; }
+            /* ✅ ফ্লো মোড: প্রতিটি পাতায় মার্জিন @page থেকে, সারি/স্বাক্ষর মাঝখানে ভাঙবে না, শিরোনাম প্রতি পাতায় */
+            ${flow ? `
+            @page { size: ${w}mm ${h}mm; margin: ${margin}mm; }
+            .slip-page { width: auto !important; min-height: 0 !important; padding: 0 !important; }
+            ` : ''}
+            .slip-page tr { break-inside: avoid; page-break-inside: avoid; }
+            .slip-page thead { display: table-header-group; }
           }
         `}
       </style>
@@ -416,11 +546,24 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
               {state === 'REVERSED' && <span className="ml-2 text-[11px] font-medium text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">বাতিল</span>}
             </p>
             <p className="text-[11px] text-slate-500">
-              {settings.paper} · {copies === 2 ? 'প্রতি পাতায় ২ কপি (শিক্ষক + অফিস)' : 'প্রতি পাতায় ১ কপি'} · {toBn(docs.length)} পাতা
+              {settings.paper} · {copies === 2 ? 'প্রতি পাতায় ২ কপি (শিক্ষক + অফিস)' : 'প্রতি পাতায় ১ কপি'}
+              {isMulti && ` · ${toBn(months.length)} মাস একই রশিদে`}
+              {flow && <span className="ml-1 text-amber-700">· লেখা বেশি, তাই ১ কপি — দরকার হলে পরের পাতায় যাবে</span>}
             </p>
           </div>
-          <button type="button" onClick={() => setSettingsOpen(true)} className="h-9 px-3 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100">
-            কাগজের সেটিংস
+          {/* ✅ সেটিংস: আইকন বোতাম */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            title="কাগজের সেটিংস"
+            aria-label="কাগজের সেটিংস"
+            className="h-9 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span className="hidden sm:inline">সেটিংস</span>
           </button>
           <button
             type="button"
@@ -433,29 +576,44 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
             disabled={isFetching || docs.length === 0}
             className="h-9 px-4 text-xs font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700 disabled:opacity-50"
           >
-            প্রিন্ট করুন
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" rx="1" />
+              <path d="M18 12h.01" />
+            </svg>
           </button>
-          <button type="button" onClick={onClose} className="h-9 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
-            বন্ধ করুন
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 h-9 px-3
+    text-xs font-semibold text-slate-600
+    bg-white border border-slate-300 rounded-lg
+    hover:bg-slate-100 hover:text-slate-800 hover:border-slate-400
+    hover:shadow-sm hover:-translate-y-0.5
+    active:scale-95
+    transition-all duration-200 ease-out"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            <span>বন্ধ করুন</span>
           </button>
         </div>
 
-        {/* একাধিক মাস: কী কী ছাপবে */}
-        {isMulti && (
-          <div className="mx-auto max-w-5xl px-4 pb-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-slate-500 mr-1">ছাপবে:</span>
-            <label className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 cursor-pointer">
-              <input type="checkbox" checked={showSummary} onChange={(e) => setShowSummary(e.target.checked)} className="h-3.5 w-3.5 accent-violet-600" />
-              সংক্ষিপ্ত রশিদ
-            </label>
-            {months.map((m) => (
-              <label key={m.MonthID} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 cursor-pointer">
-                <input type="checkbox" checked={!hiddenMonths.has(m.MonthID)} onChange={() => toggleMonth(m.MonthID)} className="h-3.5 w-3.5 accent-violet-600" />
-                {monthLabel(m)}
-              </label>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* কাগজ */}
@@ -466,14 +624,16 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
       ) : docs.length === 0 ? (
         <p className="print:hidden py-20 text-center text-sm text-white">ছাপার জন্য অন্তত একটি পাতা বাছাই করুন</p>
       ) : (
-        <div className="slip-print-area py-6 print:py-0">
+        <div ref={pagesRef} className="slip-print-area py-6 print:py-0">
           {docs.map((doc) => (
             <div
               key={doc.key}
               className="slip-page mx-auto mb-6 bg-white shadow-xl"
               style={{
-                width: `${w}mm`, height: `${h - 1}mm`, padding: `${margin}mm`, boxSizing: 'border-box',
-                fontSize: `${fontSize}px`, color: '#000', overflow: 'hidden',
+                width: `${w}mm`, padding: `${margin}mm`, boxSizing: 'border-box',
+                fontSize: `${fontSize}px`, color: '#000',
+                // ফ্লো মোডে উচ্চতা লেখা অনুযায়ী (প্রিন্টে পরের পাতায় গড়ায়), নইলে ঠিক এক কাগজ
+                ...(flow ? { minHeight: `${h - 1}mm` } : { height: `${h - 1}mm`, overflow: 'hidden' }),
               }}
             >
               {copyBox(doc, copies === 2 ? 'শিক্ষকের কপি' : '')}

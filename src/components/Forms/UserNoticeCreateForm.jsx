@@ -172,6 +172,7 @@ const UserNoticeCreateForm = () => {
             <Textarea
               label="এসএমএস মেসেজ"
               registerKey="NoticeMessage"
+              maxLength={4000} // ✅ DB: NVARCHAR(4000)
               placeholder="এসএমএস মেসেজ লিখুন..."
               rows={4}
               require={true}
@@ -214,6 +215,7 @@ const UserNoticeCreateForm = () => {
             <Textarea
               label="এসএমএস মেসেজ"
               registerKey="NoticeMessage"
+              maxLength={4000} // ✅ DB: NVARCHAR(4000)
               placeholder="এসএমএস মেসেজ লিখুন..."
               require={true}
               rows={4}

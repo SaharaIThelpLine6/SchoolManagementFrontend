@@ -110,8 +110,16 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
     setValue,
     watch,
     control,
+    clearErrors,
     formState: { errors },
   } = methods;
+
+  // ✅ কোন ভাষার মাসের নাম বাধ্যতামূলক — টিক দেওয়া ভাষার ১২ মাসই দিতে হবে, বাকিগুলো ঐচ্ছিক
+  const [requiredLangs, setRequiredLangs] = useState({ bangla: true, english: false, arabic: false });
+  const toggleLang = (type) => {
+    setRequiredLangs((prev) => ({ ...prev, [type]: !prev[type] }));
+    clearErrors("monthData"); // নিয়ম বদলালে পুরনো লাল দাগ মুছে যায়
+  };
 
   const { fields } = useFieldArray({ control, name: "monthData" });
 
@@ -169,6 +177,15 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
     if (settingsStatus === "idle") dispatch(fetchSettingsData());
     if (classStatus === "idle") dispatch(fetchClassData());
   }, [dispatch, settingsStatus, classStatus]);
+
+  // ✅ এডিটে: যে ভাষায় আগে নাম দেওয়া আছে সেটা টিক দেওয়া অবস্থায় আসবে
+  useEffect(() => {
+    if (!isEdit || !defaultValues?.monthData) return;
+    const has = (type) => defaultValues.monthData.some((m) => String(m?.[type] || "").trim() !== "");
+    const next = { bangla: has("bangla"), english: has("english"), arabic: has("arabic") };
+    if (!next.bangla && !next.english && !next.arabic) next.bangla = true;
+    setRequiredLangs(next);
+  }, [isEdit, defaultValues]);
 
   useEffect(() => {
     if (isEdit && defaultValues) {
@@ -276,6 +293,11 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
   };
 
   const onSubmit = async (data) => {
+    // ✅ অন্তত একটা ভাষা বাছাই করতে হবে
+    if (!requiredLangs.bangla && !requiredLangs.english && !requiredLangs.arabic) {
+      Swal.fire({ icon: "warning", title: "অন্তত একটি ভাষা (বাংলা / English / আরবি) বাছাই করুন" });
+      return;
+    }
     try {
       const payload = { SessionID: data.SessionID };
 
@@ -321,7 +343,11 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
   };
 
   const registerWithRef = (name, key) => {
-    const { ref, ...rest } = register(name, { required: "Required" });
+    // ✅ শুধু টিক দেওয়া ভাষার ঘর বাধ্যতামূলক (নামের শেষ অংশ = bangla / english / arabic)
+    const type = name.split(".").pop();
+    const { ref, ...rest } = register(name, {
+      validate: (v) => !requiredLangs[type] || String(v ?? "").trim() !== "" || "Required",
+    });
     return {
       ...rest,
       ref: (el) => {
@@ -426,6 +452,32 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
           </div>
         </div>
 
+        {/* ✅ কোন ভাষার নাম বাধ্যতামূলক */}
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+          <span className="mr-1 text-sm font-semibold text-gray-700">যে ভাষায় সব মাসের নাম দেবেন:</span>
+          {[
+            ["bangla", "বাংলা"],
+            ["english", "English"],
+            ["arabic", "আরবি"],
+          ].map(([type, label]) => (
+            <label
+              key={type}
+              className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
+                requiredLangs[type] ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-blue-600"
+                checked={requiredLangs[type]}
+                onChange={() => toggleLang(type)}
+              />
+              {label}
+            </label>
+          ))}
+          <span className="w-full text-xs text-gray-500 sm:ml-auto sm:w-auto">টিক দেওয়া ভাষার ১২ মাসের নামই দিতে হবে, বাকিগুলো ঐচ্ছিক</span>
+        </div>
+
         {/* Month Table */}
         <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
           {isDesktop ? (
@@ -434,24 +486,24 @@ const MonthNamesForm = ({ id, isEdit = false }) => {
                 {translate("Month")}
               </div>
               <div className="col-span-3 p-3 text-center border-r border-blue-500">
-                {translate("Bangla Name")}
+                {translate("Bangla Name")}{requiredLangs.bangla && <span className="ml-0.5 text-yellow-300">*</span>}
               </div>
               <div className="col-span-3 p-3 text-center border-r border-blue-500">
-                {translate("English Name")}
+                {translate("English Name")}{requiredLangs.english && <span className="ml-0.5 text-yellow-300">*</span>}
               </div>
               <div className="col-span-4 p-3 text-center">
-                {translate("Arabic Name")}
+                {translate("Arabic Name")}{requiredLangs.arabic && <span className="ml-0.5 text-yellow-300">*</span>}
               </div>
             </div>
           ) : (
             <div className="grid grid-cols-3 bg-blue-600 text-white font-semibold text-xs">
               <div className="p-2 text-center border-r border-blue-500">
-                {translate("Bangla Name")}
+                {translate("Bangla Name")}{requiredLangs.bangla && <span className="ml-0.5 text-yellow-300">*</span>}
               </div>
               <div className="p-2 text-center border-r border-blue-500">
-                {translate("English Name")}
+                {translate("English Name")}{requiredLangs.english && <span className="ml-0.5 text-yellow-300">*</span>}
               </div>
-              <div className="p-2 text-center">{translate("Arabic Name")}</div>
+              <div className="p-2 text-center">{translate("Arabic Name")}{requiredLangs.arabic && <span className="ml-0.5 text-yellow-300">*</span>}</div>
             </div>
           )}
 

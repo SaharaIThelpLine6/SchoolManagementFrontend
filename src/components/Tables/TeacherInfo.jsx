@@ -305,9 +305,10 @@ const TeacherInfo = () => {
                 {brandData.length > 0 ? (
                   brandData.map((brand, key) => {
                     const user = brand?.User || {};
+                    // ✅ ছবি: আগে RustFS (ImageUrl), না থাকলে DB-র পুরনো binary (Image), না থাকলে avatar
                     const imageBuffer = user?.UserImage?.Image;
-                    let imageSrc = null;
-                    if (imageBuffer?.type === "Buffer" && Array.isArray(imageBuffer?.data) && imageBuffer.data.length > 0) {
+                    let imageSrc = user?.ImageUrl || null;
+                    if (!imageSrc && imageBuffer?.type === "Buffer" && Array.isArray(imageBuffer?.data) && imageBuffer.data.length > 0) {
                       imageSrc = `data:image/png;base64,${Buffer.from(imageBuffer.data).toString("base64")}`;
                     }
 

@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MoneyInput } from './MoneyInput';
 import { StatusBadge } from './StatusBadge';
 import { SummaryCard } from './SummaryCard';
-import { SalarySlipPrint } from './SalarySlipPrint';
+import { SalarySlipPrint, SLIP_REPORT } from './SalarySlipPrint';
+import SalaryReportSettingsModal from './SalaryReportSettingsModal';
+import { loadReportSettings } from '../../Data/salaryReportConfig';
 import { TeacherSelect } from './TeacherSelect';
 import { Modal } from './Modal';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -84,6 +86,9 @@ const yearValueOf = (y) => y?.YearValue ?? y?.yearValue ?? y?.Year ?? '';
 export const PaymentsPage = () => {
   /* ---------------- UI States ---------------- */
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // ✅ স্লিপের কাগজের সেটিংস — পেজ থেকেই (localStorage এ সেভ হয়, স্লিপ খুললে সেটাই পড়ে)
+  const [slipSettingsOpen, setSlipSettingsOpen] = useState(false);
+  const [slipSettings, setSlipSettings] = useState(() => loadReportSettings(SLIP_REPORT.id));
   const [receiptPayment, setReceiptPayment] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -478,13 +483,39 @@ export const PaymentsPage = () => {
             </p>
           </div>
         </div>
-        <button
-          onClick={openModal}
-          className="bg-white text-indigo-700 px-3 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm shadow hover:bg-slate-50 transition whitespace-nowrap"
-        >
-          + নতুন পেমেন্ট
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* ✅ স্লিপের কাগজের সেটিংস: আইকন বোতাম */}
+          <button
+            type="button"
+            onClick={() => {
+              setSlipSettings(loadReportSettings(SLIP_REPORT.id)); // স্লিপ থেকে বদলানো থাকলে সর্বশেষটা
+              setSlipSettingsOpen(true);
+            }}
+            title="বেতন স্লিপের কাগজের সেটিংস"
+            aria-label="বেতন স্লিপের কাগজের সেটিংস"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white/15 border border-white/30 text-white hover:bg-white/25 transition"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <button
+            onClick={openModal}
+            className="bg-white text-indigo-700 px-3 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm shadow hover:bg-slate-50 transition whitespace-nowrap"
+          >
+            + নতুন পেমেন্ট
+          </button>
+        </div>
       </div>
+
+      <SalaryReportSettingsModal
+        open={slipSettingsOpen}
+        onClose={() => setSlipSettingsOpen(false)}
+        report={SLIP_REPORT}
+        settings={slipSettings}
+        onApply={setSlipSettings}
+      />
 
       {/* ============ History ============ */}
       <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 space-y-3 sm:space-y-4">
@@ -612,73 +643,176 @@ export const PaymentsPage = () => {
                       fn();
                     };
                     return (
-                    <tr
-                      key={p.paymentId}
-                      onClick={() => setDetailPayment(p)}
-                      className={`cursor-pointer transition-colors hover:bg-indigo-50/50 ${state === 'REVERSED' ? 'opacity-60' : ''} ${selectedIds.has(p.paymentId) ? 'bg-emerald-50/60' : ''}`}
-                      title="বিস্তারিত দেখতে ক্লিক করুন"
-                    >
-                      <td className="py-2 pl-2 sm:pl-3" onClick={(e) => e.stopPropagation()}>
-                        {state === 'PENDING' && (
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(p.paymentId)}
-                            onChange={() => toggleSelect(p.paymentId)}
-                            className="h-4 w-4 accent-emerald-600"
-                          />
-                        )}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 whitespace-nowrap text-xs">
-                        {formatDate(p.paymentDate)}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 font-mono-num text-xs whitespace-nowrap">
-                        {p.receiptNo}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs">
-                        <p className="font-medium text-slate-900">{p.userName || `ID: ${p.userId}`}</p>
-                        {p.userCode && <p className="text-[11px] text-slate-500">কোড: {toBengaliDigits(p.userCode)}</p>}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden lg:table-cell">
-                        {p.glName || '—'}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden md:table-cell">
-                        {p.slName || '—'}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-right font-bold text-xs whitespace-nowrap">
-                        {formatMoney(p.totalAmount)}
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-center">
-                        <PaymentStatusPill payment={p} />
-                      </td>
-                      <td className="py-2 px-2 sm:py-2.5 sm:px-3">
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            onClick={stop(() => setReceiptPayment(p))}
-                            className="px-2 py-1 text-[11px] text-indigo-600 rounded hover:bg-indigo-50 whitespace-nowrap"
-                          >
-                            দেখুন
-                          </button>
+                      <tr
+                        key={p.paymentId}
+                        onClick={() => setDetailPayment(p)}
+                        className={`cursor-pointer transition-colors hover:bg-indigo-50/50 ${state === 'REVERSED' ? 'opacity-60' : ''} ${selectedIds.has(p.paymentId) ? 'bg-emerald-50/60' : ''}`}
+                        title="বিস্তারিত দেখতে ক্লিক করুন"
+                      >
+                        <td className="py-2 pl-2 sm:pl-3" onClick={(e) => e.stopPropagation()}>
                           {state === 'PENDING' && (
-                            <>
-                              <button onClick={stop(() => setEditPayment(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-slate-700 rounded hover:bg-slate-100 disabled:opacity-50">
-                                এডিট
-                              </button>
-                              <button onClick={stop(() => setDeleteTarget(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-red-600 rounded hover:bg-red-50 disabled:opacity-50">
-                                ডিলিট
-                              </button>
-                              <button onClick={stop(() => setApproveTargets([p]))} disabled={actionBusy} className="px-2 py-1 text-[11px] font-medium text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:opacity-50 whitespace-nowrap">
-                                অনুমোদন
-                              </button>
-                            </>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(p.paymentId)}
+                              onChange={() => toggleSelect(p.paymentId)}
+                              className="h-4 w-4 accent-emerald-600"
+                            />
                           )}
-                          {state === 'APPROVED' && (
-                            <button onClick={stop(() => setReverseTarget(p))} disabled={actionBusy} className="px-2 py-1 text-[11px] text-red-600 rounded hover:bg-red-50 disabled:opacity-50">
-                              বাতিল
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 whitespace-nowrap text-xs">
+                          {formatDate(p.paymentDate)}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 font-mono-num text-xs whitespace-nowrap">
+                          {p.receiptNo}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs">
+                          <p className="font-medium text-slate-900">{p.userName || `ID: ${p.userId}`}</p>
+                          {p.userCode && <p className="text-[11px] text-slate-500">কোড: {toBengaliDigits(p.userCode)}</p>}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden lg:table-cell">
+                          {p.glName || '—'}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-xs text-slate-600 hidden md:table-cell">
+                          {p.slName || '—'}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-right font-bold text-xs whitespace-nowrap">
+                          {formatMoney(p.totalAmount)}
+                        </td>
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3 text-center">
+                          <PaymentStatusPill payment={p} />
+                        </td>
+
+                        <td className="py-2 px-2 sm:py-2.5 sm:px-3">
+                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+
+                            {/* Print Receipt */}
+                            <button
+                              onClick={stop(() => setReceiptPayment(p))}
+                              title="রসিদ প্রিন্ট করুন"
+                              className="group p-2 text-indigo-600 bg-indigo-50 rounded-lg
+        border border-indigo-100
+        hover:bg-indigo-600 hover:text-white hover:border-indigo-600
+        hover:shadow-md hover:shadow-indigo-200
+        hover:-translate-y-0.5 active:scale-95
+        transition-all duration-200 ease-out"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="6 9 6 2 18 2 18 9" />
+                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                <rect x="6" y="14" width="12" height="8" rx="1" />
+                                <path d="M18 12h.01" />
+                              </svg>
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+
+                            {state === 'PENDING' && (
+                              <>
+                                {/* Edit */}
+                                <button
+                                  onClick={stop(() => setEditPayment(p))}
+                                  disabled={actionBusy}
+                                  title="এডিট"
+                                  className="group p-2 text-slate-600 bg-slate-50 rounded-lg
+            border border-slate-200
+            hover:bg-slate-700 hover:text-white hover:border-slate-700
+            hover:shadow-md hover:shadow-slate-200
+            hover:-translate-y-0.5 active:scale-95
+            disabled:opacity-50 disabled:cursor-not-allowed
+            transition-all duration-200 ease-out"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                  </svg>
+                                </button>
+
+                                {/* Delete */}
+                                <button
+                                  onClick={stop(() => setDeleteTarget(p))}
+                                  disabled={actionBusy}
+                                  title="ডিলিট"
+                                  className="group p-2 text-red-600 bg-red-50 rounded-lg
+            border border-red-100
+            hover:bg-red-600 hover:text-white hover:border-red-600
+            hover:shadow-md hover:shadow-red-200
+            hover:-translate-y-0.5 active:scale-95
+            disabled:opacity-50 disabled:cursor-not-allowed
+            transition-all duration-200 ease-out"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M3 6h18" />
+                                    <path d="M8 6V4h8v2" />
+                                    <path d="m19 6-1 14H6L5 6" />
+                                    <path d="M10 11v5M14 11v5" />
+                                  </svg>
+                                </button>
+
+                                {/* Approve */}
+                                <button
+                                  onClick={stop(() => setApproveTargets([p]))}
+                                  disabled={actionBusy}
+                                  title="অনুমোদন"
+                                  className="group inline-flex items-center gap-1.5 px-3 py-2
+            text-xs font-semibold text-white
+            bg-gradient-to-r from-emerald-500 to-green-600
+            rounded-lg border border-emerald-500
+            shadow-sm shadow-emerald-200
+            hover:from-emerald-600 hover:to-green-700
+            hover:shadow-md hover:shadow-emerald-200
+            hover:-translate-y-0.5 active:scale-95
+            disabled:opacity-50 disabled:cursor-not-allowed
+            transition-all duration-200 ease-out"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                                    className="group-hover:scale-110 transition-transform duration-200">
+                                    <path d="M20 6 9 17l-5-5" />
+                                    <circle cx="12" cy="12" r="10" />
+                                  </svg>
+                                  <span>অনুমোদন</span>
+                                </button>
+                              </>
+                            )}
+
+                            {state === 'APPROVED' && (
+                              /* Reverse Approval */
+                              <button
+                                onClick={stop(() => setReverseTarget(p))}
+                                disabled={actionBusy}
+                                title="অনুমোদন বাতিল"
+                                className="group inline-flex items-center gap-1.5 px-3 py-2
+          text-xs font-semibold text-white
+          bg-gradient-to-r from-red-500 to-rose-600
+          rounded-lg border border-red-500
+          shadow-sm shadow-red-200
+          hover:from-red-600 hover:to-rose-700
+          hover:shadow-md hover:shadow-red-200
+          hover:-translate-y-0.5 active:scale-95
+          disabled:opacity-50 disabled:cursor-not-allowed
+          transition-all duration-200 ease-out"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
+                                  viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                  strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                  className="group-hover:rotate-[-15deg] transition-transform duration-200">
+                                  <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+                                  <path d="M3 3v5h5" />
+                                  <path d="m9.5 9.5 5 5m0-5-5 5" />
+                                </svg>
+                                <span>অনুমোদন বাতিল</span>
+                              </button>
+                            )}
+
+                          </div>
+                        </td>
+
+                      </tr>
                     );
                   })}
                 </tbody>

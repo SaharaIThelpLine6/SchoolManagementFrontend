@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from './Modal';
+import { salaryAlert } from './salaryAlert'; // ✅ উইন্ডোজ alert এর বদলে SweetAlert2
 import { toBengaliDigits } from '../../utils/format';
 import {
   useGetYearsQuery,
@@ -80,7 +81,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
 
   const handleSaveYear = async (e) => {
     e.preventDefault();
-    if (!yearValue) return alert('বছর লিখুন');
+    if (!yearValue) return salaryAlert.warning('বছর লিখুন');
 
     try {
       if (editYearId) {
@@ -92,7 +93,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
       await refetchYears();
       setIsYearModalOpen(false);
     } catch (err) {
-      alert(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
     }
   };
 
@@ -100,7 +101,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
     try {
       await updateYearStatus({ yearId: year.YearID, IsActive: !year.IsActive }).unwrap();
     } catch (err) {
-      alert(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
     }
   };
 
@@ -124,7 +125,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
 
   const handleSaveMonth = async (e) => {
     e.preventDefault();
-    if (!monthName.trim() || !modalYearId) return alert('মাসের নাম এবং বছর সিলেক্ট করুন');
+    if (!monthName.trim() || !modalYearId) return salaryAlert.warning('মাসের নাম এবং বছর সিলেক্ট করুন');
 
     try {
       const payload = {
@@ -144,7 +145,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
       }
       setIsMonthModalOpen(false);
     } catch (err) {
-      alert(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
     }
   };
 
@@ -152,7 +153,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
     try {
       await updateMonthStatus({ monthId: month.MonthID, IsActive: !month.IsActive }).unwrap();
     } catch (err) {
-      alert(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
+      salaryAlert.error(err?.data?.error || 'স্টেটাস পরিবর্তন করতে সমস্যা হয়েছে');
     }
   };
 

@@ -807,7 +807,13 @@ const MadrashaHomePage = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {settingsObject?.teachers?.map((teacher, index) => {
-              const imageData = teacher?.Image?.data || avaterImage;
+              // ✅ ছবি: RustFS (ImageUrl) -> DB-র পুরনো binary (Image) -> avatar।
+              // আগে binary না থাকলে avatar-এর পাথ (লেখা) কেই base64 বানানো হতো, তাই ছবি ভাঙা দেখাত।
+              const teacherImgSrc = teacher?.ImageUrl
+                ? teacher.ImageUrl
+                : teacher?.Image?.data?.length
+                  ? bufferConveter(teacher.Image.data)
+                  : avaterImage;
               return (
                 <div
                   key={teacher.UserID || index}
@@ -815,8 +821,14 @@ const MadrashaHomePage = () => {
                 >
                   <div className="relative h-[320px] overflow-hidden">
                     <img
-                      src={bufferConveter(imageData)}
+                      src={teacherImgSrc}
                       alt={teacher.UserName}
+                      onError={(e) => {
+                        // লিংকের মেয়াদ শেষ / ফাইল নেই -> avatar (একবারই, লুপ এড়াতে)
+                        if (e.currentTarget.dataset.fallback) return;
+                        e.currentTarget.dataset.fallback = '1';
+                        e.currentTarget.src = avaterImage;
+                      }}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
                     <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-black/50 to-transparent"></div>

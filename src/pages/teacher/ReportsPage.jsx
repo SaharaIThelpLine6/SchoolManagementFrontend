@@ -221,23 +221,70 @@ export const ReportsPage = () => {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
+
+            {/* Print Button */}
             {canShow && (
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="h-10 px-4 rounded-xl bg-white text-indigo-700 font-semibold text-sm shadow-sm hover:bg-indigo-50"
+                className="group inline-flex items-center gap-2 h-10 px-4
+        rounded-xl bg-white text-indigo-700 font-semibold text-sm
+        shadow-sm border border-indigo-100
+        hover:bg-indigo-50 hover:shadow-md hover:-translate-y-0.5
+        active:scale-95 transition-all duration-200"
+                title="প্রিন্ট করুন"
               >
-                প্রিন্ট
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="group-hover:scale-110 transition-transform duration-200"
+                >
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" rx="1" />
+                  <path d="M18 12h.01" />
+                </svg>
+                <span>প্রিন্ট</span>
               </button>
             )}
+
+            {/* Settings Button */}
             <button
               type="button"
               onClick={() => setShowSettings(true)}
-              className="h-10 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-medium"
+              className="group inline-flex items-center gap-2 h-10 px-4
+      rounded-xl bg-white/15 hover:bg-white/25
+      text-white text-sm font-medium
+      border border-white/20
+      hover:shadow-md hover:-translate-y-0.5
+      active:scale-95 transition-all duration-200"
               title="কাগজের সেটিংস"
             >
-              সেটিংস
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="group-hover:rotate-90 transition-transform duration-300"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V4a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2.9Z" />
+              </svg>
+              <span>সেটিংস</span>
             </button>
+
           </div>
         </div>
       </div>
