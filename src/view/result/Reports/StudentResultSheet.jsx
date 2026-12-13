@@ -3034,14 +3034,24 @@ const buildDivisionScale = (
     }
 
     const rows = [];
+    const pointGpas = [5.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0];
     for (let i = 1; i <= 7; i++) {
         const id = source?.[`DivisionID${i}`];
         const num = source?.[`DivisionNumber${i}`];
         if (!isFilled(id) || !isFilled(num)) continue;
+        let upper = null;
+        if (examType === 4) {
+            upper = i === 1
+                ? top
+                : Number(source?.[`DivisionNumber${i - 1}`]) - 1;
+            if (!Number.isFinite(upper)) upper = top;
+        }
         rows.push({
             id: Number(id),
             name: nameMap[Number(id)] || `${fallbackPrefix} ${id}`,
             num: Number(num),
+            upper,
+            gpa: pointGpas[i - 1],
         });
     }
 
@@ -4172,19 +4182,25 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
 
             <div style={sideBox}>
                 <div style={sideTitle}>
-                    {t.subjectsTitle(
-                        num(summarySubjectCount),
-                        num(divisionScale.top),
-                        num(divisionScale.top * summarySubjectCount)
-                    )}
+                    {isPointBased
+                        ? "গ্রেডিং স্কেল"
+                        : t.subjectsTitle(
+                            num(summarySubjectCount),
+                            num(divisionScale.top),
+                            num(divisionScale.top * summarySubjectCount)
+                        )}
                 </div>
                 <div style={sideBody}>
                     {divisionScale.rows.map((item, i) => (
                         <div key={item.id ?? i} style={{
                             ...sideRowBase,
-                            gridTemplateColumns: isLandscape
+                            gridTemplateColumns: isPointBased
+                                ? (isLandscape
+                                    ? "1fr 14px 78px 14px 52px"
+                                    : "1fr 12px 68px 12px 44px")
+                                : (isLandscape
                                 ? "1fr 14px 40px 20px 20px 16px 52px"
-                                : "1fr 12px 34px 16px 16px 14px 44px",
+                                : "1fr 12px 34px 16px 16px 14px 44px"),
                             ...bg(i % 2 ? S.altBg : S.bodyBg),
                         }}>
                             <div style={{
@@ -4192,14 +4208,29 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                                 overflow: "hidden", textOverflow: "ellipsis",
                                 color: paletteColor(i), fontWeight: 700,
                             }}>{item.name}</div>
-                            <div style={cellCenter}>:</div>
-                            <div style={{ ...cellCenter, justifyContent: "flex-end" }}>{num(item.num)}</div>
-                            <div style={cellCenter}>×</div>
-                            <div style={cellCenter}>{num(summarySubjectCount)}</div>
-                            <div style={cellCenter}>=</div>
-                            <div style={{ ...cellCenter, justifyContent: "flex-start", paddingInlineStart: "2px" }}>
-                                {num(item.num * summarySubjectCount)}
-                            </div>
+                            {isPointBased ? (
+                                <>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "center", whiteSpace: "nowrap" }}>
+                                        {num(item.upper)}-{num(item.num)}
+                                    </div>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-end", paddingInlineEnd: "2px" }}>
+                                        {Number(item.gpa).toFixed(2)}
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div style={cellCenter}>:</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-end" }}>{num(item.num)}</div>
+                                    <div style={cellCenter}>×</div>
+                                    <div style={cellCenter}>{num(summarySubjectCount)}</div>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-start", paddingInlineStart: "2px" }}>
+                                        {num(item.num * summarySubjectCount)}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -5112,8 +5143,20 @@ const JointReportSettings = ({ settings }) => {
                                 name="jointRankingMode"
                                 checked={settings.rankingMode === mode.id}
                                 onChange={() => settings.onRankingModeChange(mode.id)}
-                                className="h-3.5 w-3.5 accent-emerald-600"
+                                className="sr-only"
                             />
+                            <span
+                                aria-hidden="true"
+                                className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                    settings.rankingMode === mode.id
+                                        ? "border-emerald-600 bg-emerald-600"
+                                        : "border-slate-300 bg-white"
+                                }`}
+                            >
+                                {settings.rankingMode === mode.id && (
+                                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                )}
+                            </span>
                             {mode.name}
                         </label>
                     ))}
