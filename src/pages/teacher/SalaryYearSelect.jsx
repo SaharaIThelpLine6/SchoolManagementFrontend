@@ -4,6 +4,7 @@
 import React, { useEffect } from 'react';
 import { toBengaliDigits } from '../../utils/format';
 import { useGetYearsQuery } from '../../features/teachers/teachersSlice';
+import { findCurrentSalaryYear } from '../../Data/salaryReportConfig';
 
 export const SalaryYearSelect = ({ id, value, onChange, className = '' }) => {
   const { data: yearsRes, isLoading } = useGetYearsQuery();
@@ -11,7 +12,8 @@ export const SalaryYearSelect = ({ id, value, onChange, className = '' }) => {
 
   useEffect(() => {
     if (!value && years.length > 0) {
-      const current = years.find((y) => Number(y.YearValue) === new Date().getFullYear());
+      // ✅ "2025-2026" এর মতো বছরেও চলতি বছর চেনে
+      const current = findCurrentSalaryYear(years);
       onChange(Number((current ?? years[0]).YearID));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,5 +42,6 @@ export const SalaryYearSelect = ({ id, value, onChange, className = '' }) => {
 export const useYearValue = (yearId) => {
   const { data: yearsRes } = useGetYearsQuery();
   const y = (yearsRes?.data ?? []).find((x) => Number(x.YearID) === Number(yearId));
-  return y ? Number(y.YearValue) : '';
+  // ✅ বছর টেক্সটও হতে পারে ("2025-2026"), তাই Number() করা হয় না
+  return y ? y.YearValue : '';
 };

@@ -27,6 +27,7 @@ import {
   useUpdateMonthMutation,
   useUpdateMonthStatusMutation,
 } from '../../features/teachers/teachersSlice';
+import { findCurrentSalaryYear, isCurrentSalaryYear } from '../../Data/salaryReportConfig';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 const toNum = (v) => {
@@ -114,7 +115,7 @@ export const GenerateSalaryPage = () => {
   // ডিফল্ট বছর = চলতি বছর (না থাকলে প্রথমটি)
   useEffect(() => {
     if (!selectedYearId && years.length > 0) {
-      const cur = years.find((y) => Number(y.YearValue) === new Date().getFullYear());
+      const cur = findCurrentSalaryYear(years); // ✅ "2025-2026" ও চেনে
       setSelectedYearId(Number((cur ?? years[0]).YearID));
     }
   }, [years, selectedYearId]);
@@ -135,7 +136,7 @@ export const GenerateSalaryPage = () => {
     const exists = months.some((m) => Number(m.MonthID) === Number(selectedMonthId));
     if (!exists) {
       const yearObj = years.find((y) => Number(y.YearID) === Number(selectedYearId));
-      const isCurrentYear = yearObj && Number(yearObj.YearValue) === new Date().getFullYear();
+      const isCurrentYear = yearObj && isCurrentSalaryYear(yearObj.YearValue);
       const cur = isCurrentYear ? months.find((m) => Number(m.MonthValue) === new Date().getMonth() + 1) : null;
       setSelectedMonthId(Number((cur ?? months[0]).MonthID));
     }
@@ -808,7 +809,7 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
 
   const handleOpenForm = (year = null) => {
     setEditYearId(year ? year.YearID : null);
-    setYearValue(year ? year.YearValue : new Date().getFullYear());
+    setYearValue(year ? String(year.YearValue) : String(new Date().getFullYear()));
     setFormOpen(true);
   };
 
@@ -820,10 +821,12 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!yearValue) return;
+    const text = String(yearValue).trim();
+    if (!text) return;
     try {
-      if (editYearId) await updateYear({ yearId: editYearId, YearValue: Number(yearValue) }).unwrap();
-      else await createYear({ YearValue: Number(yearValue) }).unwrap();
+      // ✅ টেক্সট পাঠানো হয় — "2026" বা "2025-2026"; যাচাই backend এ
+      if (editYearId) await updateYear({ yearId: editYearId, YearValue: text }).unwrap();
+      else await createYear({ YearValue: text }).unwrap();
       closeForm();
     } catch (err) {
       alert(err?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে');
@@ -865,13 +868,12 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
               <div className="w-full sm:flex-1 min-w-0 sm:min-w-[180px]">
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">{editYearId ? 'বছর এডিট করুন' : 'নতুন বছর'}</label>
                 <input
-                  type="number"
+                  type="text"
                   value={yearValue}
                   onChange={(e) => setYearValue(e.target.value)}
                   required
-                  min={2000}
-                  max={2100}
-                  placeholder="যেমন: 2026"
+                  maxLength={20}
+                  placeholder="যেমন: 2026 অথবা 2025-2026"
                   className="w-full h-10 px-3 text-xs sm:text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
               </div>

@@ -154,6 +154,28 @@ export const monthStartIso = () => `${todayIso().slice(0, 8)}01`;
 
 // অর্থ বছর: ২০২৬ -> ২০২৬-২০২৭ (পুরনো সফটওয়্যারের মতো)
 // ⚠ তোমার YearValue যদি আগে থেকেই "2026-2027" ধরনের হয়, তাহলে যেমন আছে তেমনই দেখাবে
+// ✅ বছর এখন টেক্সটও হতে পারে: "2026" অথবা "2025-2026" / "2025-26"
+// লেখার ভেতরের বছরগুলো (২ অঙ্কের শেষ অংশ হলে পুরো বছর বানিয়ে) — [2025, 2026]
+export const yearsInValue = (yearValue) => {
+  const m = /(\d{4})(?:\s*[-–—/]\s*(\d{4}|\d{2}))?/.exec(String(yearValue ?? ''));
+  if (!m) return [];
+  const start = Number(m[1]);
+  if (!m[2]) return [start];
+  const end = m[2].length === 2 ? Math.floor(start / 100) * 100 + Number(m[2]) : Number(m[2]);
+  return [start, end];
+};
+
+// বছরের তালিকা থেকে চলতি বছর: আগে হুবহু "2026", না পেলে যেটার ভেতরে 2026 আছে ("2025-2026")
+export const findCurrentSalaryYear = (years = []) => {
+  const now = new Date().getFullYear();
+  return (
+    years.find((y) => String(y?.YearValue ?? '').trim() === String(now)) ||
+    years.find((y) => yearsInValue(y?.YearValue).includes(now)) ||
+    null
+  );
+};
+export const isCurrentSalaryYear = (yearValue) => yearsInValue(yearValue).includes(new Date().getFullYear());
+
 export const yearLabel = (yearValue) => {
   if (yearValue === undefined || yearValue === null || yearValue === '') return '';
   const n = Number(yearValue);

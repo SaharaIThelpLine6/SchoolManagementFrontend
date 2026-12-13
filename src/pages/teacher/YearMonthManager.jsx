@@ -70,10 +70,10 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
   const handleOpenYearModal = (year = null) => {
     if (year) {
       setEditYearId(year.YearID);
-      setYearValue(year.YearValue);
+      setYearValue(String(year.YearValue));
     } else {
       setEditYearId(null);
-      setYearValue(new Date().getFullYear());
+      setYearValue(String(new Date().getFullYear()));
     }
     setIsYearModalOpen(true);
   };
@@ -84,9 +84,10 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
 
     try {
       if (editYearId) {
-        await updateYear({ yearId: editYearId, YearValue: Number(yearValue) }).unwrap();
+        // ✅ টেক্সট: "2026" বা "2025-2026"
+        await updateYear({ yearId: editYearId, YearValue: String(yearValue).trim() }).unwrap();
       } else {
-        await createYear({ YearValue: Number(yearValue) }).unwrap();
+        await createYear({ YearValue: String(yearValue).trim() }).unwrap();
       }
       await refetchYears();
       setIsYearModalOpen(false);
@@ -262,9 +263,10 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
       >
         <form onSubmit={handleSaveYear} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">বছর (যেমন: 2024)</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">বছর (যেমন: 2026 অথবা 2025-2026)</label>
             <input
-              type="number"
+              type="text"
+              maxLength={20}
               value={yearValue}
               onChange={(e) => setYearValue(e.target.value)}
               required

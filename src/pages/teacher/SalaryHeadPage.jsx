@@ -397,9 +397,11 @@ export const SalaryHeadsPage = () => {
       if (editingHead) {
         await updateHead({ headId: editingHead.headId, ...payload }).unwrap();
         addToast('success', LABELS.headsPage.toastUpdated);
+        setIsBase(false);
       } else {
         await createHead(payload).unwrap();
         addToast('success', LABELS.headsPage.toastAdded);
+        setIsBase(false);
       }
       setHeadName("")
       // setModalOpen(false);
