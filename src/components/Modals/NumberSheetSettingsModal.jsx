@@ -13,6 +13,7 @@ import {
   SUBMISSION_DATE_DEFAULT,
   SUBMISSION_DATE_SUFFIX,
   TITLE_DEFAULT,
+  TOTAL_STUDENT_DEFAULT,
   WATERMARK_MAX,
   WATERMARK_MIN,
   WIDTH_MAX,
@@ -857,6 +858,32 @@ const NumberSheetSettingsModal = ({
               onChange={(e) => set({ title: e.target.value })}
               className="w-full max-w-md rounded-md border border-slate-200 px-3 py-2 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
             />
+
+            {/* ── পট্টির ডান পাশের লেখা ─────────────────────
+                ঘরটা কাগজে ফাঁকা যায়, হাতে সংখ্যা বসানোর জন্য। তাই
+                লেখাটা নিজের মতো বদলানো যায় — টুলবারেও একই ঘর আছে। */}
+            {settings.showTotalStudent !== false && (
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <span className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  ডান পাশের ঘরের লেখা
+                </span>
+
+                <p className="text-[11px] text-slate-500 mb-2.5">
+                  পট্টির ডান পাশে এই লেখাটার পরে একটা ফাঁকা দাগ বসে — সংখ্যাটা
+                  হাতে লেখার জন্য। নিজের মতো যা খুশি লিখুন, ফাঁকা রাখলে
+                  "{TOTAL_STUDENT_DEFAULT}" বসবে। চালু-বন্ধ করার টিকটা উপরের
+                  টুলবারেই আছে।
+                </p>
+
+                <input
+                  type="text"
+                  value={settings.totalStudentText ?? ''}
+                  placeholder={TOTAL_STUDENT_DEFAULT}
+                  onChange={(e) => set({ totalStudentText: e.target.value })}
+                  className="w-full max-w-md rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
+                />
+              </div>
+            )}
           </section>
 
           {/* ৬. কাগজের সেটিংস */}
@@ -875,7 +902,8 @@ const NumberSheetSettingsModal = ({
                 { key: 'showWatermark', label: 'জলছাপ', hint: 'পেছনে', offByDefault: true },
                 { key: 'showExamBand', label: 'পরীক্ষার পট্টি' },
                 { key: 'showMeta', label: 'শ্রেণি / কিতাব / মোট' },
-                { key: 'showExaminer', label: 'পরীক্ষক ও তারিখ' },
+                { key: 'showExaminerName', label: 'পরীক্ষকের নাম' },
+                { key: 'showPrintDate', label: 'তারিখ', offByDefault: true },
                 
                 // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
                 { key: 'showSubmissionDate', label: 'জমার তারিখ (হাতে লেখার জন্য)', offByDefault: true },

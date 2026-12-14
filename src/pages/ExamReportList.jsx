@@ -73,6 +73,7 @@ import {
   SIGN_OFFSET_STEP,
   SORT_KEYS,
   TITLE_DEFAULT,
+  TOTAL_STUDENT_DEFAULT,
   clampSignOffset,
   columnCount,
   loadNumberSheetSettings,
@@ -232,14 +233,17 @@ const ExamReportList = ({ pageTitle }) => {
     setNumberSettings((prev) => ({ ...prev, ...patch }));
   };
 
-  /* The signature offset is nudged while watching the paper, so it is saved
+  /* Toolbar controls are changed while watching the paper, so they are saved
      straight away instead of waiting for the settings modal — the modal
-     reloads from storage when it opens and would otherwise drop it. */
-  const changeSignOffset = (value) => {
-    const next = { ...numberSettings, signOffset: clampSignOffset(value) };
+     reloads from storage when it opens and would otherwise drop them. */
+  const saveNumberSetting = (patch) => {
+    const next = { ...numberSettings, ...patch };
     saveNumberSheetSettings(langId, next);
     setNumberSettings(next);
   };
+
+  const changeSignOffset = (value) =>
+    saveNumberSetting({ signOffset: clampSignOffset(value) });
 
   const signOffset = clampSignOffset(numberSettings.signOffset);
 
@@ -1325,6 +1329,33 @@ const ExamReportList = ({ pageTitle }) => {
                           </div>
                         ))}
                       </div>
+
+                      {/* কাগজের উপরে ডান পাশে "মোট শিক্ষার্থীঃ" বসবে কি না */}
+                      <label
+                        title="কাগজের উপরে ডান পাশে মোট শিক্ষার্থীর সংখ্যা"
+                        className="flex items-center gap-2 rounded-lg border border-violet-300 bg-white px-3 py-[7px] cursor-pointer transition hover:bg-violet-50"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-[15px] w-[15px] accent-violet-600"
+                          checked={numberSettings.showTotalStudent !== false}
+                          onChange={(e) =>
+                            saveNumberSetting({ showTotalStudent: e.target.checked })
+                          }
+                        />
+                        <input
+                          type="text"
+                          value={numberSettings.totalStudentText ?? ''}
+                          placeholder={TOTAL_STUDENT_DEFAULT}
+                          disabled={numberSettings.showTotalStudent === false}
+                          onChange={(e) =>
+                            saveNumberSetting({ totalStudentText: e.target.value })
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          title="নিজের মতো লিখুন — পরে ফাঁকা দাগ বসবে, সংখ্যা হাতে লেখার জন্য"
+                          className="w-[130px] rounded-md border border-violet-200 bg-white px-2 py-1 text-sm font-medium text-slate-700 outline-none transition focus:border-violet-500 disabled:bg-slate-50 disabled:text-slate-400"
+                        />
+                      </label>
                     </div>
                   )}
 

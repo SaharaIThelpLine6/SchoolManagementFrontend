@@ -203,8 +203,16 @@ export const defaultNumberSheetSettings = () => ({
   showLogo: true,
   showExamBand: true,
   showMeta: true,
-  showExaminer: true,
   showFooterSign: true,
+
+  // The student total sits on its own line at the top right of the paper.
+  showTotalStudent: true,
+  totalStudentText: '',
+
+  // The examiner name and the print date used to share one switch
+  // ("showExaminer"); they are separate switches now.
+  showExaminerName: true,
+  showPrintDate: false,
 
   // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
   showSubmissionDate: false,
@@ -223,6 +231,14 @@ export const defaultNumberSheetSettings = () => ({
 });
 
 export const TITLE_DEFAULT = 'নম্বর পত্র';
+
+/** Label in front of the blank the total is written into by hand. */
+export const TOTAL_STUDENT_DEFAULT = 'মোট শিক্ষার্থী উপস্থিতঃ';
+
+export const totalStudentText = (settings) => {
+  const v = settings?.totalStudentText;
+  return typeof v === 'string' && v.trim() ? v.trim() : TOTAL_STUDENT_DEFAULT;
+};
 
 export const titleText = (settings) => {
   const v = settings?.title;
@@ -263,8 +279,15 @@ export const normalizeNumberSheetSettings = (saved) => {
     showLogo: saved.showLogo !== false,
     showExamBand: saved.showExamBand !== false,
     showMeta: saved.showMeta !== false,
-    showExaminer: saved.showExaminer !== false,
     showFooterSign: saved.showFooterSign !== false,
+    showTotalStudent: saved.showTotalStudent !== false,
+    totalStudentText:
+      typeof saved.totalStudentText === 'string' ? saved.totalStudentText : '',
+
+    showExaminerName: saved.showExaminerName !== false,
+    // Off unless asked for, so an older setting that only knew
+    // "showExaminer" does not silently bring the date back.
+    showPrintDate: saved.showPrintDate === true,
 
     // ⭐ নতুন যোগ করা হলো
     showSubmissionDate: saved.showSubmissionDate === true,
