@@ -35,6 +35,7 @@ import { ViewPermission } from '../../Routes/ViewPermission';
 import { calculateAge } from '../../utils/calculateAge';
 import { extractLocationCodes } from '../../utils/locationUtils';
 import useTranslate from '../../utils/Translate';
+import DesignationQuickManager, { DesignationAddButton } from './DesignationQuickManager'; // ✅ পদবী sub modal
 
 /* ============================================================
    FIELD LABELS + STEP MAP (error দেখানোর জন্য)
@@ -318,6 +319,17 @@ const AddTeacherFormModal = ({ userId }) => {
   const { data: dastination } = useGetDesignationQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
+  // ✅ পদবী তৈরি/এডিট sub modal
+  const [designationOpen, setDesignationOpen] = useState(false);
+  // নতুন পদবী তৈরি হলে ড্রপডাউনে option আসার পরে বাছাই (না হলে select ফাঁকা দেখায়)
+  const [pendingDesignationId, setPendingDesignationId] = useState(null);
+  useEffect(() => {
+    if (pendingDesignationId == null) return;
+    const ready = (dastination || []).some((d) => String(d.DNID) === String(pendingDesignationId));
+    if (!ready) return;
+    setValue('DNID', String(pendingDesignationId), { shouldValidate: true, shouldDirty: true });
+    setPendingDesignationId(null);
+  }, [dastination, pendingDesignationId, setValue]);
 
   const { data: teacherSerial } = useGetTeacherLastSerialQuery(undefined, {
     skip: isEditMode,
@@ -1280,14 +1292,26 @@ const AddTeacherFormModal = ({ userId }) => {
                 disable={!isEditMode && serialNumber ? true : false}
               />
 
-              <DefaultSelect
-                options={dastination}
-                nameField="Designation"
-                valueField="DNID"
-                registerKey="DNID"
-                label="Designation"
-                require="পদবী নির্বাচন করা আবশ্যক"
-                defaultValue="পদবী নির্বাচন করুন"
+              {/* ✅ পদবী + পাশে ➕ (sub modal: তালিকা, তৈরি, এডিট, বাছাই) */}
+              <div className="relative">
+                <div className="absolute right-0 top-0 z-[1]">
+                  <DesignationAddButton onClick={() => setDesignationOpen(true)} />
+                </div>
+                <DefaultSelect
+                  options={dastination}
+                  nameField="Designation"
+                  valueField="DNID"
+                  registerKey="DNID"
+                  label="Designation"
+                  require="পদবী নির্বাচন করা আবশ্যক"
+                  defaultValue="পদবী নির্বাচন করুন"
+                />
+              </div>
+              <DesignationQuickManager
+                open={designationOpen}
+                onClose={() => setDesignationOpen(false)}
+                selectedId={methods.watch('DNID')}
+                onSelect={(id) => setPendingDesignationId(id)}
               />
 
               <DatePickerOne
