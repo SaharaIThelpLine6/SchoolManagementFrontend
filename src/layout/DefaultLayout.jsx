@@ -84,16 +84,16 @@ const DefaultLayout = () => {
     }
   }, [currentMadrasah, permissionType, dispatch, navigate, school_id]);
 
-  useEffect(() => {
-    if (redirectStatus && redirectStatus.onTestStatus === 1) {
-      if (
-        window.location.hostname !== "testbda.qmmsoft.com" &&
-        window.location.hostname !== "localhost"
-      ) {
-        window.location.href = `https://testbda.qmmsoft.com/login?token=${token}`;
-      }
-    }
-  }, [redirectStatus, token, school_id]);
+  // useEffect(() => {
+  //   if (redirectStatus && redirectStatus.onTestStatus === 1) {
+  //     if (
+  //       window.location.hostname !== "testbda.qmmsoft.com" &&
+  //       window.location.hostname !== "localhost"
+  //     ) {
+  //       window.location.href = `https://testbda.qmmsoft.com/login?token=${token}`;
+  //     }
+  //   }
+  // }, [redirectStatus, token, school_id]);
 
   useEffect(() => {
     const handleStorageChange = (e) => {

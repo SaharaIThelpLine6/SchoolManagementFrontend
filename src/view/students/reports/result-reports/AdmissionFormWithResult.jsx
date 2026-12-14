@@ -8,6 +8,22 @@ import parse from 'html-react-parser';
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
 import 'quill/dist/quill.snow.css';
+
+const getStudentSubjectTotal = (student, subjectCount) =>
+    Array.from({ length: subjectCount }).reduce(
+        (total, _, index) => total + (Number(student[`SubVal${index + 1}`]) || 0),
+        0
+    );
+
+const getStudentSubjectAverage = (student, subjectSummary) => {
+    const subjectCount = Number(subjectSummary.SubSonkha || 0);
+    const divisor = Number(subjectSummary.ForAverageSubsonkha || subjectCount || 0);
+
+    if (!divisor) return "";
+
+    return (getStudentSubjectTotal(student, subjectCount) / divisor).toFixed(2);
+};
+
 const AdmissionFormWithResult = ({ reportData, query }) => {
     const [logo, setLogo] = useState(null);
     const { data: instutionInfo } = useGetInstitutionInfoQuery();
@@ -28,12 +44,18 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
     const selectedSession = sessionData?.find(
         (item) => item.SessionID == query.session_id
     );
+    const subjectSummary = reportData?.subjectSummary || {};
+    const subjectCount = Number(subjectSummary.SubSonkha || 0);
+    const students = [...(reportData?.result || [])].sort((a, b) =>
+        (Number(b.Total) || 0) - (Number(a.Total) || 0) ||
+        (Number(a.UserCode) || 0) - (Number(b.UserCode) || 0)
+    );
 
     return (
         <div>
             {
-                reportData?.result.length > 0 && reportData.result.map(maritData => (
-                    <React.Fragment>
+                students.length > 0 && students.map(maritData => (
+                    <React.Fragment key={maritData.ID || maritData.UserID}>
                         <div className="w-full relative px-[30px] pb-[35px] mb-2 pt-2 relative lg:border-black lg:border print:border-0 ">
                             <div
                                 style={{
@@ -197,19 +219,19 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {Array.from({ length: Math.min(maritData.SubSonkha, 6) }).map((_, index) => (
+                                                {Array.from({ length: Math.min(subjectCount, 6) }).map((_, index) => (
                                                     <tr key={index}>
                                                         <td className="border border-black pl-2 text-[16px] text-center ">
                                                             {index + 1}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px]">
-                                                            {maritData[`Subject${index + 1}`]}
+                                                            {subjectSummary[`Subject${index + 1}`]}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px] text-center">
-                                                            {maritData[`PassNumber${index + 1}`]}
+                                                            {subjectSummary[`PassNumber${index + 1}`]}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px] text-center">
-                                                            {maritData[`DivisionNumber${index + 1}`]}
+                                                            {maritData[`SubVal${index + 1}`]}
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -225,22 +247,22 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {maritData.SubSonkha > 6 &&
-                                                    Array.from({ length: maritData.SubSonkha - 6 }).map((_, index) => {
+                                                {subjectCount > 6 &&
+                                                    Array.from({ length: subjectCount - 6 }).map((_, index) => {
                                                         const subIndex = index + 6;
                                                         return (
                                                             <tr key={subIndex}>
-                                                                <td className="border border-black pl-2 text-[20px]">
-                                                                    {maritData[`SubVal${subIndex + 1}`] ? String(maritData[`SubVal${subIndex + 1}`]) : ""}
+                                                                <td className="border border-black pl-2 text-[16px] text-center">
+                                                                    {subIndex + 1}
                                                                 </td>
-                                                                <td className="border border-black pl-2 text-[20px]">
-                                                                    {maritData[`SubName${subIndex + 1}`] ? String(maritData[`SubName${subIndex + 1}`]) : ''}
+                                                                <td className="border border-black pl-2 text-[16px]">
+                                                                    {subjectSummary[`Subject${subIndex + 1}`]}
                                                                 </td>
-                                                                <td className="border border-black pl-2 text-[20px]">
-                                                                    {maritData[`SubPass${subIndex + 1}`] ? String(maritData[`SubPass${subIndex + 1}`]) : ''}
+                                                                <td className="border border-black pl-2 text-[16px] text-center">
+                                                                    {subjectSummary[`PassNumber${subIndex + 1}`]}
                                                                 </td>
-                                                                <td className="border border-black pl-2 text-[20px]">
-                                                                    {maritData[`SubObtained${subIndex + 1}`] ? String(maritData[`SubObtained${subIndex + 1}`]) : ''}
+                                                                <td className="border border-black pl-2 text-[16px] text-center">
+                                                                    {maritData[`SubVal${subIndex + 1}`]}
                                                                 </td>
                                                             </tr>
                                                         );
@@ -249,10 +271,10 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                         </table>
                                     </div>
                                     <div className="grid grid-cols-4 pt-4">
-                                        <p className="text-[18px] font-bold">সর্বমোট প্রাপ্ত নম্বর : 569</p>
-                                        <p className="text-[18px] font-bold">গড় নম্বর : 94.83</p>
-                                        <p className="text-[18px] font-bold">বিভাগ : মুমতাজ</p>
-                                        <p className="text-[18px] font-bold">মেধাস্থান : 0</p>
+                                        <p className="text-[18px] font-bold">সর্বমোট প্রাপ্ত নম্বর : {getStudentSubjectTotal(maritData, subjectCount)}</p>
+                                        <p className="text-[18px] font-bold">গড় নম্বর : {getStudentSubjectAverage(maritData, subjectSummary)}</p>
+                                        <p className="text-[18px] font-bold">বিভাগ : {maritData.Division ?? ""}</p>
+                                        <p className="text-[18px] font-bold">মেধাস্থান : {maritData.Positions ?? ""}</p>
                                     </div>
                                     <div className="grid grid-cols-4 mt-[20px]">
                                         <p className="text-[18px] col-span-3">যে বিভাগে/জামাতে ভর্তি হবে ইচ্ছুক :............................................................ </p>
