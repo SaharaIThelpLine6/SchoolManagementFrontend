@@ -76,21 +76,29 @@ const StatisticsOfAllStudents = ({
 }) => {
   const isArabic = Number(language) === 2;
 
-  const header = reportData?.header || {};
+  const header = reportData?.header || reportData?.institution || {};
+  const institutionInfo = reportData?.institution || header;
   const rows = useMemo(
     () => (Array.isArray(reportData?.data) ? reportData.data : []),
     [reportData]
   );
 
   // রুটের header এ InstitutionLogo আসে; না পেলে প্রপেরটা
-  const logo = toImageSrc(header.InstitutionLogo) || instituteLogo || '';
+  const logo =
+    toImageSrc(institutionInfo.InstitutionLogo || institutionInfo.Logo) ||
+    instituteLogo ||
+    '';
 
   const institution =
-    (isArabic ? header.AraInstitutionName || header.InstitutionName : header.InstitutionName) ||
+    (isArabic
+      ? institutionInfo.AraInstitutionName || institutionInfo.InstitutionName
+      : institutionInfo.InstitutionName) ||
     queryParams?.InstitutionName ||
     '';
   const address =
-    (isArabic ? header.AraAddress || header.Address : header.Address) ||
+    (isArabic
+      ? institutionInfo.AraAddress || institutionInfo.Address
+      : institutionInfo.Address) ||
     queryParams?.Address ||
     '';
 

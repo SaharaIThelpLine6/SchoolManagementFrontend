@@ -146,6 +146,7 @@ const BanglaFeeList = ({
 
   const summary = reportData?.summary;
   const first = rows[0] || {};
+  const institutionInfo = reportData?.institution || {};
 
   /* প্রতিষ্ঠানের লোগো
    *
@@ -157,6 +158,8 @@ const BanglaFeeList = ({
    *
    * সারিতে না পেলে প্রপ থেকে — প্রবেশপত্রের কার্ডেও এই ক্রমেই। */
   const logo = toImageSrc(
+    institutionInfo.InstitutionLogo ||
+    institutionInfo.Logo ||
     first.InstitutionLogo ||
     first.Logo ||
     first.logo ||
@@ -175,7 +178,10 @@ const BanglaFeeList = ({
   const signLeft = String(signs.left ?? '').trim() || SIGNATURE_DEFAULTS.left;
   const signMiddle = String(signs.middle ?? '').trim() || SIGNATURE_DEFAULTS.middle;
   const signRight =
-    String(signs.right ?? '').trim() || first.PrincipalName || SIGNATURE_DEFAULTS.right;
+    String(signs.right ?? '').trim() ||
+    institutionInfo.PrincipalName ||
+    first.PrincipalName ||
+    SIGNATURE_DEFAULTS.right;
 
   // সর্বমোট সারিটাও পাতায় জায়গা নেয়, তাই সেও একটা আইটেম
   const showTotalRow =
@@ -219,9 +225,11 @@ const BanglaFeeList = ({
 
   // শিরোনামে ভাষা অনুযায়ী নাম
   const institution = isArabic
-    ? first.AraInstitutionName || first.InstitutionName
-    : first.InstitutionName;
-  const address = isArabic ? first.AraAddress || first.Address : first.Address;
+    ? institutionInfo.AraInstitutionName || institutionInfo.InstitutionName || first.AraInstitutionName || first.InstitutionName
+    : institutionInfo.InstitutionName || first.InstitutionName;
+  const address = isArabic
+    ? institutionInfo.AraAddress || institutionInfo.Address || first.AraAddress || first.Address
+    : institutionInfo.Address || first.Address;
   const sessionName = isArabic ? first.SessionAraName || first.SessionName : first.SessionName;
   const examLabel = isArabic ? first.ExamAraName || first.ExamName : first.ExamName;
   const classLabel = isArabic ? first.SubClassAra || first.SubClass : first.SubClass;

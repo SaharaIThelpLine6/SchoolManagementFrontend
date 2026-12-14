@@ -95,6 +95,8 @@ export const resultSilce = createApi({
         residential_id,
         report_data,
         status,
+        joint_exam_ids,
+        joint_ranking_mode,
       }) => {
         const params = new URLSearchParams();
 
@@ -108,6 +110,12 @@ export const resultSilce = createApi({
         // Report 7: Student Active / Inactive Filter
         if (report_data == 7 && status) {
           params.append("status", status);
+        }
+        if (report_data == 8 && Array.isArray(joint_exam_ids) && joint_exam_ids.length > 0) {
+          params.append("joint_exam_ids", joint_exam_ids.join(","));
+        }
+        if (report_data == 8 && joint_ranking_mode) {
+          params.append("joint_ranking_mode", joint_ranking_mode);
         }
 
         const queryString = params.toString();

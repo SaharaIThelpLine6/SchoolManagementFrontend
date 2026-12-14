@@ -437,15 +437,39 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
   const rowText = ultraDense ? 'print:text-[12.5px] ms-pfs-12_5' : veryDense ? 'print:text-[13.5px] ms-pfs-13_5' : dense ? 'print:text-[15px] ms-pfs-15' : 'print:text-[17px] ms-pfs-17';
 
   const divisionRows = [];
-  if (Number(examConfig?.ExamType) === 4) {
+  const isPointBasedExam = Number(examConfig?.ExamType) === 4;
+  const pointGpas = [5, 4, 3.5, 3, 2, 1, 0];
+  let pointUpper = 100;
+  if (isPointBasedExam) {
     const source = examSubjects?.[0] || {};
+    pointUpper = Number(source?.TopDivisionNumber);
+    if (!Number.isFinite(pointUpper) || pointUpper <= 0) {
+      pointUpper = Number(source?.MaxNumber);
+    }
+    if (!Number.isFinite(pointUpper) || pointUpper <= 0) pointUpper = 100;
     for (let i = 1; i <= 14; i++) {
       const dId = source?.[`DivisionID${i}`];
       const dNum = source?.[`DivisionNumber${i}`];
       if (dId === null || dId === undefined || dId === '') continue;
       const found = divisions.find((d) => Number(d.ID) === Number(dId));
       if (!found) continue;
-      divisionRows.push({ name: getLangValue(found, 'DivisionNames', lang), number: dNum ?? 0 });
+      const divisionIndex = divisionRows.length;
+      const upper = divisionIndex === 0
+        ? pointUpper
+        : Number(divisionRows[divisionIndex - 1]?.number);
+      const lower = Number(dNum ?? 0);
+      const gpa = pointGpas[divisionIndex] ?? 0;
+      const previousUpper = divisionIndex === 0
+        ? pointUpper
+        : (Number(divisionRows[divisionIndex - 1]?.number) - 1);
+      divisionRows.push({
+        name: getLangValue(found, 'DivisionNames', lang),
+        number: lower,
+        upper: previousUpper,
+        gpa,
+        isPointBased: true,
+        pointRange: `${toBn(previousUpper)}-${toBn(lower)} = ${toBn(gpa.toFixed(2))}`,
+      });
     }
   } else {
     for (let i = 1; i <= 14; i++) {
@@ -454,7 +478,11 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
       if (dId === null || dId === undefined || dId === '') continue;
       const found = divisions.find((d) => Number(d.ID) === Number(dId));
       if (!found) continue;
-      divisionRows.push({ name: getLangValue(found, 'DivisionNames', lang), number: dNum ?? 0 });
+      divisionRows.push({
+        name: getLangValue(found, 'DivisionNames', lang),
+        number: dNum ?? 0,
+        isPointBased: false,
+      });
     }
   }
 
@@ -752,13 +780,19 @@ const SingleMarkSheet = ({
                     <div key={index} className="flex justify-between items-center py-1 print:py-0.5 px-2 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold text-black border-b border-dashed border-slate-200 last:border-0">
                       <div className="w-[150px] print:w-[125px] truncate">{item.name}</div>
                       <div className="flex items-center gap-1.5 print:gap-1 text-black">
-                        <span>{toBn(totalSubjects)}</span>
-                        <span className="text-black">×</span>
-                        <span>{toBn(item.number)}</span>
-                        <span className="text-black">=</span>
-                        <span className="font-bold text-black w-12 print:w-11 text-right">
-                          {toBn(totalSubjects * (Number(item.number) || 0))}
-                        </span>
+                        {item.isPointBased ? (
+                          <span className="whitespace-nowrap font-bold">{item.pointRange}</span>
+                        ) : (
+                          <>
+                            <span>{toBn(totalSubjects)}</span>
+                            <span className="text-black">×</span>
+                            <span>{toBn(item.number)}</span>
+                            <span className="text-black">=</span>
+                            <span className="font-bold text-black w-12 print:w-11 text-right">
+                              {toBn(totalSubjects * (Number(item.number) || 0))}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))
@@ -1015,8 +1049,11 @@ const SingleMarkSheetModern = ({
                     <div key={index} className="flex justify-between items-center py-1 print:py-0.5 px-2 text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-bold text-slate-800 border-b border-dashed border-violet-100 last:border-0">
                       <div className="w-[150px] print:w-[125px] truncate">{item.name}</div>
                       <div className="flex items-center gap-1.5 text-slate-800">
-                        <span>{toBn(totalSubjects)}</span><span>×</span><span>{toBn(item.number)}</span><span>=</span>
-                        <span className="font-bold w-12 print:w-11 text-right text-violet-700">{toBn(totalSubjects * (Number(item.number) || 0))}</span>
+                        {item.isPointBased ? (
+                          <span className="whitespace-nowrap">{item.pointRange}</span>
+                        ) : (
+                          <><span>{toBn(totalSubjects)}</span><span>×</span><span>{toBn(item.number)}</span><span>=</span><span className="font-bold w-12 print:w-11 text-right text-violet-700">{toBn(totalSubjects * (Number(item.number) || 0))}</span></>
+                        )}
                       </div>
                     </div>
                   ))
@@ -1266,9 +1303,11 @@ const SingleMarkSheetElegant = ({
                       <div key={index} className="flex justify-between items-center py-1 print:py-0.5 px-2 text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-semibold text-amber-900 border-b border-dotted border-amber-300 last:border-0">
                         <div className="w-[150px] print:w-[125px] truncate">{item.name}</div>
                         <div className="flex items-center gap-1.5">
-                          <span>{toBn(totalSubjects)}</span><span className="text-amber-500">×</span>
-                          <span>{toBn(item.number)}</span><span className="text-amber-500">=</span>
-                          <span className="font-bold w-12 print:w-11 text-right text-amber-800">{toBn(totalSubjects * (Number(item.number) || 0))}</span>
+                          {item.isPointBased ? (
+                            <span className="whitespace-nowrap">{item.pointRange}</span>
+                          ) : (
+                            <><span>{toBn(totalSubjects)}</span><span className="text-amber-500">×</span><span>{toBn(item.number)}</span><span className="text-amber-500">=</span><span className="font-bold w-12 print:w-11 text-right text-amber-800">{toBn(totalSubjects * (Number(item.number) || 0))}</span></>
+                          )}
                         </div>
                       </div>
                     ))
@@ -1497,7 +1536,9 @@ const SingleMarkSheetMinimal = ({
               : divisionRows.map((item, i) => (
                 <div key={i} className="flex justify-between border-b border-dotted border-zinc-300 pb-0.5 text-[11.5px] ms-fs-11_5 print:text-[10.5px] ms-pfs-10_5">
                   <span className="truncate">{item.name}</span>
-                  <span className="font-semibold tabular-nums ml-2">{toBn(item.number)}</span>
+                  <span className="font-semibold tabular-nums ml-2 whitespace-nowrap">
+                    {item.isPointBased ? item.pointRange : toBn(item.number)}
+                  </span>
                 </div>
               ))}
           </div>
@@ -1732,7 +1773,9 @@ const SingleMarkSheetSidebar = ({
                   {divisionRows.map((item, i) => (
                     <div key={i} className="flex justify-between text-[10.5px] ms-fs-10_5 print:text-[9.5px] ms-pfs-9_5 py-0.5 border-b border-white/10 last:border-0">
                       <span className="truncate text-white/90">{item.name}</span>
-                      <span className="font-bold tabular-nums text-cyan-300 ml-1.5">{toBn(item.number)}</span>
+                      <span className="font-bold tabular-nums text-cyan-300 ml-1.5 whitespace-nowrap">
+                        {item.isPointBased ? item.pointRange : toBn(item.number)}
+                      </span>
                     </div>
                   ))}
                 </div>}
@@ -1975,7 +2018,9 @@ const SingleMarkSheetGazette = ({
                 : divisionRows.map((item, i) => (
                   <div key={i} className="flex justify-between border-b border-dotted border-stone-400 pb-0.5">
                     <span className="truncate">{item.name}</span>
-                    <span className="font-bold">{toBn(item.number)}</span>
+                    <span className="font-bold whitespace-nowrap">
+                      {item.isPointBased ? item.pointRange : toBn(item.number)}
+                    </span>
                   </div>
                 ))}
             </div>
@@ -2225,7 +2270,10 @@ const SingleMarkSheetBauhaus = ({
                   ? <span className="text-[10px] ms-fs-10 italic opacity-70">—</span>
                   : divisionRows.map((item, i) => (
                     <span key={i} className="text-[10.5px] ms-fs-10_5 print:text-[9.5px] ms-pfs-9_5 font-bold">
-                      {item.name} <span className="bg-white text-blue-700 px-1.5 rounded-sm font-black">{toBn(item.number)}</span>
+                      {item.name}{' '}
+                      <span className="bg-white text-blue-700 px-1.5 rounded-sm font-black whitespace-nowrap">
+                        {item.isPointBased ? item.pointRange : toBn(item.number)}
+                      </span>
                     </span>
                   ))
                 }
@@ -2645,7 +2693,9 @@ const SingleMarkSheetClassic = ({
                 <div key={index} className="flex border-b border-black last:border-b-0 text-[14px] ms-fs-14 print:text-[12px] ms-pfs-12 font-bold">
                   <span className="flex-1 border-r border-black px-2 py-0.5 truncate">{item.name}</span>
                   <span className="w-[132px] print:w-[114px] px-2 py-0.5 text-right whitespace-nowrap">
-                    {toBn(item.number)} X {toBn(totalSubjects)} = {toBn((Number(item.number) || 0) * totalSubjects)}
+                    {item.isPointBased
+                      ? item.pointRange
+                      : `${toBn(item.number)} X ${toBn(totalSubjects)} = ${toBn((Number(item.number) || 0) * totalSubjects)}`}
                   </span>
                 </div>
               ))
@@ -2936,7 +2986,9 @@ const SingleMarkSheetTraditional = ({
                   {divisionRows.map((item, i) => (
                     <div key={i} className="flex justify-between text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 border-b border-dotted border-[#C9A227] py-0.5">
                       <span className="truncate">{item.name}</span>
-                      <span className="ml-2">{toBn(totalSubjects * (Number(item.number) || 0))}</span>
+                      <span className="ml-2 whitespace-nowrap">
+                        {item.isPointBased ? item.pointRange : toBn(totalSubjects * (Number(item.number) || 0))}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -3189,9 +3241,11 @@ const SingleMarkSheetTranscript = ({
                     {divisionRows.map((item, i) => (
                       <tr key={i}>
                         <td className="border border-slate-300 px-2 py-0.5 font-semibold truncate">{item.name}</td>
-                        <td className="border border-slate-300 px-2 py-0.5 text-center tabular-nums">{toBn(totalSubjects)} × {toBn(item.number)}</td>
+                        <td className="border border-slate-300 px-2 py-0.5 text-center tabular-nums whitespace-nowrap">
+                          {item.isPointBased ? item.pointRange : `${toBn(totalSubjects)} × ${toBn(item.number)}`}
+                        </td>
                         <td className="border border-slate-300 px-2 py-0.5 text-right font-bold tabular-nums">
-                          {toBn(totalSubjects * (Number(item.number) || 0))}
+                          {item.isPointBased ? toBn(Number(item.gpa).toFixed(2)) : toBn(totalSubjects * (Number(item.number) || 0))}
                         </td>
                       </tr>
                     ))}
@@ -3479,7 +3533,11 @@ const SingleMarkSheetOrnate = ({
               ? <span className="text-slate-400">{ms('noDivision')}</span>
               : divisionRows.map((item, i) => (
                 <span key={i} className="mr-3 whitespace-nowrap">
-                  {item.name} – {toBn(totalSubjects)} × {toBn(item.number)} = <span className="font-bold">{toBn(totalSubjects * (Number(item.number) || 0))}</span>
+                  {item.isPointBased ? (
+                    <>{item.name} = {item.pointRange}</>
+                  ) : (
+                    <>{item.name} – {toBn(totalSubjects)} × {toBn(item.number)} = <span className="font-bold">{toBn(totalSubjects * (Number(item.number) || 0))}</span></>
+                  )}
                 </span>
               ))}
           </div>
@@ -3693,8 +3751,11 @@ const SingleMarkSheetRoyal = ({
                     <div key={i} className="flex justify-between items-center py-0.5 text-[13px] ms-fs-13 print:text-[11px] ms-pfs-11 font-bold text-slate-800 border-b border-dotted border-emerald-200 last:border-0">
                       <span className="w-[120px] print:w-[100px] truncate">{item.name}</span>
                       <span className="flex items-center gap-1 tabular-nums">
-                        <span>{toBn(totalSubjects)}</span><span>×</span><span>{toBn(item.number)}</span><span>=</span>
-                        <span className="w-12 print:w-10 text-right text-emerald-800">{toBn(totalSubjects * (Number(item.number) || 0))}</span>
+                        {item.isPointBased ? (
+                          <span className="whitespace-nowrap">{item.pointRange}</span>
+                        ) : (
+                          <><span>{toBn(totalSubjects)}</span><span>×</span><span>{toBn(item.number)}</span><span>=</span><span className="w-12 print:w-10 text-right text-emerald-800">{toBn(totalSubjects * (Number(item.number) || 0))}</span></>
+                        )}
                       </span>
                     </div>
                   ))

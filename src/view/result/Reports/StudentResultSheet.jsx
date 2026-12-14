@@ -3034,14 +3034,24 @@ const buildDivisionScale = (
     }
 
     const rows = [];
+    const pointGpas = [5.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0];
     for (let i = 1; i <= 7; i++) {
         const id = source?.[`DivisionID${i}`];
         const num = source?.[`DivisionNumber${i}`];
         if (!isFilled(id) || !isFilled(num)) continue;
+        let upper = null;
+        if (examType === 4) {
+            upper = i === 1
+                ? top
+                : Number(source?.[`DivisionNumber${i - 1}`]) - 1;
+            if (!Number.isFinite(upper)) upper = top;
+        }
         rows.push({
             id: Number(id),
             name: nameMap[Number(id)] || `${fallbackPrefix} ${id}`,
             num: Number(num),
+            upper,
+            gpa: pointGpas[i - 1],
         });
     }
 
@@ -3512,7 +3522,7 @@ function SignatureSection({ C, fs, dateText, dateLabel, NajemName, PrincipalName
 /* ═══════════════════════════════════════════════════════════
    MAIN
    ═══════════════════════════════════════════════════════════ */
-export default function StudentResultSheet({ reportData, query, labels }) {
+export default function StudentResultSheet({ reportData, query, labels, jointSettings = null }) {
 
 
 
@@ -3530,9 +3540,7 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     );
     const [colorMode, setColorMode] = useState(() => loadStr(LS_COLOR, COLOR_OPTIONS, DEFAULT_COLOR_MODE));
     const [lang, setLang] = useState(() => loadStr(LS_LANG, LANGUAGE_OPTIONS, DEFAULT_LANGUAGE));
-    const [gpaLabelMode, setGpaLabelMode] = useState(() =>
-        loadStr(LS_GPA_LABEL, GPA_LABEL_OPTIONS, DEFAULT_GPA_LABEL)
-    );
+    const [gpaLabelMode, setGpaLabelMode] = useState(() => loadStr(LS_GPA_LABEL, GPA_LABEL_OPTIONS, DEFAULT_GPA_LABEL));
     const [gpaText, setGpaText] = useState(() => loadText(LS_GPA_TEXT));
     const [gradeText, setGradeText] = useState(() => loadText(LS_GRADE_TEXT));
     const [pageOptions, setPageOptions] = useState(() => loadObj(LS_PAGE_OPTS, DEFAULT_PAGE_OPTIONS));
@@ -4174,19 +4182,25 @@ export default function StudentResultSheet({ reportData, query, labels }) {
 
             <div style={sideBox}>
                 <div style={sideTitle}>
-                    {t.subjectsTitle(
-                        num(summarySubjectCount),
-                        num(divisionScale.top),
-                        num(divisionScale.top * summarySubjectCount)
-                    )}
+                    {isPointBased
+                        ? "গ্রেডিং স্কেল"
+                        : t.subjectsTitle(
+                            num(summarySubjectCount),
+                            num(divisionScale.top),
+                            num(divisionScale.top * summarySubjectCount)
+                        )}
                 </div>
                 <div style={sideBody}>
                     {divisionScale.rows.map((item, i) => (
                         <div key={item.id ?? i} style={{
                             ...sideRowBase,
-                            gridTemplateColumns: isLandscape
+                            gridTemplateColumns: isPointBased
+                                ? (isLandscape
+                                    ? "1fr 14px 78px 14px 52px"
+                                    : "1fr 12px 68px 12px 44px")
+                                : (isLandscape
                                 ? "1fr 14px 40px 20px 20px 16px 52px"
-                                : "1fr 12px 34px 16px 16px 14px 44px",
+                                : "1fr 12px 34px 16px 16px 14px 44px"),
                             ...bg(i % 2 ? S.altBg : S.bodyBg),
                         }}>
                             <div style={{
@@ -4194,14 +4208,29 @@ export default function StudentResultSheet({ reportData, query, labels }) {
                                 overflow: "hidden", textOverflow: "ellipsis",
                                 color: paletteColor(i), fontWeight: 700,
                             }}>{item.name}</div>
-                            <div style={cellCenter}>:</div>
-                            <div style={{ ...cellCenter, justifyContent: "flex-end" }}>{num(item.num)}</div>
-                            <div style={cellCenter}>×</div>
-                            <div style={cellCenter}>{num(summarySubjectCount)}</div>
-                            <div style={cellCenter}>=</div>
-                            <div style={{ ...cellCenter, justifyContent: "flex-start", paddingInlineStart: "2px" }}>
-                                {num(item.num * summarySubjectCount)}
-                            </div>
+                            {isPointBased ? (
+                                <>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "center", whiteSpace: "nowrap" }}>
+                                        {num(item.upper)}-{num(item.num)}
+                                    </div>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-end", paddingInlineEnd: "2px" }}>
+                                        {Number(item.gpa).toFixed(2)}
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div style={cellCenter}>:</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-end" }}>{num(item.num)}</div>
+                                    <div style={cellCenter}>×</div>
+                                    <div style={cellCenter}>{num(summarySubjectCount)}</div>
+                                    <div style={cellCenter}>=</div>
+                                    <div style={{ ...cellCenter, justifyContent: "flex-start", paddingInlineStart: "2px" }}>
+                                        {num(item.num * summarySubjectCount)}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -4707,6 +4736,9 @@ export default function StudentResultSheet({ reportData, query, labels }) {
     const renderSettingsPanels = () => (
         <>
             <LanguageSelector t={tUI} value={lang} onChange={setLang} />
+            {Number(reportData?.reportid) === 8 && jointSettings && (
+                <JointReportSettings settings={jointSettings} />
+            )}
             <ColumnSelector
                 t={tUI}
                 num={numUI}
@@ -5039,6 +5071,97 @@ const NameSettings = ({ t, num, weight, onWeightChange, size, onSizeChange, onRe
             </div>
 
             <p className="text-[10px] text-slate-400 leading-snug">{t.nameSettingsNote}</p>
+        </div>
+    );
+};
+
+const JointReportSettings = ({ settings }) => {
+    const eligibleExams = Array.isArray(settings?.eligibleExams)
+        ? settings.eligibleExams
+        : [];
+    const selectedExamIDs = Array.isArray(settings?.selectedExamIDs)
+        ? settings.selectedExamIDs
+        : [];
+    const rankingModes = [
+        { id: "auto", name: "Auto / ডাটাবেস অনুযায়ী" },
+        { id: "total", name: "মোট নম্বর অনুযায়ী" },
+        { id: "division", name: "ডিভিশন অনুযায়ী" },
+    ];
+
+    return (
+        <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-700">অন্য পরীক্ষা যোগ করুন</p>
+                    {selectedExamIDs.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={settings.onClearExams}
+                            className="rounded-md px-2 py-1 text-[10px] font-semibold text-rose-600 bg-white border border-rose-100 hover:bg-rose-50"
+                        >
+                            সব মুছুন
+                        </button>
+                    )}
+                </div>
+                <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+                    {eligibleExams.map((exam) => {
+                        const id = String(exam.ExamID);
+                        return (
+                            <label key={id} className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedExamIDs.includes(id)}
+                                    onChange={() => settings.onToggleExam(id)}
+                                    className="h-3.5 w-3.5 accent-emerald-600"
+                                />
+                                <span className="truncate">{exam.ExamName || `পরীক্ষা ${exam.ExamID}`}</span>
+                            </label>
+                        );
+                    })}
+                    {eligibleExams.length === 0 && (
+                        <p className="text-[10px] leading-snug text-slate-400">
+                            একই পরীক্ষার ধরন ও শ্রেণির আর কোনো পরীক্ষা পাওয়া যায়নি
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
+                <p className="text-xs font-bold text-slate-700">মেধা স্থান নির্ণয়</p>
+                <div className="grid gap-2">
+                    {rankingModes.map((mode) => (
+                        <label
+                            key={mode.id}
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                                settings.rankingMode === mode.id
+                                    ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-medium"
+                                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="jointRankingMode"
+                                checked={settings.rankingMode === mode.id}
+                                onChange={() => settings.onRankingModeChange(mode.id)}
+                                className="sr-only"
+                            />
+                            <span
+                                aria-hidden="true"
+                                className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                    settings.rankingMode === mode.id
+                                        ? "border-emerald-600 bg-emerald-600"
+                                        : "border-slate-300 bg-white"
+                                }`}
+                            >
+                                {settings.rankingMode === mode.id && (
+                                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                )}
+                            </span>
+                            {mode.name}
+                        </label>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 };

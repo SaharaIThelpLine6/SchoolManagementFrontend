@@ -17,6 +17,7 @@ import {
   submissionDateLabel,
   titleText,
   toBn,
+  totalStudentText,
   toLogoSrc,
 } from '../../../../Data/numberSheetColumns';
 
@@ -79,7 +80,6 @@ const NumberSheetPaper = ({
 
   const info = useMemo(() => {
     const contactRaw = header?.ContactNumber || first.ContactNumber || '';
-
     return {
       institutionName: header?.InstitutionName || first.InstitutionName || '',
       address: header?.Address || first.Address || '',
@@ -209,7 +209,8 @@ const NumberSheetPaper = ({
     page.id, page.orientation, cols, font, rowH,
     fields.map((f) => f.key).join(','),
     cfg.showHeader, cfg.showLogo, cfg.showExamBand, cfg.showMeta,
-    cfg.showExaminer, cfg.showFooterSign,
+    cfg.showExaminerName, cfg.showPrintDate, cfg.showFooterSign,
+    cfg.showTotalStudent, totalStudentText(cfg),
     info.institutionName, info.address, info.examName, info.subClassName,
     titleText(cfg), info.examinerName, info.kitabName,
     cfg.showSubmissionDate, submissionDateLabel(cfg),
@@ -282,23 +283,36 @@ const NumberSheetPaper = ({
         </div>
       )}
 
-      {cfg.showExamBand !== false && (
+      {(cfg.showExamBand !== false || cfg.showTotalStudent !== false) && (
         <div className="ns-band-row">
-          {onTitleChange ? (
-            <>
-              <input
-                type="text"
-                className="ns-band ns-band-edit"
-                value={cfg.title ?? ''}
-                placeholder={titleText(cfg)}
-                onChange={(e) => onTitleChange(e.target.value)}
-                title="চাপ দিয়ে কাগজের শিরোনাম লিখুন"
-                style={{ width: `${Math.max(14, titleText(cfg).length + 4)}ch` }}
-              />
-              <span className="ns-band ns-band-print">{titleText(cfg)}</span>
-            </>
-          ) : (
-            <span className="ns-band">{titleText(cfg)}</span>
+          {/* An empty side of the same width as the total, so the title stays
+              centred on the paper rather than being pushed off to the left. */}
+          {cfg.showTotalStudent !== false && <span className="ns-band-side" />}
+
+          {cfg.showExamBand !== false &&
+            (onTitleChange ? (
+              <>
+                <input
+                  type="text"
+                  className="ns-band ns-band-edit"
+                  value={cfg.title ?? ''}
+                  placeholder={titleText(cfg)}
+                  onChange={(e) => onTitleChange(e.target.value)}
+                  title="চাপ দিয়ে কাগজের শিরোনাম লিখুন"
+                  style={{ width: `${Math.max(14, titleText(cfg).length + 4)}ch` }}
+                />
+                <span className="ns-band ns-band-print">{titleText(cfg)}</span>
+              </>
+            ) : (
+              <span className="ns-band">{titleText(cfg)}</span>
+            ))}
+
+          {cfg.showTotalStudent !== false && (
+            <span className="ns-band-side ns-total">
+              {totalStudentText(cfg)}{' '}
+              {/* Left blank on purpose — the number is filled in by hand. */}
+              <span className="ns-dotted ns-total-blank" />
+            </span>
           )}
         </div>
       )}
@@ -336,16 +350,22 @@ const NumberSheetPaper = ({
         </div>
       )}
 
-      {cfg.showExaminer !== false && (
+      {(cfg.showExaminerName === true ||
+        cfg.showPrintDate === true ||
+        cfg.showSubmissionDate) && (
         <div className="ns-examiner">
-          <span>
-            পরীক্ষকের নাম:{' '}
-            <span className="ns-dotted ns-dotted-wide">{info.examinerName}</span>
-          </span>
-          
-          <span>
-            তারিখ: <span className="ns-dotted">{info.printDate}</span>
-          </span>
+          {cfg.showExaminerName === true && (
+            <span>
+              পরীক্ষকের নাম:{' '}
+              <span className="ns-dotted ns-dotted-wide">{info.examinerName}</span>
+            </span>
+          )}
+
+          {cfg.showPrintDate === true && (
+            <span>
+              তারিখ: <span className="ns-dotted">{info.printDate}</span>
+            </span>
+          )}
 
           {/* Hand-written date line. The leading words come from the settings
               modal; the word "তারিখ" after them is fixed. */}
@@ -487,7 +507,21 @@ const NumberSheetPaper = ({
         .ns-addr { font-size: ${font}pt; line-height: 1.3; }
         .ns-contact { font-size: ${font - 1}pt; color: #475569; line-height: 1.3; }
 
-        .ns-band-row { text-align: center; margin-top: 2mm; }
+        .ns-band-row {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 2mm;
+          margin-top: 2mm;
+        }
+        .ns-band-side { flex: 1 1 0; min-width: 0; }
+        .ns-total {
+          text-align: right;
+          font-size: ${font}pt;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+        .ns-total-blank { min-width: 16mm; }
 
         .ns-band.ns-band-print { display: none; }
         .ns-band-edit {

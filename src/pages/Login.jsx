@@ -94,13 +94,13 @@ const Login = () => {
           // data.school_id বা response.user.schoolId ব্যবহার করে স্ট্যাটাস চেক
           const statusRes = await checkRedirectStatus(response.user.schoolId || data.school_id).unwrap();
 
-          if (statusRes && statusRes.onTestStatus === 1) {
-            console.log(window.location.hostname);
-            if (window.location.hostname !== "testbda.qmmsoft.com" && window.location.hostname !== "localhost") {
-              window.location.href = `https://testbda.qmmsoft.com/login?token=${response.token}`;
-              return;
-            }
-          }
+          // if (statusRes && statusRes.onTestStatus === 1) {
+          //   console.log(window.location.hostname);
+          //   if (window.location.hostname !== "testbda.qmmsoft.com" && window.location.hostname !== "localhost") {
+          //     window.location.href = `https://testbda.qmmsoft.com/login?token=${response.token}`;
+          //     return;
+          //   }
+          // }
         } catch (redirectError) {
           console.error("❌ Redirect status check failed during login:", redirectError);
         }

@@ -34,13 +34,14 @@ const REPORT_REQUIRED = {
   5: ['session_id', 'exam_id'],
   6: ['session_id', 'exam_id', 'subclass_id'],
   7: ['session_id', 'exam_id', 'subclass_id'],
+  8: ['session_id', 'exam_id', 'subclass_id'],
 };
 
 // ✅ যেসব রিপোর্টে আবাসিক ফিল্টার চলবে
-const RESIDENTIAL_REPORTS = [1, 2, 6, 7];
+const RESIDENTIAL_REPORTS = [1, 2, 6, 7, 8];
 
 // ✅ যেসব রিপোর্টে subclass_id পাঠানো হবে
-const SUBCLASS_REPORTS = [1, 2, 4, 6, 7];
+const SUBCLASS_REPORTS = [1, 2, 4, 6, 7, 8];
 
 // ✅ Report 7: Active / Inactive ফিল্টার (backend: status = all | 1 | 0)
 const STATUS_OPTIONS = [
@@ -92,6 +93,8 @@ const ResultReport = () => {
   const RDID = useWatch({ control, name: 'RDID' });
   const languageFormValue = useWatch({ control, name: 'LanguageID' });
   const statusID = useWatch({ control, name: 'StatusID' });
+  const [jointExamIDs, setJointExamIDs] = useState([]);
+  const [jointRankingMode, setJointRankingMode] = useState('auto');
 
   // ✅ ফর্মের Language dropdown বদলালে -> Redux slice এ সেভ
   useEffect(() => {
@@ -133,13 +136,22 @@ const ResultReport = () => {
     setValue('SubClassID', '');
     setValue('TeacherID', '');
     setValue('RDID', '');
+    setJointExamIDs([]);
+    setJointRankingMode('auto');
   }, [sessionID, setValue]);
 
   useEffect(() => {
     setValue('SubClassID', '');
     setValue('TeacherID', '');
     setValue('RDID', '');
+    setJointExamIDs([]);
+    setJointRankingMode('auto');
   }, [examID, setValue]);
+
+  useEffect(() => {
+    setJointExamIDs([]);
+    setJointRankingMode('auto');
+  }, [subClassID]);
 
   const queryParams = (() => {
     if (!selectedReportID) return null;
@@ -159,6 +171,10 @@ const ResultReport = () => {
         : {}),
       // ✅ Report 2, 6, 7: খালি থাকলে 'all' (backend default ও all)
       ...(STATUS_REPORTS.includes(rid) ? { status: isEmpty(statusID) ? DEFAULT_STATUS : String(statusID) } : {}),
+      ...(rid === 8 ? { joint_exam_ids: jointExamIDs } : {}),
+      ...(rid === 8 ? {
+        joint_ranking_mode: jointRankingMode,
+      } : {}),
     };
 
     if (required.some((key) => isEmpty(params[key]))) return null;
@@ -195,6 +211,8 @@ const ResultReport = () => {
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Status'].includes(fieldName);
       case 7:
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Status'].includes(fieldName);
+      case 8:
+        return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'JointExams'].includes(fieldName);
       default:
         return false;
     }
@@ -261,7 +279,27 @@ const ResultReport = () => {
 
   const renderReport = () => {
     if (!showReport) return null;
-    const props = { reportData, query: queryParams, labels };
+    const props = {
+      reportData,
+      query: queryParams,
+      labels,
+      ...(Number(selectedReportID) === 8
+        ? {
+          jointSettings: {
+            eligibleExams: reportData?.eligibleJointExams || [],
+            selectedExamIDs: jointExamIDs,
+            onToggleExam: (id) => setJointExamIDs((current) =>
+              current.includes(id)
+                ? current.filter((value) => value !== id)
+                : [...current, id]
+            ),
+            onClearExams: () => setJointExamIDs([]),
+            rankingMode: jointRankingMode,
+            onRankingModeChange: setJointRankingMode,
+          },
+        }
+        : {}),
+    };
 
     switch (Number(selectedReportID)) {
       case 1:
@@ -279,6 +317,8 @@ const ResultReport = () => {
         return <SubjectAttendanceSheet {...props} />;
       case 7:
         return <StudentStatusSheet {...props} />;
+      case 8:
+        return <StudentResultSheet {...props} />;
       default:
         return null;
     }
@@ -448,6 +488,7 @@ const ResultReport = () => {
                   />
                 </div>
               )}
+
 
               {shouldShowFields('RDID') && (
                 <div className="min-w-0">
