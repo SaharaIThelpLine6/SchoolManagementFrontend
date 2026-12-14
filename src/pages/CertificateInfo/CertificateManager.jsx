@@ -9,7 +9,7 @@ import CertificateTemplateUpload from './CertificateTemplateUpload';
 import CertificateForm from './CertificateForm';
 
 import { setPageName } from '../../features/auth/authSlice';
-import { useGetClassListQuery } from '../../features/class/classQuerySlice';
+import { useGetClassListQuery, useGetSubClassListQuery } from '../../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../../features/session/sessionSlice';
 import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuerySlice';
 import {
@@ -300,6 +300,7 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const { data: sessionData } = useGetSessionsQuery();
   const { data: classListData } = useGetClassListQuery();
+  const { data: subClassListData } = useGetSubClassListQuery();
   const { data: examNamesData } = useGetExamNamesQuery();
   const { data: stcData, isFetching: listFetching, refetch: refetchList } = useGetStudentsTransferCertificateQuery();
 
@@ -404,6 +405,7 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
   const [search, setSearch] = useState('');
   const [sessionFilter, setSessionFilter] = useState('');
   const [classFilter, setClassFilter] = useState('');
+  const [subClassFilter, setSubClassFilter] = useState(''); // ✅ জামাত (সাব ক্লাস)
   const filtersLoaded = useRef('');
 
   useEffect(() => {
@@ -412,12 +414,32 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
     const saved = readFilters(filterKey);
     if (saved.session) setSessionFilter(String(saved.session));
     if (saved.cls) setClassFilter(String(saved.cls));
+    if (saved.sub) setSubClassFilter(String(saved.sub));
   }, [filterKey, institutionInfo]);
 
   useEffect(() => {
     if (filtersLoaded.current !== filterKey) return;
-    writeFilters(filterKey, { session: sessionFilter, cls: classFilter });
-  }, [filterKey, sessionFilter, classFilter]);
+    writeFilters(filterKey, { session: sessionFilter, cls: classFilter, sub: subClassFilter });
+  }, [filterKey, sessionFilter, classFilter, subClassFilter]);
+
+  // ✅ সাব ক্লাস তালিকা: নাম/ক্লাস ছাড়া ভাঙা সারি বাদ, ক্লাস ও ক্রমিক অনুযায়ী
+  const subClasses = useMemo(() => {
+    const arr = Array.isArray(subClassListData)
+      ? subClassListData
+      : Array.isArray(subClassListData?.data)
+        ? subClassListData.data
+        : Array.isArray(subClassListData?.subClasses)
+          ? subClassListData.subClasses
+          : [];
+    return arr
+      .filter((s) => s && s.SubClassID && s.ClassID && String(s.SubClass || '').trim())
+      .sort((a, b) => (Number(a.Serial) || 0) - (Number(b.Serial) || 0));
+  }, [subClassListData]);
+  // বাছাই করা ক্লাসের শাখাগুলোই
+  const subClassOptions = useMemo(
+    () => (classFilter ? subClasses.filter((s) => String(s.ClassID) === classFilter) : subClasses),
+    [subClasses, classFilter]
+  );
 
   const certList = useMemo(() => {
     const arr = Array.isArray(stcData) ? stcData : Array.isArray(stcData?.data) ? stcData.data : [];
@@ -436,14 +458,16 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
     return certList.filter((c) => {
       if (sessionFilter && String(c.SessionID) !== sessionFilter) return false;
       if (classFilter && String(c.ClassIDTo) !== classFilter) return false;
+      // ✅ শাখা: backend ভর্তি থেকে SubClassID দেয়
+      if (subClassFilter && String(c.SubClassID ?? '') !== subClassFilter) return false;
       if (!q) return true;
       const hay = `${c?.User?.UserCode ?? ''} ${bn(c?.User?.UserName)} ${c?.User?.UserName ?? ''} ${bn(c?.User?.FatherName)}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [certList, search, sessionFilter, classFilter]);
+  }, [certList, search, sessionFilter, classFilter, subClassFilter]);
 
   const [currentPage, setCurrentPage] = useState(1);
-  useEffect(() => setCurrentPage(1), [search, sessionFilter, classFilter]);
+  useEffect(() => setCurrentPage(1), [search, sessionFilter, classFilter, subClassFilter]);
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -752,7 +776,7 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
 
             {/* ------------------------------------------ ফিল্টার */}
             <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
                 <label className="lg:col-span-2">
                   <span className="mb-1 block text-[13px] font-semibold text-gray-600">{ui('search')}</span>
                   <input
@@ -776,15 +800,38 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                   </select>
                 </label>
                 <label>
-                  <span className="mb-1 block text-[13px] font-semibold text-gray-600">{ui('className')}</span>
+                  <span className="mb-1 block text-[13px] font-semibold text-gray-600">{ui('classOnly')}</span>
                   <select
                     value={classFilter}
-                    onChange={(e) => setClassFilter(e.target.value)}
+                    onChange={(e) => {
+                      setClassFilter(e.target.value);
+                      setSubClassFilter(''); // ক্লাস বদলালে শাখা আবার "সব"
+                    }}
                     className="h-[40px] w-full rounded-lg border border-gray-300 px-3 text-[14px] outline-none focus:border-indigo-500"
                   >
                     <option value="">{ui('all')}</option>
                     {lookups.classes.map((c) => (
                       <option key={c.ClassID} value={String(c.ClassID)}>{bn(c.ClassName)}</option>
+                    ))}
+                  </select>
+                </label>
+                {/* ✅ জামাত / শাখা (সাব ক্লাস) — ক্লাস বাছলে শুধু সেই ক্লাসের শাখা */}
+                <label>
+                  <span className="mb-1 block text-[13px] font-semibold text-gray-600">{ui('subClassName')}</span>
+                  <select
+                    value={subClassFilter}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSubClassFilter(v);
+                      // শাখা আগে বাছলে তার ক্লাস নিজে থেকেই
+                      const hit = subClasses.find((s) => String(s.SubClassID) === v);
+                      if (hit && String(hit.ClassID) !== classFilter) setClassFilter(String(hit.ClassID));
+                    }}
+                    className="h-[40px] w-full rounded-lg border border-gray-300 px-3 text-[14px] outline-none focus:border-indigo-500"
+                  >
+                    <option value="">{ui('all')}</option>
+                    {subClassOptions.map((s) => (
+                      <option key={s.SubClassID} value={String(s.SubClassID)}>{bn(s.SubClass)}</option>
                     ))}
                   </select>
                 </label>
@@ -849,7 +896,11 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                         <td className="p-3 text-gray-700">{num(c?.User?.UserCode ?? '')}</td>
                         <td className="p-3 font-medium text-gray-800">{bn(c?.User?.UserName)}</td>
                         <td className="p-3 text-gray-700">{bn(c?.User?.FatherName)}</td>
-                        <td className="p-3 text-gray-700">{nameOf(lookups.classes, 'ClassID', 'ClassName', c.ClassIDTo)}</td>
+                        {/* ✅ জামাত: শাখা (ভর্তি থেকে) থাকলে শাখার নাম, না হলে ক্লাস */}
+                        <td className="p-3 text-gray-700">
+                          {nameOf(subClasses, 'SubClassID', 'SubClass', c.SubClassID) ||
+                            nameOf(lookups.classes, 'ClassID', 'ClassName', c.ClassIDTo)}
+                        </td>
                         <td className="p-3 text-gray-700">{nameOf(lookups.sessions, 'SessionID', 'SessionName', c.SessionID)}</td>
                         <td className="p-3 text-gray-700">{Number(c.TotalMark) ? num(c.TotalMark) : '—'}</td>
                         <td className="p-3 text-gray-700">{c.DivisionName || '—'}</td>
@@ -1219,9 +1270,8 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                       key={id}
                       type="button"
                       onClick={() => patch({ barStyle: id })}
-                      className={`flex w-[92px] flex-col items-center gap-1.5 rounded-lg border px-2 py-2 transition ${
-                        active ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'border-gray-200 bg-white hover:bg-gray-50'
-                      }`}
+                      className={`flex w-[92px] flex-col items-center gap-1.5 rounded-lg border px-2 py-2 transition ${active ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'border-gray-200 bg-white hover:bg-gray-50'
+                        }`}
                     >
                       {/* ছোট নমুনা */}
                       <span className="flex h-[10px] w-full flex-col justify-center px-1">

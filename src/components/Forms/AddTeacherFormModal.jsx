@@ -36,6 +36,18 @@ import { calculateAge } from '../../utils/calculateAge';
 import { extractLocationCodes } from '../../utils/locationUtils';
 import useTranslate from '../../utils/Translate';
 import DesignationQuickManager, { DesignationAddButton } from './DesignationQuickManager'; // ✅ পদবী sub modal
+// ✅ শিক্ষকের ছবি (শিক্ষার্থী ভর্তির মতো) — ফাইল আপলোড + ক্যামেরা + crop
+import RoundedCropImageUpload from './RoundedCropImageUpload';
+import { usePostUserSingleImageUploadMutation } from '../../features/dashboard/dashboardQuerySlice';
+import avaterImage from '/avatar.png';
+// ✅ একাধিক শিক্ষাগত যোগ্যতা/অভিজ্ঞতা + যোগদানের হিজরী তারিখ
+import TeacherEduExpFields, {
+  EMPTY_EDUCATION,
+  EMPTY_EXPERIENCE,
+  JoiningHijriField,
+  educationsFromTeacher,
+  experiencesFromTeacher,
+} from './TeacherEduExpFields';
 
 /* ============================================================
    FIELD LABELS + STEP MAP (error দেখানোর জন্য)
@@ -92,15 +104,14 @@ const STEP_FIELDS = {
     'permanentPoliceStationID',
     'permanentPost',
     'permanentVill',
-  ],
-  3: [
+    // ✅ স্থায়ী + অস্থায়ী ঠিকানা এখন এক ধাপে (২)
     'DivisionID2',
     'DistrictID2',
     'TransientPoliceStationID',
     'TransientPost',
     'TransientVill',
   ],
-  4: [
+  3: [
     'Serial',
     'DNID',
     'JoiningDate',
@@ -110,14 +121,15 @@ const STEP_FIELDS = {
     'ExamBoardName',
     'Experience',
   ],
+  4: [], // ✅ ছবি (ঐচ্ছিক)
 };
 
 // handleNext-এ যেগুলো বাধ্যতামূলক চেক হবে
 const REQUIRED_TO_VALIDATE = {
   1: ['UserCode', 'GenderID', 'UserName', 'DateOfBirth', 'Mobile1'],
   2: [],
-  3: [],
-  4: ['Serial', 'DNID', 'JoiningDate'],
+  3: ['Serial', 'DNID', 'JoiningDate'],
+  4: [],
 };
 
 const getStepOfField = (fieldName) => {
@@ -134,6 +146,8 @@ const AddTeacherFormModal = ({ userId }) => {
   const { hasPermission } = usePermission();
 
   const isEditMode = Boolean(userId);
+
+  console.log(userId, "userId")
 
   const [currentStep, setCurrentStep] = useState(1);
   const [showLoading, setShowLoading] = useState(isEditMode);
@@ -177,6 +191,10 @@ const AddTeacherFormModal = ({ userId }) => {
     Qualification: '',
     ExamBoardName: '',
     Experience: '',
+    // ✅ নতুন: সারি আকারে (পুরনো ঘরগুলো শুধু state-এ থাকে, সার্ভার প্রথম সারি থেকে ভরে)
+    Educations: [{ ...EMPTY_EDUCATION }],
+    Experiences: [{ ...EMPTY_EXPERIENCE }],
+    JoiningDateHijri: '',
   };
 
   const methods = useForm({
@@ -259,7 +277,37 @@ const AddTeacherFormModal = ({ userId }) => {
   const [updateTeacher, { isLoading: isUpdating }] =
     useUpdateTeacherMutation();
 
-  const isSubmitting = isPosting || isUpdating;
+  // ✅ ছবি: crop করা File আলাদা state-এ (RHF-এ File রাখলে browser error দিতে পারে)
+  const [postUserImage, { isLoading: isImageUploading }] =
+    usePostUserSingleImageUploadMutation();
+  const [teacherImage, setTeacherImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+
+  // পুরনো preview URL memory থেকে মুক্ত করে নতুনটা বসানো
+  const handleSetImagePreview = (url) => {
+    setImagePreview((prev) => {
+      if (prev && prev !== url && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return url;
+    });
+  };
+
+  const clearTeacherImage = () => {
+    setTeacherImage(null);
+    handleSetImagePreview(null);
+  };
+
+  // modal বন্ধ হলে preview URL মুক্ত করা
+  useEffect(
+    () => () => {
+      setImagePreview((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+        return null;
+      });
+    },
+    []
+  );
+
+  const isSubmitting = isPosting || isUpdating || isImageUploading;
 
   /* ============================================================
      GET TEACHER INFO (edit mode)
@@ -405,6 +453,9 @@ const AddTeacherFormModal = ({ userId }) => {
       Qualification: teacherData.Qualification ?? '',
       ExamBoardName: teacherData.ExamBoardName ?? '',
       Experience: teacherData.Experience ?? '',
+      Educations: educationsFromTeacher(teacherData),
+      Experiences: experiencesFromTeacher(teacherData),
+      JoiningDateHijri: teacherData.JoiningDateHijri ?? '',
 
       // Location placeholders
       DivisionID: '',
@@ -631,23 +682,63 @@ const AddTeacherFormModal = ({ userId }) => {
         JoiningDate: formattedJoiningDate,
       };
 
+      // ✅ ছবির hidden input-এর মান (URL/File) payload-এ যাবে না
+      delete payload.TeacherImage;
+
       console.log(payload, 'payload');
 
       let response;
+      let imageFailed = false; // এডিটে তথ্য সেভ হলো কিন্তু ছবি উঠল না
 
       if (isEditMode) {
         payload.UserID = Number(userId);
         response = await updateTeacher(payload).unwrap();
 
-        await Swal.fire({
-          icon: 'success',
-          title: 'Success!',
-          text: 'Teacher updated successfully',
-          timer: 2000,
-          showConfirmButton: false,
-        });
+        // ✅ নতুন ছবি দিলে তথ্য আপডেটের পরে আপলোড (পুরনো ছবি backend নিজে বদলে দেয়)
+        if (teacherImage) {
+          try {
+            const fd = new FormData();
+            fd.append('image', teacherImage);
+            fd.append('UserID', String(userId));
+            await postUserImage(fd).unwrap();
+          } catch (imgErr) {
+            console.error('Teacher image upload failed:', imgErr);
+            imageFailed = true;
+          }
+        }
+
+        await Swal.fire(
+          imageFailed
+            ? {
+                icon: 'warning',
+                title: 'তথ্য আপডেট হয়েছে',
+                text: 'কিন্তু ছবি আপলোড হয়নি। পরে আবার ছবি দিয়ে আপডেট করুন।',
+                confirmButtonText: 'ঠিক আছে',
+              }
+            : {
+                icon: 'success',
+                title: 'Success!',
+                text: 'Teacher updated successfully',
+                timer: 2000,
+                showConfirmButton: false,
+              }
+        );
       } else {
-        response = await postTeacherInsert(payload).unwrap();
+        // ✅ ছবি থাকলে শিক্ষার্থী ভর্তির মতো FormData (multipart) — তথ্য + ছবি এক request-এ।
+        // ছবি না থাকলে আগের মতো JSON (কোনো পরিবর্তন নেই)
+        let body = payload;
+        if (teacherImage) {
+          body = new FormData();
+          Object.entries(payload).forEach(([key, value]) => {
+            if (value === undefined || value === null) return;
+            if (Array.isArray(value)) body.append(key, JSON.stringify(value));
+            else if (value instanceof Date) body.append(key, value.toISOString());
+            else body.append(key, String(value));
+          });
+          body.append('image', teacherImage); // backend: upload.single('image')
+        }
+
+        response = await postTeacherInsert(body).unwrap();
 
         await Swal.fire({
           icon: 'success',
@@ -660,6 +751,7 @@ const AddTeacherFormModal = ({ userId }) => {
 
       reset(defaultValues);
       setCurrentStep(1);
+      clearTeacherImage();
       dispatch(closeModal());
 
       console.log(
@@ -726,6 +818,9 @@ const AddTeacherFormModal = ({ userId }) => {
     Qualification: teacherData?.Qualification ?? '',
     ExamBoardName: teacherData?.ExamBoardName ?? '',
     Experience: teacherData?.Experience ?? '',
+    Educations: educationsFromTeacher(teacherData),
+    Experiences: experiencesFromTeacher(teacherData),
+    JoiningDateHijri: teacherData?.JoiningDateHijri ?? '',
     DivisionID: '',
     DistrictID: '',
     permanentPoliceStationID: '',
@@ -740,6 +835,7 @@ const AddTeacherFormModal = ({ userId }) => {
   });
 
   const handleResetForm = () => {
+    clearTeacherImage(); // ✅ বাছাই করা নতুন ছবিও বাদ
     if (isEditMode && teacherData) {
       setShowLoading(true);
 
@@ -798,9 +894,9 @@ const AddTeacherFormModal = ({ userId }) => {
   ============================================================ */
   const steps = [
     { id: 1, name: 'ব্যক্তিগত তথ্য' },
-    { id: 2, name: 'স্থায়ী ঠিকানা' },
-    { id: 3, name: 'অস্থায়ী ঠিকানা' },
-    { id: 4, name: 'শিক্ষক তথ্য' },
+    { id: 2, name: 'ঠিকানা' }, // ✅ স্থায়ী + অস্থায়ী এক ধাপে
+    { id: 3, name: 'শিক্ষক তথ্য' },
+    { id: 4, name: 'ছবি' },
   ];
 
   const handleNext = async () => {
@@ -1141,7 +1237,7 @@ const AddTeacherFormModal = ({ userId }) => {
                 </svg>
               </div>
               <h2 className="text-lg font-bold text-gray-800">
-                {translate('২. স্থায়ী ঠিকানা')}
+                {translate('২.ক স্থায়ী ঠিকানা')}
               </h2>
             </div>
 
@@ -1184,9 +1280,9 @@ const AddTeacherFormModal = ({ userId }) => {
             </div>
           </div>
 
-          {/* ============================= STEP 3 ============================= */}
+          {/* ============================= STEP 2 (খ): অস্থায়ী ঠিকানা — স্থায়ীর নিচেই ============================= */}
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 3 ? 'hidden' : ''
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 2 ? 'hidden' : ''
               }`}
           >
             <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -1202,7 +1298,7 @@ const AddTeacherFormModal = ({ userId }) => {
                   </svg>
                 </div>
                 <h2 className="text-lg font-bold text-gray-800">
-                  {translate('৩. অস্থায়ী ঠিকানা')}
+                  {translate('২.খ অস্থায়ী ঠিকানা')}
                 </h2>
               </div>
 
@@ -1258,9 +1354,9 @@ const AddTeacherFormModal = ({ userId }) => {
             </div>
           </div>
 
-          {/* ============================= STEP 4 ============================= */}
+          {/* ============================= STEP 3: শিক্ষক তথ্য ============================= */}
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 4 ? 'hidden' : ''
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 3 ? 'hidden' : ''
               }`}
           >
             <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center gap-3">
@@ -1275,7 +1371,7 @@ const AddTeacherFormModal = ({ userId }) => {
                 </svg>
               </div>
               <h2 className="text-lg font-bold text-gray-800">
-                {translate('৪. শিক্ষক তথ্য')}
+                {translate('৩. শিক্ষক তথ্য')}
               </h2>
             </div>
 
@@ -1322,46 +1418,69 @@ const AddTeacherFormModal = ({ userId }) => {
                 require
               />
 
-              <DefaultInput
-                type="text"
-                registerKey="ResultDevision"
-                label="পাসের বিভাগ"
-                placeholder="পাসের বিভাগ লিখুন..."
-                defaultValue={teacherData?.ResultDevision || ''}
+              {/* ✅ হিজরী তারিখ — ইংরেজি থেকে নিজে আসে, হাতে ঠিক করা যায় */}
+              <JoiningHijriField />
+
+              {/* পুরনো এক-ঘরের ইনপুট (পাসের বিভাগ/সন, যোগ্যতা, বোর্ড, অভিজ্ঞতা) সরানো হয়েছে —
+                  এখন নিচের গ্রুপে একাধিক সারি। পুরনো মান state-এ থাকে, তাই কিছু হারায় না। */}
+            </div>
+
+            {/* ✅ শিক্ষাগত যোগ্যতা (➕/🗑) + অভিজ্ঞতা বিবরণ (➕/🗑) */}
+            <TeacherEduExpFields />
+          </div>
+
+          {/* ============================= STEP 4 (NEW): ছবি ============================= */}
+          <div
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 4 ? 'hidden' : ''
+              }`}
+          >
+            <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center gap-3">
+              <div className="w-6 h-6 rounded-full bg-yellow-500 text-white flex items-center justify-center font-bold text-sm">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-4 w-4"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+              <h2 className="text-lg font-bold text-gray-800">৪. শিক্ষকের ছবি</h2>
+              <span className="text-xs text-gray-400 font-medium">(ঐচ্ছিক)</span>
+            </div>
+
+            <div className="p-6 flex flex-col items-center justify-center gap-3">
+              {/* userId দেওয়া হয়নি, তাই এখানে সাথে সাথে upload হবে না; crop করা File state-এ থাকবে,
+                  "সেভ/আপডেট করুন" চাপলে একসাথে যাবে। এডিটে বর্তমান ছবি দেখায় */}
+              <RoundedCropImageUpload
+                label=""
+                registerKey="TeacherImage"
+                image={teacherData?.ImageUrl || null}
+                fallbackImage={avaterImage}
+                previewUrl={imagePreview}
+                setPreviewUrl={handleSetImagePreview}
+                onFileChange={setTeacherImage}
+                size="w-40 h-40"
+                showCamera
               />
-              <DefaultInput
-                type="text"
-                registerKey="PasstedDate"
-                label="পাসের সন ও তারিখ"
-                placeholder="পাসের সন লিখুন..."
-                defaultValue={teacherData?.PasstedDate || ''}
-              />
-              <DefaultInput
-                type="text"
-                registerKey="Qualification"
-                label="যোগ্যতা"
-                placeholder="যোগ্যতা লিখুন..."
-                defaultValue={teacherData?.Qualification || ''}
-              />
-              <DefaultInput
-                type="text"
-                registerKey="ExamBoardName"
-                label="সমাপনী/বোর্ড মাদরাসা"
-                placeholder="সমাপনী/বোর্ড লিখুন..."
-                defaultValue={teacherData?.ExamBoardName || ''}
-              />
-              <DefaultInput
-                type="text"
-                registerKey="Experience"
-                label="অভিজ্ঞতা"
-                placeholder="অভিজ্ঞতা লিখুন..."
-                defaultValue={teacherData?.Experience || ''}
-              />
+              <p className="text-xs text-gray-500 text-center">
+                ছবিতে ক্লিক করুন, টেনে এনে ছাড়ুন বা ক্যামেরা দিয়ে তুলুন। JPG, PNG বা WEBP, সর্বোচ্চ ৫MB।
+              </p>
+              {teacherImage && (
+                <p className="text-xs text-green-600 font-medium">
+                  ✓ নতুন ছবি নির্বাচিত হয়েছে, {isEditMode ? 'আপডেট' : 'সেভ'} করলে আপলোড হবে
+                </p>
+              )}
             </div>
           </div>
 
           {/* ============================= NAVIGATION ============================= */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 px-6 flex flex-col md:flex-row items-center justify-between gap-4 w-full">
+          {/* ✅ নিচে আটকে থাকে (sticky): লম্বা ধাপেও স্ক্রল না করে রিসেট / পূর্ববর্তী / সেভ বাটন দেখা যায় */}
+          <div className="sticky bottom-0 z-40 bg-white rounded-xl border border-gray-200 shadow-[0_-8px_20px_-10px_rgba(0,0,0,0.25)] p-4 px-6 flex flex-col md:flex-row items-center justify-between gap-4 w-full">
             <button
               type="button"
               onClick={handleResetForm}

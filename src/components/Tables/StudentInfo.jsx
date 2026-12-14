@@ -16,6 +16,7 @@ import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuer
 import SvgIcon from '../icons/SvgIcon';
 import { showModal } from '../../utils/ModalControlar';
 import RoundedCropImageUpload from '../Forms/RoundedCropImageUpload';
+import UserImageCell from '../Forms/UserImageCell'; // ✅ ছবিতে ক্লিক → modal (আপলোড + ক্যামেরা)
 import avaterImage from '/avatar.png';
 import { useGetFilteredStudentsQuery } from '../../features/student/studentQuerySlice';
 import DefaultSelect from '../Forms/DefaultSelect';
@@ -549,19 +550,13 @@ const StudentInfo = () => {
                         <td className="py-2 px-2">
                           <div className="text-center">
                             <ViewPermission permissionId={permissionsDataList.user_entry} permissionType="edit">
-                              <RoundedCropImageUpload
-                                label=""
-                                registerKey={`avatar-${brand.UserID}`}
-                                require
-                                image={imageSrc}
-                                fallbackImage={avaterImage}
-                                previewUrl={preview[brand.UserID] || null}
-                                setPreviewUrl={(value) => {
-                                  setPreview((prev) => ({ ...prev, [brand.UserID]: value }));
-                                }}
-                                size="w-16 h-16"
+                              {/* ✅ ছবিতে ক্লিক করলে modal: আপলোড / ক্যামেরা → crop → সেভ */}
+                              <UserImageCell
                                 userId={brand.UserID}
-                                onUploadSuccess={() => refetch()}
+                                userName={brand.UserName}
+                                userCode={brand.UserCode}
+                                imageSrc={imageSrc}
+                                onUploaded={() => refetch()}
                               />
                             </ViewPermission>
                           </div>
