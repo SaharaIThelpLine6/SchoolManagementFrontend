@@ -6,6 +6,28 @@ import Swal from "sweetalert2";
 import { useState } from "react";
 import useTranslate from "../utils/Translate";
 
+// ✅ একবারে সর্বোচ্চ কয়টা ছবি (backend-এও একই সীমা)
+const MAX_BULK_FILES = 50;
+
+// ফাইলের নাম (extension ছাড়া) = UserCode
+const baseName = (name = "") => name.replace(/\.[^.]+$/, "").trim();
+
+// HTML-এ ফাইলের নাম বসানোর আগে escape
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/** বাছাইয়ের সময়ই যাচাই: নাম শুধু সংখ্যা, আর একই কোড দুবার না */
+const validateBulkFile = (file, currentFiles) => {
+  const code = baseName(file.name);
+  if (!/^[0-9]{1,20}$/.test(code)) {
+    return "ফাইলের নাম শুধু সংখ্যা (UserCode) হতে হবে, যেমন 440067.jpg";
+  }
+  if (currentFiles.some((f) => baseName(f.name) === code)) {
+    return `কোড ${code}-এর ছবি আগেই বাছাই করা আছে`;
+  }
+  return null;
+};
+
 const BulkImage = () => {
   const translate = useTranslate();
   const methods = useForm({
@@ -15,6 +37,9 @@ const BulkImage = () => {
   });
 
   const existingImages = [];
+
+
+  console.log(existingImages, "existingImages")
   const { watch } = methods;
   const selectedFiles = watch("multiImages");
   const [previewUrls, setPreviewUrls] = useState(
@@ -31,8 +56,20 @@ const BulkImage = () => {
     if (!files || files.length === 0) {
       Swal.fire({
         icon: "warning",
-        title: "No Image Selected",
-        text: "Please select at least one image before submitting.",
+        title: "কোনো ছবি বাছাই করা হয়নি",
+        text: "আপলোড করার আগে অন্তত একটি ছবি বাছাই করুন।",
+        confirmButtonText: "ঠিক আছে",
+      });
+      return;
+    }
+
+    // শেষ নিরাপত্তা (বাছাইয়ের সময়ই আটকানো হয়, তবুও)
+    if (files.length > MAX_BULK_FILES) {
+      Swal.fire({
+        icon: "warning",
+        title: `সর্বোচ্চ ${MAX_BULK_FILES}টি ছবি`,
+        text: `এখন ${files.length}টি বাছাই করা আছে। কিছু ছবি সরিয়ে আবার চেষ্টা করুন।`,
+        confirmButtonText: "ঠিক আছে",
       });
       return;
     }
@@ -49,24 +86,31 @@ const BulkImage = () => {
       const successFiles = response.results.filter((r) => r.success);
 
       if (failedFiles.length > 0) {
+        // ফাইলের নাম escape করে বসানো (নামের ভেতরে HTML থাকলে যেন না চলে)
         const errorMessages = failedFiles
-          .map((f) => `- ${f.fileName} → ${f.error.split("!")[0]}`)
-          .join("<br>");
+          .map((f) => `<li><b>${esc(f.fileName)}</b> — ${esc(f.error)}</li>`)
+          .join("");
 
         Swal.fire({
-          icon: "error",
-          title: "Some files failed",
+          icon: successFiles.length > 0 ? "warning" : "error",
+          title: successFiles.length > 0 ? "কিছু ছবি আপলোড হয়নি" : "কোনো ছবি আপলোড হয়নি",
           html: `
-        ${successFiles.length} files uploaded successfully.<br>
-        ${failedFiles.length} files failed:<br><br>
-        ${errorMessages}
-      `,
+            <div style="text-align:left">
+              <p>✅ সফল: <b>${successFiles.length}</b>টি &nbsp; ❌ ব্যর্থ: <b>${failedFiles.length}</b>টি</p>
+              <ul style="margin-top:8px;max-height:220px;overflow:auto;font-size:13px;padding-left:18px;list-style:disc">
+                ${errorMessages}
+              </ul>
+            </div>
+          `,
+          confirmButtonText: "ঠিক আছে",
         });
       } else {
         Swal.fire({
           icon: "success",
-          title: "All Uploaded Successfully",
-          text: `${successFiles.length} files uploaded.`,
+          title: "সব ছবি আপলোড হয়েছে",
+          text: `${successFiles.length}টি ছবি সফলভাবে আপলোড হয়েছে।`,
+          timer: 2500,
+          showConfirmButton: false,
         });
       }
 
@@ -75,8 +119,9 @@ const BulkImage = () => {
     } catch (err) {
       Swal.fire({
         icon: "error",
-        title: "Upload Failed",
-        text: err?.data?.error || "Something went wrong!",
+        title: "আপলোড ব্যর্থ হয়েছে",
+        text: err?.data?.error || "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন।",
+        confirmButtonText: "ঠিক আছে",
       });
     }
   };
@@ -108,7 +153,8 @@ const BulkImage = () => {
             <DefaultMultiImageUpload
               label="Upload Profile Images"
               registerKey="multiImages"
-              maxFiles={50}
+              maxFiles={MAX_BULK_FILES}
+              fileValidator={validateBulkFile}
               existingImages={existingImages}
               setPreviewUrls={setPreviewUrls}
               previewUrls={previewUrls}

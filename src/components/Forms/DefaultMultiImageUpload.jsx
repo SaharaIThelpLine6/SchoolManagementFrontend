@@ -11,7 +11,9 @@ const DefaultMultiImageUpload = ({
   maxFiles = 20,
   existingImages,
   maxFileSize = 5, // in MB
-  previewUrls, setPreviewUrls
+  previewUrls, setPreviewUrls,
+  // ✅ NEW (ঐচ্ছিক): (file, currentFiles) => বাদ দেওয়ার কারণ (string) বা null
+  fileValidator,
 }) => {
   const {
     register,
@@ -38,109 +40,121 @@ const DefaultMultiImageUpload = ({
     };
   }, [previewUrls]);
 
-  const handleFileChange = (e) => {
-    const selectedFiles = Array.from(e.target.files);
+  // HTML-এ ফাইলের নাম বসানোর আগে escape (ফাইলের নামে <script> থাকলে যেন না চলে)
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-    // Clear the input value to allow selecting same files again
-    e.target.value = '';
+  // ✅ বাছাই বা drag-drop — দুটোই এই এক function দিয়ে যায়
+  const addFiles = (selectedFiles) => {
+    if (!selectedFiles.length) return;
 
-    // Check maximum file limit
-    const totalFilesAfterAdd = files.length + selectedFiles.length;
-    if (totalFilesAfterAdd > maxFiles) {
-      Swal.fire({
-        icon: "warning",
-        title: "Too Many Files",
-        text: `You can only upload maximum ${maxFiles} files. You currently have ${files.length} files.`,
-        timer: 3000,
-        showConfirmButton: false
-      });
-      return;
-    }
-
-    // Filter duplicates (name + size + lastModified)
+    // 1. আগেই বাছাই করা একই ফাইল (name + size + lastModified) বাদ
     const newFiles = selectedFiles.filter(
       (file) => !files.some(
-        (f) => f.name === file.name && 
-               f.size === file.size && 
+        (f) => f.name === file.name &&
+               f.size === file.size &&
                f.lastModified === file.lastModified
       )
     );
+    const duplicateCount = selectedFiles.length - newFiles.length;
 
-    if (newFiles.length === 0) {
-      if (selectedFiles.length > 0) {
-        Swal.fire({
-          icon: "warning",
-          title: "Duplicate Files",
-          text: "Some files were already selected.",
-          timer: 2000,
-          showConfirmButton: false
-        });
-      }
-      return;
-    }
-
-    // File validation
+    // 2. টাইপ, সাইজ, আর পেজের নিজস্ব নিয়ম (fileValidator) যাচাই
     const MAX_FILE_SIZE = maxFileSize * 1024 * 1024;
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    
+
     const validFiles = [];
     const invalidFiles = [];
-    
+
     newFiles.forEach(file => {
-      if (file.size > MAX_FILE_SIZE) {
-        invalidFiles.push({ 
-          file, 
-          reason: `File too large (${(file.size / 1024 / 1024).toFixed(2)}MB)` 
-        });
-      } else if (!allowedTypes.includes(file.type)) {
-        invalidFiles.push({ 
-          file, 
-          reason: `Invalid file type (${file.type.split('/')[1]})` 
-        });
-      } else {
-        validFiles.push(file);
+      let reason = null;
+      if (!allowedTypes.includes(file.type)) {
+        reason = `ভুল ফাইল টাইপ (${file.type ? file.type.split('/')[1] : 'অজানা'}) — শুধু JPG, PNG, GIF, WEBP`;
+      } else if (file.size > MAX_FILE_SIZE) {
+        reason = `ফাইল অনেক বড় (${(file.size / 1024 / 1024).toFixed(2)}MB) — সর্বোচ্চ ${maxFileSize}MB`;
+      } else if (typeof fileValidator === "function") {
+        // আগের বাছাই + এই বারে ইতিমধ্যে নেওয়া ফাইল দুটোই দেখানো হয় (যেমন একই UserCode দুবার)
+        reason = fileValidator(file, [...files, ...validFiles]) || null;
       }
+      if (reason) invalidFiles.push({ file, reason });
+      else validFiles.push(file);
     });
 
-    // Show validation errors
+    // 3. সর্বোচ্চ সংখ্যা: যতটা জায়গা আছে ততটাই নেওয়া, বাকিগুলো বাদ দিয়ে জানানো
+    const remainingSlots = Math.max(0, maxFiles - files.length);
+    const acceptedFiles = validFiles.slice(0, remainingSlots);
+    const overLimitCount = validFiles.length - acceptedFiles.length;
+
+    // 4. একটাই পরিষ্কার বার্তা (যা নেওয়া হলো + যা বাদ গেল, কেন)
+    const problems = [];
+    if (overLimitCount > 0) {
+      problems.push(
+        `<p class="mb-2"><strong>সর্বোচ্চ ${maxFiles}টি ছবি</strong> একবারে দেওয়া যাবে। ${overLimitCount}টি ছবি নেওয়া হয়নি।` +
+        `${files.length ? ` (আগে থেকেই ${files.length}টি বাছাই করা আছে)` : ''}` +
+        ` আগে এগুলো আপলোড করুন, তারপর বাকিগুলো দিন।</p>`
+      );
+    }
     if (invalidFiles.length > 0) {
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Files",
-        html: `
-          <div class="text-left">
-            <p><strong>${invalidFiles.length} file(s) were skipped:</strong></p>
-            <ul class="list-disc pl-5 mt-2 text-sm">
-              ${invalidFiles.slice(0, 3).map(invalid => 
-                `<li class="truncate">${invalid.file.name} - ${invalid.reason}</li>`
-              ).join('')}
-              ${invalidFiles.length > 3 ? 
-                `<li>...and ${invalidFiles.length - 3} more files</li>` : ''}
-            </ul>
-          </div>
-        `,
-        timer: 4000,
-        showConfirmButton: true
-      });
+      problems.push(
+        `<p class="mb-1"><strong>${invalidFiles.length}টি ফাইল বাদ গেছে:</strong></p>` +
+        `<ul style="text-align:left;max-height:180px;overflow:auto;font-size:13px;padding-left:18px;list-style:disc">` +
+        invalidFiles.slice(0, 10).map((x) => `<li><b>${esc(x.file.name)}</b> — ${esc(x.reason)}</li>`).join('') +
+        (invalidFiles.length > 10 ? `<li>…আরও ${invalidFiles.length - 10}টি</li>` : '') +
+        `</ul>`
+      );
+    }
+    if (duplicateCount > 0) {
+      problems.push(`<p class="mt-2">${duplicateCount}টি ফাইল আগেই বাছাই করা ছিল, আবার নেওয়া হয়নি।</p>`);
     }
 
-    if (validFiles.length === 0) return;
+    if (acceptedFiles.length > 0) {
+      const updatedFiles = [...files, ...acceptedFiles];
+      setValue(registerKey, updatedFiles, { shouldValidate: true });
 
-    // Update files and preview URLs
-    const updatedFiles = [...files, ...validFiles];
-    setValue(registerKey, updatedFiles, { shouldValidate: true });
+      const newUrls = acceptedFiles.map((file) => URL.createObjectURL(file));
+      setPreviewUrls([...previewUrls, ...newUrls]);
+    }
 
-    const newUrls = validFiles.map((file) => URL.createObjectURL(file));
-    setPreviewUrls([...previewUrls, ...newUrls]);
+    if (problems.length > 0) {
+      Swal.fire({
+        icon: acceptedFiles.length > 0 ? "warning" : "error",
+        title: acceptedFiles.length > 0
+          ? `${acceptedFiles.length}টি ছবি নেওয়া হয়েছে`
+          : "কোনো ছবি নেওয়া যায়নি",
+        html: `<div style="text-align:left">${problems.join('')}</div>`,
+        confirmButtonText: "ঠিক আছে",
+      });
+    } else if (acceptedFiles.length > 0) {
+      Swal.fire({
+        icon: "success",
+        title: `${acceptedFiles.length}টি ছবি যোগ হয়েছে`,
+        timer: 1300,
+        showConfirmButton: false
+      });
+    }
+  };
 
-    // Success notification
-    Swal.fire({
-      icon: "success",
-      title: "Files Added",
-      text: `${validFiles.length} file(s) added successfully.`,
-      timer: 1500,
-      showConfirmButton: false
-    });
+  const handleFileChange = (e) => {
+    const selectedFiles = Array.from(e.target.files || []);
+    // একই ফাইল আবার বাছাই করা যায় সেজন্য input খালি
+    e.target.value = '';
+    addFiles(selectedFiles);
+  };
+
+  // ✅ drag & drop (আগে লেখা ছিল "drag and drop" কিন্তু কাজ করত না)
+  const [dragOver, setDragOver] = useState(false);
+  const dropHandlers = {
+    onDragOver: (e) => {
+      e.preventDefault();
+      if (!dragOver) setDragOver(true);
+    },
+    onDragLeave: (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
+    },
+    onDrop: (e) => {
+      e.preventDefault();
+      setDragOver(false);
+      addFiles(Array.from(e.dataTransfer?.files || []));
+    },
   };
 
   const handleRemoveImage = useCallback((index) => {
@@ -282,7 +296,7 @@ const DefaultMultiImageUpload = ({
 
       {totalFiles > 0 && (
         <span className="text-sm text-gray-600 mt-2 sm:mt-0 text-center sm:text-left">
-          {totalFiles} file(s) selected • Max {maxFiles} files • Max {maxFileSize}MB each
+          {totalFiles}/{maxFiles}টি বাছাই করা • প্রতিটি সর্বোচ্চ {maxFileSize}MB
         </span>
       )}
     </div>
@@ -295,7 +309,10 @@ const DefaultMultiImageUpload = ({
 
     {/* Preview Grid */}
     {totalFiles > 0 && (
-      <div className="mt-4">
+      <div
+        className={`mt-4 rounded-lg p-1 transition ${dragOver ? 'ring-2 ring-blue-400 bg-blue-50' : ''}`}
+        {...dropHandlers}
+      >
         <h4 className="text-sm font-medium text-gray-700 mb-3">
           {translate("Selected Files")}:
         </h4>
@@ -353,7 +370,13 @@ const DefaultMultiImageUpload = ({
     )}
 
     {totalFiles === 0 && (
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-8 text-center mt-3">
+      <label
+        htmlFor={registerKey}
+        {...dropHandlers}
+        className={`block cursor-pointer border-2 border-dashed rounded-lg p-4 sm:p-8 text-center mt-3 transition ${
+          dragOver ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+        }`}
+      >
         <svg className="w-10 h-10 sm:w-12 sm:h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
@@ -363,7 +386,7 @@ const DefaultMultiImageUpload = ({
         <p className="text-gray-400 text-xs mt-1">
           {translate("Maximum")} {maxFiles} {translate("files")} • {maxFileSize}MB {translate("per file")}
         </p>
-      </div>
+      </label>
     )}
   </div>
 </div>

@@ -26,7 +26,7 @@ const UserImageCell = ({
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(null); // নতুন তোলা ছবি, refetch আসার আগ পর্যন্ত দেখাতে
   const [broken, setBroken] = useState(false); // ছবির লিংক ভাঙা হলে avatar দেখাই (✕ দেখাই না)
-
+  console.log("test")
   // মডালের নিজস্ব ছোট ফর্ম (RoundedCropImageUpload-এর useFormContext-এর জন্য)
   const methods = useForm();
 
@@ -136,7 +136,7 @@ const UserImageCell = ({
                     image={preview || (!broken ? imageSrc : null)}
                     fallbackImage={avaterImage}
                     previewUrl={null}
-                    setPreviewUrl={() => {}}
+                    setPreviewUrl={() => { }}
                     size="w-44 h-44"
                     userId={userId}
                     onUploadSuccess={handleUploaded}

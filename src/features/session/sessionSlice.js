@@ -61,6 +61,16 @@ export const sessionSlice = createApi({
       invalidatesTags: ['Sessions'], // ✅ Invalidate list after update
     }),
 
+    // ✅ শিক্ষাবর্ষের ক্রম (ড্র্যাগ / ↑↓) — order: উপর থেকে নিচে SessionID
+    reorderSessions: builder.mutation({
+      query: (order) => ({
+        url: 'reorder_sessions',
+        method: 'PUT',
+        body: { order },
+      }),
+      invalidatesTags: ['Sessions'],
+    }),
+
     deleteSession: builder.mutation({
       query: (id) => ({
         url: `delete_session/${id}`,
@@ -115,6 +125,7 @@ export const {
   useUpdateSessionMutation,
   useDeleteSessionMutation,
   useStatusUpdateSessionMutation,
+  useReorderSessionsMutation,
   useGetSubclassesQuery,
   usePostSubClassMutation,
   useUpdateSubClassMutation,
