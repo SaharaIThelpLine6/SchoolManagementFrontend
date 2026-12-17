@@ -672,10 +672,9 @@ const AddUserFormModal = () => {
 
   const steps = [
     { id: 1, name: 'ব্যক্তিগত তথ্য' },
-    { id: 2, name: 'স্থায়ী ঠিকানা' },
-    { id: 3, name: 'অস্থায়ী ঠিকানা' },
-    { id: 4, name: 'ভর্তি তথ্য' },
-    { id: 5, name: 'ছবি' },
+    { id: 2, name: 'ঠিকানা' }, // ✅ স্থায়ী + অস্থায়ী এক ধাপে
+    { id: 3, name: 'ভর্তি তথ্য' },
+    { id: 4, name: 'ছবি' },
   ];
 
   const handleNext = async () => {
@@ -690,10 +689,8 @@ const AddUserFormModal = () => {
 
       fieldsToValidate = ['GenderID', 'DateOfBirth', ...fullNameKeys, 'Mobile1'];
     } else if (currentStep === 2) {
-      fieldsToValidate = [];
+      fieldsToValidate = []; // ✅ স্থায়ী + অস্থায়ী ঠিকানা (বাধ্যতামূলক কিছু নেই)
     } else if (currentStep === 3) {
-      fieldsToValidate = [];
-    } else if (currentStep === 4) {
       fieldsToValidate = [
         'SessionID',
         'ClassID',
@@ -1056,7 +1053,7 @@ const AddUserFormModal = () => {
                 </svg>
               </div>
               <h2 className="text-lg font-bold text-gray-800">
-                {translate('২. স্থায়ী ঠিকানা')}
+                {translate('২.ক স্থায়ী ঠিকানা')}
               </h2>
             </div>
 
@@ -1097,9 +1094,9 @@ const AddUserFormModal = () => {
             </div>
           </div>
 
-          {/* ============================= STEP 3 ============================= */}
+          {/* ============================= STEP 2 (খ): অস্থায়ী ঠিকানা — স্থায়ীর নিচেই ============================= */}
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 3 ? 'hidden' : ''
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 2 ? 'hidden' : ''
               }`}
           >
             <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -1115,7 +1112,7 @@ const AddUserFormModal = () => {
                   </svg>
                 </div>
                 <h2 className="text-lg font-bold text-gray-800">
-                  {translate('৩. অস্থায়ী ঠিকানা')}
+                  {translate('২.খ অস্থায়ী ঠিকানা')}
                 </h2>
               </div>
 
@@ -1169,9 +1166,9 @@ const AddUserFormModal = () => {
             </div>
           </div>
 
-          {/* ============================= STEP 4 ============================= */}
+          {/* ============================= STEP 3: ভর্তি তথ্য ============================= */}
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 4 ? 'hidden' : ''
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 3 ? 'hidden' : ''
               }`}
           >
             <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center gap-3">
@@ -1186,7 +1183,7 @@ const AddUserFormModal = () => {
                 </svg>
               </div>
               <h2 className="text-lg font-bold text-gray-800">
-                {translate('৪. ভর্তি তথ্য')}
+                {translate('৩. ভর্তি তথ্য')}
               </h2>
             </div>
 
@@ -1252,9 +1249,9 @@ const AddUserFormModal = () => {
             </div>
           </div>
 
-          {/* ============================= STEP 5 (NEW): ছবি ============================= */}
+          {/* ============================= STEP 4: ছবি ============================= */}
           <div
-            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 5 ? 'hidden' : ''
+            className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-fade-in w-full ${currentStep !== 4 ? 'hidden' : ''
               }`}
           >
             <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center gap-3">
@@ -1273,7 +1270,7 @@ const AddUserFormModal = () => {
                 </svg>
               </div>
               <h2 className="text-lg font-bold text-gray-800">
-                ৫. শিক্ষার্থীর ছবি
+                ৪. শিক্ষার্থীর ছবি
               </h2>
               <span className="text-xs text-gray-400 font-medium">(ঐচ্ছিক)</span>
             </div>
@@ -1290,9 +1287,10 @@ const AddUserFormModal = () => {
                 setPreviewUrl={handleSetImagePreview}
                 onFileChange={setStudentImage}
                 size="w-40 h-40"
+                showCamera // ✅ ফাইল থেকে আপলোড + ক্যামেরা দিয়ে তুলুন
               />
               <p className="text-xs text-gray-500 text-center">
-                ছবিতে ক্লিক করুন বা ছবি টেনে এনে ছাড়ুন। JPG, PNG বা WEBP, সর্বোচ্চ ৫MB।
+                ছবিতে ক্লিক করুন, টেনে এনে ছাড়ুন বা ক্যামেরা দিয়ে তুলুন। JPG, PNG বা WEBP, সর্বোচ্চ ৫MB।
               </p>
               {studentImage && (
                 <p className="text-xs text-green-600 font-medium">
@@ -1303,7 +1301,8 @@ const AddUserFormModal = () => {
           </div>
 
           {/* ============================= Navigation & Action Buttons ============================= */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 px-6 flex flex-col md:flex-row items-center justify-between gap-4 w-full">
+          {/* ✅ নিচে আটকে থাকে (sticky): লম্বা ধাপেও স্ক্রল না করে রিসেট / পূর্ববর্তী / সেভ বাটন দেখা যায় */}
+          <div className="sticky bottom-0 z-40 bg-white rounded-xl border border-gray-200 shadow-[0_-8px_20px_-10px_rgba(0,0,0,0.25)] p-4 px-6 flex flex-col md:flex-row items-center justify-between gap-4 w-full">
             <button
               type="button"
               onClick={handleResetForm}

@@ -22,6 +22,11 @@ const RoundedCropImageUpload = ({
   onFileChange,       // ✅ NEW (optional): userId ছাড়া ব্যবহার হলে cropped File parent-এ পাঠানো হবে
   // (form submit-এর সময় parent নিজে FormData-তে যোগ করবে)
   uploadDisabled = false, // ✅ true হলে click/drop এ upload না করে "সাময়িক বন্ধ" message দেখাবে
+  // ✅ NEW (ঐচ্ছিক): ছবির নিচে "ফাইল থেকে আপলোড" + "ক্যামেরা দিয়ে তুলুন" বাটন।
+  // অন্য জায়গায় আগের মতোই থাকবে, যেখানে দরকার সেখানে showCamera দিন
+  showCamera = false,
+  // ✅ NEW (ঐচ্ছিক): false দিলে ছবির কোণের × (মুছুন) বাটন দেখাবে না (যেমন টেবিলের ছবি-modal)
+  allowRemove = true,
 }) => {
   const {
     register,
@@ -38,7 +43,99 @@ const RoundedCropImageUpload = ({
   const [isUploading, setIsUploading] = useState(false); // ✅ per-instance loading
   const cropperRef = useRef(null);
 
+  // ✅ ক্যামেরা state (showCamera হলে ব্যবহার হয়)
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
+  const [facingMode, setFacingMode] = useState("user"); // user = সামনের, environment = পেছনের
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const captureInputRef = useRef(null); // getUserMedia না থাকলে মোবাইলের ক্যামেরা অ্যাপ
+
   const translate = useTranslate();
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
+
+  // ক্যামেরা চালু / সামনে-পেছনে বদল
+  useEffect(() => {
+    if (!cameraOpen) return undefined;
+    let cancelled = false;
+    setCameraError("");
+    stopCamera();
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCameraError(
+          err?.name === "NotAllowedError"
+            ? "ক্যামেরার অনুমতি দেওয়া হয়নি। ব্রাউজারের ঠিকানার পাশের আইকন থেকে ক্যামেরা Allow করুন।"
+            : err?.name === "NotFoundError"
+              ? "এই ডিভাইসে কোনো ক্যামেরা পাওয়া যায়নি।"
+              : "ক্যামেরা চালু করা যায়নি। অন্য কোনো অ্যাপ ক্যামেরা ব্যবহার করছে কিনা দেখুন।"
+        );
+      });
+    return () => {
+      cancelled = true;
+      stopCamera();
+    };
+  }, [cameraOpen, facingMode]);
+
+  // কম্পোনেন্ট বন্ধ হলে (modal বন্ধ) ক্যামেরাও বন্ধ
+  useEffect(() => () => stopCamera(), []);
+
+  const openCamera = (e) => {
+    e?.stopPropagation();
+    if (uploadDisabled) {
+      showUploadDisabledMessage();
+      return;
+    }
+    // http (localhost ছাড়া) বা পুরনো ব্রাউজারে getUserMedia থাকে না → ফোনের ক্যামেরা অ্যাপ
+    if (!navigator.mediaDevices?.getUserMedia) {
+      captureInputRef.current?.click();
+      return;
+    }
+    setCameraOpen(true);
+  };
+
+  const closeCamera = () => {
+    stopCamera();
+    setCameraOpen(false);
+  };
+
+  // ছবি তুলে সরাসরি crop modal-এ (ফাইল আপলোডের মতো একই পথ)
+  const handleCapture = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    // সামনের ক্যামেরা আয়নার মতো দেখায়, তাই ছবিও আয়না করা (যা দেখেছেন তাই পাবেন)
+    if (facingMode === "user") {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    closeCamera();
+    setFileSizeError("");
+    setRemoved(false);
+    setRawImageSrc(dataUrl);
+    setCropModalOpen(true);
+  };
 
   /** Real DB image থাকলে form এ set হবে */
   useEffect(() => {
@@ -105,8 +202,8 @@ const RoundedCropImageUpload = ({
           setPreviewUrl(previewSrc);
           setRemoved(false);
 
-          // Cleanup raw image
-          if (rawImageSrc) URL.revokeObjectURL(rawImageSrc);
+          // Cleanup raw image (ক্যামেরার data URL হলে revoke দরকার নেই)
+          if (rawImageSrc && rawImageSrc.startsWith("blob:")) URL.revokeObjectURL(rawImageSrc);
           setRawImageSrc(null);
 
           // ✅ userId না থাকলে (যেমন নতুন ভর্তি): এখনই upload হবে না
@@ -159,7 +256,7 @@ const RoundedCropImageUpload = ({
   const handleCropCancel = () => {
     if (isUploading) return; // upload চলাকালীন cancel block
     setCropModalOpen(false);
-    if (rawImageSrc) URL.revokeObjectURL(rawImageSrc);
+    if (rawImageSrc && rawImageSrc.startsWith("blob:")) URL.revokeObjectURL(rawImageSrc);
     setRawImageSrc(null);
   };
 
@@ -361,7 +458,7 @@ const RoundedCropImageUpload = ({
               )}
 
               {/* Remove button */}
-              {realImage && !isUploading && (
+              {allowRemove && realImage && !isUploading && (
                 <button
                   type="button"
                   onClick={handleRemoveImage}
@@ -402,6 +499,43 @@ const RoundedCropImageUpload = ({
           )}
         </div>
 
+        {/* ✅ ফাইল থেকে আপলোড + ক্যামেরা বাটন (showCamera হলে) */}
+        {showCamera && (
+          <div className="mt-3 grid w-full max-w-[340px] grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => {
+                if (uploadDisabled) {
+                  showUploadDisabledMessage();
+                  return;
+                }
+                document.getElementById(registerKey)?.click();
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              {realImage ? "ছবি পরিবর্তন" : "ফাইল থেকে আপলোড"}
+            </button>
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={openCamera}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              ক্যামেরা দিয়ে তুলুন
+            </button>
+            {/* fallback: মোবাইলে সরাসরি ক্যামেরা অ্যাপ */}
+            <input ref={captureInputRef} type="file" accept="image/*" capture="user" onChange={handleFileChange} className="hidden" />
+          </div>
+        )}
+
         {fileSizeError && (
           <p className="text-rose-500 text-xs mt-1 text-center">
             ⚠ {fileSizeError}
@@ -414,6 +548,64 @@ const RoundedCropImageUpload = ({
           </div>
         )}
       </div>
+
+      {/* ✅ Camera Modal */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
+              <h3 className="text-base font-semibold text-gray-800">ক্যামেরা দিয়ে ছবি তুলুন</h3>
+              <button type="button" onClick={closeCamera} className="text-gray-400 hover:text-gray-600" aria-label="বন্ধ">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4">
+              {cameraError ? (
+                <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">{cameraError}</div>
+              ) : (
+                <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-lg bg-black">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="h-full w-full object-cover"
+                    style={{ transform: facingMode === "user" ? "scaleX(-1)" : "none" }}
+                  />
+                  {/* মুখ মাঝখানে রাখার গাইড */}
+                  <div className="pointer-events-none absolute inset-[12%] rounded-full border-2 border-dashed border-white/60" />
+                </div>
+              )}
+              <p className="mt-2 text-center text-xs text-gray-500">মুখ গোল দাগের ভেতরে রাখুন। ছবি তোলার পর কেটে (crop) ঠিক করা যাবে।</p>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-100 bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setFacingMode((m) => (m === "user" ? "environment" : "user"))}
+                className="px-3 py-2 text-sm text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100"
+                title="সামনের/পেছনের ক্যামেরা"
+              >
+                ক্যামেরা বদলান
+              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={closeCamera} className="px-4 py-2 text-sm text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100">
+                  {translate("Cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCapture}
+                  disabled={Boolean(cameraError)}
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  ছবি তুলুন
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Crop Modal */}
       {cropModalOpen && (

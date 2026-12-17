@@ -13,6 +13,7 @@ import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuer
 import SvgIcon from '../icons/SvgIcon';
 import { showModal } from '../../utils/ModalControlar';
 import RoundedCropImageUpload from '../Forms/RoundedCropImageUpload';
+import UserImageCell from '../Forms/UserImageCell'; // ✅ ছবিতে ক্লিক → modal (আপলোড + ক্যামেরা)
 import avaterImage from '/avatar.png';
 import { useGetDesignationQuery, useGetFilteredTeachersQuery } from '../../features/teachers/teachersSlice';
 import DefaultSelect from '../Forms/DefaultSelect';
@@ -98,7 +99,7 @@ const TeacherInfo = () => {
   const totalPage = usersData?.totalPages || 1;
   const totalUsers = usersData?.totalUsers || 0;
 
-  console.log(brandData, "brandData")
+  // console.log(brandData, "brandData")
 
   const { data: dastination } = useGetDesignationQuery(undefined, {
     refetchOnMountOrArgChange: true,
@@ -323,19 +324,13 @@ const TeacherInfo = () => {
                         <td className="py-2 px-2">
                           <div className="text-center">
                             <ViewPermission permissionId={permissionsDataList.user_entry} permissionType="edit">
-                              <RoundedCropImageUpload
-                                label=""
-                                registerKey={`avatar-${user.UserID}`}
-                                require
-                                image={imageSrc}
-                                fallbackImage={avaterImage}
-                                previewUrl={preview[user.UserID] || null}
-                                setPreviewUrl={(value) => {
-                                  setPreview((prev) => ({ ...prev, [user.UserID]: value }));
-                                }}
-                                size="w-16 h-16"
+                              {/* ✅ ছবিতে ক্লিক করলে modal: আপলোড / ক্যামেরা → crop → সেভ */}
+                              <UserImageCell
                                 userId={user.UserID}
-                                onUploadSuccess={() => refetch()}
+                                userName={user.UserName}
+                                userCode={user.UserCode}
+                                imageSrc={imageSrc}
+                                onUploaded={() => refetch()}
                               />
                             </ViewPermission>
                           </div>
