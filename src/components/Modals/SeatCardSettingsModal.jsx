@@ -743,7 +743,7 @@ const SeatCardSettingsModal = ({
                   onChange={(e) => setDraft((p) => ({ ...p, showWatermark: e.target.checked }))}
                   className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
-                <span className="text-sm text-slate-700">জলছাপ দেখাবে (মাদরাসার লোগো)</span>
+                <span className="text-sm text-slate-700">জলছাপ দেখাবে (মাদ্রাসার লোগো)</span>
               </label>
 
               {/* ---- জলছাপের ঘনত্ব — জলছাপ বন্ধ থাকলে দেখানোর দরকার নেই ---- */}

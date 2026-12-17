@@ -17,11 +17,13 @@ import Gallery from '../pages/public/Gallery';
 // Public Pages
 const LandingPage = lazy(() => import('../pages/LandingPage/Home'));
 const AboutUs = lazy(() => import('../pages/LandingPage/AboutUs'));
+const DetailsPage = lazy(() => import('../pages/LandingPage/DetailsPage'));
 const ManagementTeam = lazy(() => import('../pages/LandingPage/ManagementTeam'));
 const PhotoGallery = lazy(() => import('../pages/LandingPage/PhotoGallery'));
 const ContactUs = lazy(() => import('../pages/LandingPage/ContactUs'));
 // const PrivacyPolicy = lazy(() => import('../pages/LandingPage/PrivacyPolicy'));
 const Login = lazy(() => import('../pages/Login'));
+
 
 // Layout
 import MainLayout from '../layout/LandingPageLayout/MainLayout'
@@ -245,6 +247,10 @@ const Router = createBrowserRouter([
       {
         path: '/about-us',
         element: <AboutUs />,
+      },
+      {
+        path: '/details',
+        element: <DetailsPage />,
       },
       {
         path: '/management-team',

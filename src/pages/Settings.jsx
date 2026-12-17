@@ -418,7 +418,7 @@ const Settings = () => {
         "ClassNameLabel": "শ্রেণি/জামাত",
         "Published": 1,
         "sls": 1,
-        "InstitutionName": "রাহাতুল জান্নাত মহিলা মাদরাসা",
+        "InstitutionName": "রাহাতুল জান্নাত মহিলা মাদ্রাসা",
         "Address": "খাগডহর, সদর, মোমেনশাহী",
         "ContactNumber": "০১৭১৬৩৩০৩৪৪,০১৯৮০৭১৫৩৯১,০১৯৪৩৩৬১৫২৪",
         "PrincipalName": "মুহতামিম",

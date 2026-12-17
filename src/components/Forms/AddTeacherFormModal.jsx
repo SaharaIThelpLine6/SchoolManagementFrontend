@@ -67,7 +67,7 @@ const FIELD_LABELS = {
   ResultDevision: 'পাসের বিভাগ',
   PasstedDate: 'পাসের সন ও তারিখ',
   Qualification: 'যোগ্যতা',
-  ExamBoardName: 'সমাপনী/বোর্ড মাদরাসা',
+  ExamBoardName: 'সমাপনী/বোর্ড মাদ্রাসা',
   Experience: 'অভিজ্ঞতা',
 };
 
@@ -1322,7 +1322,7 @@ const AddTeacherFormModal = ({ userId }) => {
               <DefaultInput
                 type="text"
                 registerKey="ExamBoardName"
-                label="সমাপনী/বোর্ড মাদরাসা"
+                label="সমাপনী/বোর্ড মাদ্রাসা"
                 placeholder="সমাপনী/বোর্ড লিখুন..."
                 defaultValue={teacherData?.ExamBoardName || ''}
               />

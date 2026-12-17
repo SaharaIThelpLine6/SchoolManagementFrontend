@@ -177,7 +177,7 @@ const TeacherInfo = () => {
           </div>
           <div className="">
             <DefaultInput
-              label={"সমাপনী বোর্ড/মাদরাসা :"}
+              label={"সমাপনী বোর্ড/মাদ্রাসা :"}
               type={"text"}
               placeholder={""}
               registerKey={"student_email"}

@@ -39,13 +39,13 @@ const AdminLayout = () => {
     });
   // ✅ Set default title
   useEffect(() => {
-    document.title = "Qmmsoft - কওমী মাদরাসা ম্যানেজমেন্ট";
+    document.title = "Qmmsoft - কওমী মাদ্রাসা ম্যানেজমেন্ট";
   }, []);
 
   // ✅ Update title when institution info loads
   useEffect(() => {
     if (isSuccess && institutionInfo?.InstitutionCode) {
-      document.title = `Qmmsoft - কওমী মাদরাসা ম্যানেজমেন্ট : ${institutionInfo.InstitutionCode}`;
+      document.title = `Qmmsoft - কওমী মাদ্রাসা ম্যানেজমেন্ট : ${institutionInfo.InstitutionCode}`;
     }
   }, [isSuccess, institutionInfo?.InstitutionCode]);
 

@@ -1,4 +1,4 @@
-// মডিউল: মাদরাসার নিজের তালিকা (/api/modules) ও অ্যাডমিনের ব্যবস্থাপনা (/api/admin/modules)
+// মডিউল: মাদ্রাসার নিজের তালিকা (/api/modules) ও অ্যাডমিনের ব্যবস্থাপনা (/api/admin/modules)
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
@@ -17,7 +17,7 @@ export const modulesSlice = createApi({
   }),
   tagTypes: ['MyModules', 'AdminModules', 'SchoolModules', 'ModulePayments'],
   endpoints: (builder) => ({
-    // ---------- মাদরাসা ----------
+    // ---------- মাদ্রাসা ----------
     getMyModules: builder.query({
       query: () => '/modules',
       providesTags: ['MyModules'],

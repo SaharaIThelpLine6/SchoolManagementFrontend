@@ -85,7 +85,7 @@ const AdmitCardBanglaA4TwoColor = ({ data }) => {
             {/* Center Title */}
             <div className="text-center flex-1 mt-8">
               <h2 className="text-xl font-bold text-[#c0c000]"> {/* Increased from text-lg */}
-                {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদরাসা"}
+                {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদ্রাসা"}
               </h2>
               <p className="text-sm text-white"> {/* Increased from text-xs */}
                 {bnBijoy2Unicode(institutionInfo?.Address) ||

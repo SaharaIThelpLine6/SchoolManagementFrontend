@@ -655,7 +655,7 @@ const UI = {
     signNamePh: 'স্বাক্ষরকারীর নাম',
     signTitlePh: 'পদবি (যেমন: মুহতামিম)',
     refPrefix: 'স্মারক নম্বরের শুরু',
-    refPrefixPh: 'যেমন: মাদরাসা/প্রত্য/',
+    refPrefixPh: 'যেমন: মাদ্রাসা/প্রত্য/',
     dateMode: 'সার্টিফিকেটের তারিখ',
     dateCreated: 'তৈরির তারিখ',
     dateToday: 'ছাপার দিন',

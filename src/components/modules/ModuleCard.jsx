@@ -45,7 +45,7 @@ Switch.propTypes = {
   disabled: PropTypes.bool,
 };
 
-/* ───────────── মডিউল কার্ড — মাদরাসা ও অ্যাডমিন দুই পেজেই ব্যবহার হয় ─────────────
+/* ───────────── মডিউল কার্ড — মাদ্রাসা ও অ্যাডমিন দুই পেজেই ব্যবহার হয় ─────────────
    on: false হলে ধূসর দেখায়; headerAction: নামের ডানে; badges: মূল্যের পাশে; children: নিচের বোতাম */
 export const ModuleCard = ({ module, on, headerAction, badges, children }) => {
   const t = themes[module.theme] || themes.orange;

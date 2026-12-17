@@ -70,7 +70,7 @@ console.log(students);
           </div>
           <div className="text-center flex-1">
             <h2 className="text-3xl font-bold mb-2">
-              {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদরাসা"}
+              {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদ্রাসা"}
             </h2>
            
             <p className="text-base mb-2">

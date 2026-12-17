@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import useInView from '../../hooks/LandingPageHooks/useInView';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { useGetSoftwareDetailsQuery } from '../../features/userInfo/userInfoQuerySlice';
+import { useGetPublicLandingPagesQuery } from '../../features/Admin/landingPageSlice';
 
 const img1 = 'LandingPage/assets/m1.png';
 const img2 = 'LandingPage/assets/m2.png';
@@ -131,42 +132,44 @@ const MoreButton = ({ expanded, onClick, moreCount }) => (
     </button>
 );
 
-/* প্ল্যাটফর্ম কার্ড */
+/* ================= প্ল্যাটফর্ম কার্ড ================= */
 const PlatformCard = ({ icon, title, desc, cta, href, index, scale = false }) => {
     const [ref, inView] = useInView(0.15);
     return (
-        <div
+        <a
             ref={ref}
-            className={`group relative bg-white rounded-2xl p-6 ring-1 ring-inset ring-slate-200/80 hover:ring-primary/30 hover:shadow-[0_18px_40px_-18px_rgba(15,95,151,0.35)] hover:-translate-y-1.5 transition-all duration-300 ${
+            href={href || '#'}
+            target={href ? '_blank' : undefined}
+            rel="noopener noreferrer"
+            className={`group flex flex-col justify-between bg-[#f4efe4] rounded-2xl p-5 md:p-6 ring-1 ring-inset ring-[#e4ddd0] hover:ring-[#0d4f4a]/40 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.06)] hover:shadow-[0_20px_40px_-15px_rgba(13,79,74,0.22)] hover:-translate-y-1.5 transition-all duration-300 ${
                 inView ? 'animate-fade-in-up' : 'opacity-0'
             }`}
             style={{ animationDelay: `${index * 90}ms` }}
         >
-            <div className="w-14 h-14 rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100 flex items-center justify-center mb-5 group-hover:bg-primary/5 group-hover:ring-primary/20 transition-colors">
-                <img
-                    src={icon}
-                    alt={title}
-                    className={`w-8 h-8 object-contain ${scale ? 'scale-[1.35]' : ''} group-hover:scale-110 transition-transform duration-300`}
-                />
-            </div>
-            <h3 className="text-[17px] font-bold text-slate-900 mb-1.5">{title}</h3>
-            <p className="text-[13px] leading-relaxed text-slate-500 mb-5 min-h-[40px]">{desc}</p>
-            <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary-dark hover:gap-2.5 transition-all"
-            >
-                {cta}
-                <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                    <path
-                        fillRule="evenodd"
-                        d="M7.3 4.3a1 1 0 011.4 0l5 5a1 1 0 010 1.4l-5 5a1 1 0 11-1.4-1.4L11.6 10 7.3 5.7a1 1 0 010-1.4z"
-                        clipRule="evenodd"
+            <div>
+                <div className="w-12 h-12 flex items-center justify-start mb-3">
+                    <img
+                        src={icon}
+                        alt={title}
+                        className={`w-10 h-10 object-contain ${
+                            scale ? 'scale-110' : ''
+                        } group-hover:scale-110 transition-transform duration-300`}
                     />
-                </svg>
-            </a>
-        </div>
+                </div>
+
+                <h3 className="text-[17px] md:text-[18px] font-extrabold text-slate-900 mb-1.5">
+                    {title}
+                </h3>
+
+                <p className="text-[13px] leading-relaxed text-slate-600 mb-5 min-h-[38px]">
+                    {desc}
+                </p>
+            </div>
+
+            <div className="w-full py-2.5 px-4 rounded-lg bg-[#0d4f4a] group-hover:bg-[#093a36] text-white text-center text-[14px] font-bold shadow-sm group-hover:shadow-md transition-all duration-300">
+                {cta}
+            </div>
+        </a>
     );
 };
 
@@ -532,12 +535,11 @@ const ModuleExplorer = () => {
     const chipsRef = useRef(null);
     const chipRefs = useRef([]);
 
-    // 🔹 পেজ স্ক্রলের সাথে সাথে ডান পাশের লিস্টে active মডিউল পরিবর্তন হবে
     useEffect(() => {
         let ticking = false;
         const update = () => {
             ticking = false;
-            const line = window.innerHeight * 0.32; // উপর থেকে ৩২% জায়গায় কাল্পনিক লাইন
+            const line = window.innerHeight * 0.32;
             let current = 0;
             for (let i = 0; i < sectionRefs.current.length; i++) {
                 const el = sectionRefs.current[i];
@@ -560,7 +562,6 @@ const ModuleExplorer = () => {
         };
     }, []);
 
-    // 🔹 active আইটেম লিস্টের ভিউর বাইরে চলে গেলে লিস্ট নিজে থেকে স্ক্রল করবে
     useEffect(() => {
         const nav = navRef.current;
         const item = navItemRefs.current[active];
@@ -581,7 +582,6 @@ const ModuleExplorer = () => {
         }
     }, [active]);
 
-    // 🔹 ক্লিক করলে ঐ মডিউলে স্মুথ স্ক্রল (উপরের fixed navbar এর জন্য অফসেট)
     const goTo = (i) => {
         const el = sectionRefs.current[i];
         if (!el) return;
@@ -591,7 +591,6 @@ const ModuleExplorer = () => {
 
     return (
         <>
-            {/* ===== মোবাইলের জন্য স্টিকি চিপস নেভিগেশন ===== */}
             <div className="lg:hidden sticky top-16 z-30 -mx-5 px-5 py-3 bg-white/90 backdrop-blur-md border-b border-slate-100">
                 <div ref={chipsRef} className="overflow-x-auto no-scrollbar scroll-smooth">
                     <div className="flex gap-2 w-max">
@@ -617,7 +616,6 @@ const ModuleExplorer = () => {
             </div>
 
             <div className="grid lg:grid-cols-[1fr_330px] gap-6 lg:gap-10">
-                {/* ===== বাম পাশ: সব মডিউল স্ট্যাক আকারে (স্ক্রল হবে) ===== */}
                 <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
                     {MODULES.map((mod, i) => (
                         <article
@@ -630,7 +628,6 @@ const ModuleExplorer = () => {
                                     : 'ring-slate-200 shadow-sm'
                             }`}
                         >
-                            {/* প্রিভিউ ইমেজ */}
                             <div className="relative bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-7">
                                 <div className="absolute top-4 left-4 md:top-7 md:left-7 z-10">
                                     <span className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-primary-dark text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm ring-1 ring-inset ring-slate-200">
@@ -645,7 +642,6 @@ const ModuleExplorer = () => {
                                 />
                             </div>
 
-                            {/* কনটেন্ট */}
                             <div className="p-5 md:p-8 border-t border-slate-100">
                                 <h3 className="text-[20px] md:text-[26px] font-extrabold text-slate-900 tracking-tight">
                                     {mod.title}
@@ -668,7 +664,6 @@ const ModuleExplorer = () => {
                         </article>
                     ))}
 
-                    {/* শেষে একটি CTA */}
                     <div className="bg-gradient-to-br from-primary-navy via-primary-dark to-primary rounded-3xl p-7 md:p-9 text-center">
                         <h3 className="text-[20px] md:text-[26px] font-extrabold text-white tracking-tight">
                             সব মডিউল একসাথে — একটি প্যাকেজে
@@ -688,7 +683,6 @@ const ModuleExplorer = () => {
                     </div>
                 </div>
 
-                {/* ===== ডান পাশ: স্টিকি মডিউল নেভিগেশন ===== */}
                 <aside className="hidden lg:block">
                     <div className="sticky top-24 max-h-[calc(100vh-7rem)] flex flex-col bg-white rounded-2xl ring-1 ring-inset ring-slate-200 p-2.5 shadow-sm">
                         <div className="shrink-0 flex items-center justify-between px-3 pt-2 pb-3">
@@ -700,7 +694,6 @@ const ModuleExplorer = () => {
                             </span>
                         </div>
 
-                        {/* প্রোগ্রেস বার */}
                         <div className="shrink-0 mx-3 mb-3 h-1 rounded-full bg-slate-100 overflow-hidden">
                             <div
                                 className="h-full rounded-full bg-gradient-to-r from-primary-navy to-primary transition-all duration-300"
@@ -760,6 +753,38 @@ const HERO_FEATURES = [
     'প্রাতিষ্ঠানিক আয়-ব্যায়',
 ];
 
+/* 🔹 নতুন যোগ করা সংক্ষিপ্ত সুবিধাসমূহ ডাটা (প্রতি বক্সের জন্য আলাদা হোভার কালার সহ) */
+// const QUICK_FEATURES = [
+//     { icon: '📝', label: 'অনলাইন ভর্তি', hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
+//     { icon: '✅', label: 'স্বয়ংক্রিয় উপস্থিতি', hoverBg: '#dcfce7', hoverRing: '#86efac' },
+//     { icon: '💳', label: 'অনলাইন ফি', hoverBg: '#dbeafe', hoverRing: '#93c5fd' },
+//     { icon: '📨', label: 'তাত্ক্ষণিক এসএমএস', hoverBg: '#f3e8ff', hoverRing: '#d8b4fe' },
+//     { icon: '🤝', label: 'অনলাইন অনুদান', hoverBg: '#fef3c7', hoverRing: '#fcd34d' },
+//     { icon: '📊', label: 'পরীক্ষা ফলাফল', hoverBg: '#e0f2fe', hoverRing: '#7dd3fc' },
+//     { icon: '🏠', label: 'ছাত্রাবাস', hoverBg: '#ffe4e6', hoverRing: '#fda4af' },
+//     { icon: '📚', label: 'পাঠাগার', hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
+//     { icon: '💰', label: 'আয়-ব্যয়', hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
+//     { icon: '🆔', label: 'আইডি কার্ড', hoverBg: '#ede9fe', hoverRing: '#c4b5fd' },
+//     { icon: '🗓️', label: 'রুটিন বিল্ডার', hoverBg: '#e0e7ff', hoverRing: '#a5b4fc' },
+//     { icon: '👨‍👩‍👧', label: 'অভিভাবক প্যানেল', hoverBg: '#ffedd5', hoverRing: '#fdba74' },
+//     { icon: '🌐', label: 'তিন ভাষা', hoverBg: '#cffafe', hoverRing: '#67e8f9' },
+//     { icon: '💾', label: 'অটো ব্যাকআপ', hoverBg: '#e5f0f0', hoverRing: '#7ab8b0' },
+//     { icon: '🔒', label: 'রোল পারমিশন', hoverBg: '#fef9c3', hoverRing: '#fde047' },
+//     { icon: '🖨️', label: 'প্রিন্টআউট', hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
+// ];
+
+/* Hover colors applied in rotation to the dynamic feature cards */
+const FEATURE_HOVER_COLORS = [
+  { hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
+  { hoverBg: '#dcfce7', hoverRing: '#86efac' },
+  { hoverBg: '#dbeafe', hoverRing: '#93c5fd' },
+  { hoverBg: '#f3e8ff', hoverRing: '#d8b4fe' },
+  { hoverBg: '#fef3c7', hoverRing: '#fcd34d' },
+  { hoverBg: '#e0f2fe', hoverRing: '#7dd3fc' },
+  { hoverBg: '#ffe4e6', hoverRing: '#fda4af' },
+  { hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
+];
+
 const WHY_ITEMS = [
     'এর মাধ্যমে শিক্ষার্থীর সকল তথ্য, ক্লাস/শ্রেণীর তথ্য, পড়া-লেখা, হিসাব-নিকাশ, বোর্ডিং/হোস্টেল-এর আয় ব্যয়, শিক্ষার্থী ভর্তি রেজিস্ট্রার, ফলাফল রেজিস্ট্রার, প্রবেশপত্র, সার্টিফিকেট, নম্বরপত্র, স্বাক্ষরপত্র ও ফলাফলসহ পরীক্ষার সকল কাজ, পাঠাগারের কাজসহ মাদ্রাসার যাবতীয় কাজ সহজ ও সুন্দর করে অটোমেটিকভাবে করা যাবে।',
     'যারা কম্পিউটার চালাতে বেশী অভ্যস্ত নন ও বেশী অবগত নন তারা সহজে কম্পিউটারের কাজগুলো আঞ্জাম দিতে পারবে।',
@@ -796,7 +821,7 @@ const PARTNERS = [
     'দারুল উলুম ইসলামিয়া মাদ্রাসা',
     'আল হেরা ইসলামিয়া মহিলা মাদ্রাসা',
     'আলহাজ্ব রোকনউদ্দিন ইসলামিয়া মাদ্রাসা',
-    'খিদিরপুর আফজালুল উলূম মাদরাসা',
+    'খিদিরপুর আফজালুল উলূম মাদ্রাসা',
     'জামিয়া ইসলামিয়া মাদ্রাসা',
     'ফুরকানিয়া মাদ্রাসা',
 ];
@@ -833,9 +858,10 @@ const SERVERS = [
 const Home = () => {
   const [openGuideIndex, setOpenGuideIndex] = useState(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [expandedWhy, setExpandedWhy] = useState(false);   // 🔹 কেন ব্যবহার করবেন সেকশনের জন্য
-  const [expandedTech, setExpandedTech] = useState(false); // 🔹 প্রযুক্তিগত দিক সেকশনের জন্য
+  const [expandedWhy, setExpandedWhy] = useState(false);
+  const [expandedTech, setExpandedTech] = useState(false);
   const { data: softwareDetails } = useGetSoftwareDetailsQuery();
+  const { data: landingFeatures = [] } = useGetPublicLandingPagesQuery();
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 400);
@@ -853,6 +879,7 @@ const Home = () => {
   const [guideHeaderRef, guideHeaderInView] = useInView(0.1);
   const [subscribeRef, subscribeInView] = useInView(0.1);
   const [platformRef, platformInView] = useInView(0.1);
+  const [quickFeaturesRef, quickFeaturesInView] = useInView(0.1);
   const [securityRef, securityInView] = useInView(0.1);
   const [techRef, techInView] = useInView(0.15);
 
@@ -861,7 +888,6 @@ const Home = () => {
 
   return (
     <>
-      {/* লোকাল কিছু স্টাইল — tailwind config পরিবর্তন ছাড়াই */}
       <style>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -876,12 +902,24 @@ const Home = () => {
           100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
         }
         .qmm-pulse-ring { animation: qmm-pulse-ring 2.4s ease-out infinite; }
+
+        /* 🔹 সংক্ষিপ্ত সুবিধাসমূহ কার্ডের হোভার ইফেক্ট */
+        .quick-feature-card {
+          background-color: #ffffff;
+          border-color: rgba(226, 232, 240, 0.85);
+          transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .quick-feature-card:hover {
+          background-color: var(--hover-bg, #f4efe4);
+          border-color: var(--hover-ring, #0d4f4a);
+          box-shadow: 0 10px 24px -10px rgba(13, 79, 74, 0.25);
+          transform: translateY(-4px);
+        }
       `}</style>
 
       {/* ========== HERO ========== */}
       <section className="relative bg-gradient-to-br from-primary-navy via-primary-dark to-primary pt-28 pb-30 sm:pb-64 overflow-hidden">
         <div className="max-w-7xl mx-auto flex flex-col-reverse md:flex-row items-center justify-between px-5 md:px-12 gap-8 md:gap-12 lg:gap-20 relative z-10">
-          {/* Video Container */}
           <div className="flex-1 min-w-0 flex justify-center md:justify-end">
             <div className="w-full max-w-full md:max-w-[560px] aspect-video rounded-xl overflow-hidden border-2 border-white/20 shadow-2xl bg-black">
               <iframe
@@ -896,7 +934,6 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Text Content */}
           <div className="flex-1 min-w-0 text-white text-center md:text-left">
             <h1 className="text-[27px] md:text-[50px] text-justify sm:text-left font-bold mb-1 leading-tight">
               বাংলাদেশের সর্বোচ্চ ব্যবহৃত মাদ্রাসা ম্যানেজমেন্ট সফটওয়্যার
@@ -915,7 +952,6 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Wave SVG */}
         <div className="absolute bottom-0 left-0 w-full leading-[0] z-10">
           <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="w-full h-[100px] sm:h-[130px] md:h-[180px] lg:h-[265px]">
             <path fill="rgba(255,255,255,0.4)" d="M0,200 C450,450 1000,-10 1440,70 L1440,320 L0,320 Z" />
@@ -925,15 +961,14 @@ const Home = () => {
       </section>
 
       {/* ========== প্ল্যাটফর্ম নির্বাচন ========== */}
-      <section ref={platformRef} className="py-20 md:py-24 px-5 bg-slate-50">
+      <section ref={platformRef} className="py-20 md:py-24 px-5 bg-[#f8faf9]">
         <div className="max-w-6xl mx-auto">
           <SectionHeading
-            eyebrow="সব প্ল্যাটফর্মে"
             title="যেকোনো ডিভাইস থেকে প্রতিষ্ঠান পরিচালনা করুন"
             subtitle="ওয়েব, অ্যান্ড্রয়েড, আইওএস ও ডেস্কটপ – আপনার পছন্দের প্ল্যাটফর্মে আমাদের সফটওয়্যার ব্যবহার করুন।"
           />
 
-          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 ${platformInView ? '' : ''}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <PlatformCard
               index={0}
               icon={img28}
@@ -972,11 +1007,97 @@ const Home = () => {
         </div>
       </section>
 
+      {/* ========== সংক্ষিপ্ত সুবিধাসমূহ (এখন কার্ডগুলো ডিটেইলস পেজে লিংক করা) ========== */}
+      {/* <section ref={quickFeaturesRef} className="py-16 md:py-20 px-5 bg-[#f4f7fa]">
+        <div className="max-w-7xl mx-auto">
+          <div
+            className={`text-center mb-10 md:mb-12 ${
+              quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
+            }`}
+          >
+            <h2 className="text-[26px] md:text-[34px] font-extrabold tracking-tight text-slate-900">
+              সংক্ষিপ্ত সুবিধাসমূহ
+            </h2>
+            <p className="mt-2.5 text-[14px] md:text-[15px] text-slate-500">
+              এক নজরে দেখে নিন প্রধান ফিচারগুলো এবং বিস্তারিত জানতে ক্লিক করুন
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 md:gap-4">
+            {QUICK_FEATURES.map((item, i) => (
+              <Link
+                key={i}
+                to="/details"
+                state={{ feature: item.label, icon: item.icon }}
+                className={`quick-feature-card group flex items-center justify-center gap-2 rounded-xl px-3 py-4 min-h-[64px] border shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] cursor-pointer no-underline ${
+                  quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
+                }`}
+                style={{
+                  animationDelay: `${i * 45}ms`,
+                  '--hover-bg': item.hoverBg,
+                  '--hover-ring': item.hoverRing,
+                }}
+              >
+                <span className="text-[16px] leading-none shrink-0 group-hover:scale-110 transition-transform duration-300">
+                  {item.icon}
+                </span>
+                <span className="text-[12.5px] md:text-[13.5px] font-bold text-slate-800 leading-snug text-center">
+                  {item.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section> */}
+
+      {/* ========== সংক্ষিপ্ত সুবিধাসমূহ (ডাইনামিক — ডিটেইলস পেজে লিংক করা) ========== */}
+      {landingFeatures.length > 0 && (
+        <section ref={quickFeaturesRef} className="py-16 md:py-20 px-5 bg-[#f4f7fa]">
+          <div className="max-w-7xl mx-auto">
+            <div
+              className={`text-center mb-10 md:mb-12 ${
+                quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
+              }`}
+            >
+              <h2 className="text-[26px] md:text-[34px] font-extrabold tracking-tight text-slate-900">
+                সংক্ষিপ্ত সুবিধাসমূহ
+              </h2>
+              <p className="mt-2.5 text-[14px] md:text-[15px] text-slate-500">
+                এক নজরে দেখে নিন প্রধান ফিচারগুলো এবং বিস্তারিত জানতে ক্লিক করুন
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
+              {landingFeatures.map((item, i) => {
+                const color = FEATURE_HOVER_COLORS[i % FEATURE_HOVER_COLORS.length];
+                return (
+                  <Link
+                    key={item.ID}
+                    to={`/details?id=${item.ID}`}
+                    className={`quick-feature-card group flex items-center justify-center rounded-xl px-3 py-4 min-h-[64px] border shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] cursor-pointer no-underline ${
+                      quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
+                    }`}
+                    style={{
+                      animationDelay: `${i * 45}ms`,
+                      '--hover-bg': color.hoverBg,
+                      '--hover-ring': color.hoverRing,
+                    }}
+                  >
+                    <span className="text-[12.5px] md:text-[13.5px] font-bold text-slate-800 leading-snug text-center">
+                      {item.Title}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ========== কেন ব্যবহার করবেন ========== */}
       <section className="py-20 md:py-24 px-5 bg-white overflow-hidden">
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 items-center gap-10 lg:gap-16">
-            {/* ইমেজ */}
             <div ref={aboutImgRef} className={`relative ${aboutImgInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
               <div className="absolute -top-5 -left-5 w-32 h-32 rounded-2xl bg-primary/5 hidden md:block" />
               <div className="absolute -bottom-6 -right-6 w-40 h-40 rounded-full bg-sky-100/70 blur-2xl hidden md:block" />
@@ -987,7 +1108,6 @@ const Home = () => {
               />
             </div>
 
-            {/* টেক্সট */}
             <div ref={aboutTextRef} className={aboutTextInView ? 'animate-fade-in-up' : 'opacity-0'}>
               <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[11px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
@@ -1023,7 +1143,6 @@ const Home = () => {
       <section ref={techRef} className="py-20 md:py-24 px-5 bg-slate-50">
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 items-start gap-10 lg:gap-16">
-            {/* টেক্সট */}
             <div className={`order-2 lg:order-1 ${techInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
               <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[11px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
@@ -1034,7 +1153,6 @@ const Home = () => {
                 ব্যবহার করতে যা যা প্রয়োজন
               </h2>
 
-              {/* প্রয়োজনীয়তা কার্ড */}
               <div className="mt-7 bg-white rounded-2xl p-6 ring-1 ring-inset ring-slate-200 shadow-sm">
                 <p className="flex items-center gap-2 text-[14px] font-bold text-slate-900 mb-4">
                   <span className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-[14px]">🖥️</span>
@@ -1047,7 +1165,6 @@ const Home = () => {
                 </ul>
               </div>
 
-              {/* বৈশিষ্ট্য কার্ড */}
               <div className="mt-5 bg-white rounded-2xl p-6 ring-1 ring-inset ring-slate-200 shadow-sm">
                 <p className="flex items-center gap-2 text-[14px] font-bold text-slate-900 mb-4">
                   <span className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-[14px]">⚙️</span>
@@ -1066,7 +1183,6 @@ const Home = () => {
               </div>
             </div>
 
-            {/* ইমেজ */}
             <div className="order-1 lg:order-2 lg:sticky lg:top-24">
               <div className="relative">
                 <div className="absolute -inset-3 bg-gradient-to-tr from-primary/10 to-sky-100/60 rounded-[28px] blur-xl" />
@@ -1110,7 +1226,6 @@ const Home = () => {
           />
 
           <div className={`grid lg:grid-cols-2 gap-6 lg:gap-10 items-start ${securityInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
-            {/* বাম: প্রশ্নোত্তর */}
             <div className="flex flex-col gap-4">
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 ring-1 ring-inset ring-white/15">
                 <p className="text-[15px] font-bold text-white mb-2.5">
@@ -1148,7 +1263,6 @@ const Home = () => {
               </div>
             </div>
 
-            {/* ডান: সার্ভার টপোলজি + ইমেজ */}
             <div className="flex flex-col gap-5">
               <div className="bg-white/10 backdrop-blur-sm rounded-3xl p-6 md:p-7 ring-1 ring-inset ring-white/15">
                 <div className="flex items-center justify-between mb-5">
@@ -1198,63 +1312,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ========== PARTNERS MARQUEE ========== */}
-      {/* <section className="py-20 md:py-24 bg-slate-50 overflow-hidden">
-        <div className="px-5">
-          <SectionHeading
-            eyebrow="আমাদের গ্রাহক"
-            title="আমাদের সম্মানিত পার্টনারসমূহ"
-            subtitle="দেশের বিভিন্ন প্রান্তের মাদ্রাসা ও শিক্ষা প্রতিষ্ঠান আমাদের সফটওয়্যার ব্যবহার করছে।"
-          />
-        </div> */}
-
-        {/* সারি ১ */}
-        {/* <div className="relative w-full overflow-hidden partners-mask">
-          <div className="flex items-center gap-4 w-max animate-marquee hover:[animation-play-state:paused]">
-            {[...PARTNERS, ...PARTNERS].map((p, i) => (
-              <div
-                key={`a-${i}`}
-                className="group flex items-center gap-3 flex-shrink-0 bg-white rounded-2xl px-5 py-4 ring-1 ring-inset ring-slate-200 shadow-sm hover:ring-primary/30 hover:shadow-md transition-all whitespace-nowrap"
-              >
-                <span className="w-9 h-9 flex items-center justify-center text-base rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100 group-hover:bg-primary/5 transition-colors">
-                  🏛️
-                </span>
-                <span className="text-[14px] font-bold text-slate-700">{p}</span>
-              </div>
-            ))}
-          </div>
-        </div> */}
-
-        {/* সারি ২ (উল্টো দিকে) */}
-        {/* <div className="relative w-full overflow-hidden partners-mask mt-4">
-          <div className="flex items-center gap-4 w-max qmm-marquee-rev hover:[animation-play-state:paused]">
-            {[...PARTNERS.slice().reverse(), ...PARTNERS.slice().reverse()].map((p, i) => (
-              <div
-                key={`b-${i}`}
-                className="group flex items-center gap-3 flex-shrink-0 bg-white rounded-2xl px-5 py-4 ring-1 ring-inset ring-slate-200 shadow-sm hover:ring-primary/30 hover:shadow-md transition-all whitespace-nowrap"
-              >
-                <span className="w-9 h-9 flex items-center justify-center text-base rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100 group-hover:bg-primary/5 transition-colors">
-                  🏛️
-                </span>
-                <span className="text-[14px] font-bold text-slate-700">{p}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="text-center mt-14 px-5">
-          <a
-            href={WHATSAPP}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-primary-navy to-primary text-white font-bold text-[14px] rounded-xl shadow-lg hover:-translate-y-0.5 hover:shadow-xl transition-all"
-          >
-            <WhatsAppIcon />
-            সফটওয়্যার কিনতে যোগাযোগ করুন
-          </a>
-        </div>
-      </section> */}
-
       {/* ========== PRICING ========== */}
       <section className="py-20 md:py-28 px-5 bg-white">
         <div className="max-w-6xl mx-auto">
@@ -1277,80 +1334,6 @@ const Home = () => {
           </p>
         </div>
       </section>
-
-      {/* ========== GUIDE ACCORDION ========== */}
-      {/* <section className="py-24 px-6 max-w-5xl mx-auto bg-slate-50">
-          <div ref={guideHeaderRef} className={`text-center mb-12 ${guideHeaderInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-3">প্রশ্ন ও উত্তর (FAQ)</h2>
-              <p className="text-base text-slate-500 max-w-xl mx-auto">সফটওয়্যার ব্যবহার, সেটআপ ও পরিচালনার সকল প্রশ্নের উত্তর এখানে</p>
-          </div>
-
-          <div className="flex flex-col gap-3">
-              <GuideItem
-                  idx={0}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '১. কিভাবে নতুন শিক্ষাবর্ষ ও ক্লাস সেটআপ করবেন?',
-                      a: 'নতুন শিক্ষাবর্ষ শুরু করতে প্রথমে সেটিংস মেনু থেকে "শিক্ষাবর্ষ ব্যবস্থাপনা" অপশনে যান। সেখান থেকে নতুন সেশন যুক্ত করে প্রয়োজনীয় ক্লাস ও শাখা সেটআপ করুন।'
-                  }}
-              />
-              <GuideItem
-                  idx={1}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '২. নতুন ছাত্র/ছাত্রী কিভাবে সিস্টেমে যুক্ত করবেন?',
-                      a: '"ভর্তি" মেনু থেকে "নতুন ভর্তি" অপশনে গিয়ে ছাত্র/ছাত্রীর প্রয়োজনীয় তথ্য পূরণ করে সাবমিট করলেই সিস্টেমে যুক্ত হয়ে যাবে।'
-                  }}
-              />
-              <GuideItem
-                  idx={2}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '৩. ছাত্রদের হাজিরা কিভাবে নিবেন (ম্যানুয়াল ও কিউআর কোড)?',
-                      a: 'হাজিরা মেনু থেকে ম্যানুয়ালি ছাত্র সিলেক্ট করে উপস্থিতি দেওয়া যায়, অথবা QR কোড স্ক্যান করে দ্রুত হাজিরা নেওয়া যায়।'
-                  }}
-              />
-              <GuideItem
-                  idx={3}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '৪. কিভাবে পরীক্ষার রেজাল্ট এন্ট্রি করবেন এবং মার্কশিট তৈরি করবেন?',
-                      a: 'পরীক্ষা মডিউল থেকে বিষয়ভিত্তিক নম্বর এন্ট্রি করার পর সিস্টেম স্বয়ংক্রিয়ভাবে গ্রেড হিসাব করে মার্কশিট তৈরি করে দেয়।'
-                  }}
-              />
-              <GuideItem
-                  idx={4}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '৫. অনলাইন ভর্তি আবেদন কিভাবে যাচাই ও অনুমোদন করবেন?',
-                      a: 'ভর্তি আবেদন তালিকা থেকে প্রতিটি আবেদন যাচাই করে "অনুমোদন" বা "বাতিল" বাটনে ক্লিক করে সিদ্ধান্ত নিতে পারবেন।'
-                  }}
-              />
-              <GuideItem
-                  idx={5}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '৬. ছাত্রদের মাসিক বেতন বা ফি কিভাবে আদায় করবেন?',
-                      a: 'ফি ম্যানেজমেন্ট মডিউল থেকে ছাত্র সিলেক্ট করে মাসিক বেতন এন্ট্রি করলে স্বয়ংক্রিয় রশিদ তৈরি হয়ে যায়।'
-                  }}
-              />
-              <GuideItem
-                  idx={6}
-                  openGuideIndex={openGuideIndex}
-                  setOpenGuideIndex={setOpenGuideIndex}
-                  item={{
-                      q: '৭. মাদ্রাসার দৈনিক আয়-ব্যয়ের হিসাব (Accounting) কিভাবে রাখবেন?',
-                      a: 'একাউন্টিং মডিউলে দৈনিক আয় ও ব্যয় এন্ট্রি করে রাখতে পারবেন, যা থেকে মাসিক ও বার্ষিক প্রতিবেদন স্বয়ংক্রিয়ভাবে তৈরি হয়।'
-                  }}
-              />
-          </div>
-      </section> */}
 
       {/* ========== SUBSCRIBE ========== */}
       <section

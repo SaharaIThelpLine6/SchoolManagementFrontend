@@ -72,7 +72,7 @@ const AdmitCardBanglaA5 = ({ data }) => {
             {/* Center Title */}
             <div className="text-center flex-1">
               <h2 className="text-2xl font-bold mb-2">
-                {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদরাসা ১১১"}
+                {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদ্রাসা ১১১"}
               </h2>
               <p className="text-xl">
                 {bnBijoy2Unicode(institutionInfo?.Address) ||

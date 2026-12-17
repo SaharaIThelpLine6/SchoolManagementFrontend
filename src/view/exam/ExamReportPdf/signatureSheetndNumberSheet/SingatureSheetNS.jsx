@@ -276,7 +276,7 @@ const SingatureSheetNS = ({
 
       {pages.map((pageRows, pageIndex) => (
         <div key={pageIndex} className="ssns-page">
-          {/* লোগো বাঁ পাশে, মাদরাসার নাম পাতার মাঝে — প্রতি পাতায় */}
+          {/* লোগো বাঁ পাশে, মাদ্রাসার নাম পাতার মাঝে — প্রতি পাতায় */}
           <div className="ssns-head">
             {logoSrc && <img className="ssns-logo" src={logoSrc} alt="" />}
             <div className="ssns-inst">{institutionName}</div>
