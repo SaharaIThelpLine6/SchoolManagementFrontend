@@ -204,7 +204,8 @@ export default function ReportBuilder({
     if (!imgData) return null;
     try {
       if (typeof imgData === "string") {
-        return imgData.startsWith("data:")
+        // data URL বা RustFS-এর লিংক হলে সরাসরি
+        return /^(data:|https?:)/.test(imgData)
           ? imgData
           : `data:image/png;base64,${imgData}`;
       }

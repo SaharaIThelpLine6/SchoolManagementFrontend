@@ -31,7 +31,7 @@ const AdmissionFormA4 = ({ data }) => {
     >
       <div className="bg-white text-black">
         {/* Header */}
-        <PdfHeader compact={true} admissionFormImage={data.Image} />
+        <PdfHeader compact={true} admissionFormImage={data.ImageUrl || data.Image} />
 
         {/* Top Info - Made more compact */}
         <div className="grid grid-cols-5 items-stretch mb-2">

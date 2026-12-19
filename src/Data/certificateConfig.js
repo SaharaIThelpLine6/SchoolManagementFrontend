@@ -435,6 +435,7 @@ export const toImageSrc = (val, apiUrl) => {
 };
 
 const PHOTO_PATHS = [
+  'User.ImageUrl', 'ImageUrl', 'User.UserImage.Image', // ✅ RustFS লিংক আগে, তারপর পুরনো binary
   'User.Image', 'User.Photo', 'User.StudentPhoto', 'User.UserImage', 'User.ProfileImage',
   'Image', 'Photo', 'StudentImage', 'StudentPhoto',
 ];

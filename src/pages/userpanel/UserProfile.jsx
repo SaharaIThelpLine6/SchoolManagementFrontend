@@ -68,7 +68,8 @@ export default function UserProfile() {
       <div className="flex flex-col items-center -mt-20">
         <img
           src={
-            userDetails?.Image ? bufferConveter(userDetails?.Image) : 'logo.png'
+            userDetails?.ImageUrl ||
+            (userDetails?.Image ? bufferConveter(userDetails?.Image) : 'logo.png')
           }
           className="w-40 h-40 object-cover border-4 border-white rounded-full"
           alt="profile"

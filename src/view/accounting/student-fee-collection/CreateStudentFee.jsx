@@ -239,7 +239,10 @@ const CreateStudentFee = () => {
   }, [searchUserInfo, dispatch]);
 
   useEffect(() => {
-    if (filteredSelectedPerStudentFee?.Image?.data) {
+    // ✅ আগে RustFS (ImageUrl), না থাকলে পুরনো binary
+    if (filteredSelectedPerStudentFee?.ImageUrl) {
+      setLogo(filteredSelectedPerStudentFee.ImageUrl);
+    } else if (filteredSelectedPerStudentFee?.Image?.data) {
       const buffer = Buffer.from(filteredSelectedPerStudentFee.Image.data);
       const base64String = buffer.toString('base64');
       const imageSrc = `data:image/png;base64,${base64String}`;

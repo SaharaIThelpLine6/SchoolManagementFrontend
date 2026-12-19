@@ -20,7 +20,9 @@ const TeacherContacts = () => {
     // Image প্রসেসিং
     let imageSrc = LogoAvater; // ডিফল্ট ইমেজ
 
-    if (teacher.Image && teacher.Image.data && teacher.Image.data.length > 0) {
+    if (teacher.ImageUrl) {
+      imageSrc = teacher.ImageUrl; // ✅ RustFS ছবি
+    } else if (teacher.Image && teacher.Image.data && teacher.Image.data.length > 0) {
       try {
         const buffer = Buffer.from(teacher.Image.data);
         const base64String = buffer.toString('base64');

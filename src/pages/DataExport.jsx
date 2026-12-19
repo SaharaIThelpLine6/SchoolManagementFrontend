@@ -175,9 +175,10 @@ const DataExport = ({ pageTitle }) => {
     if (!searchStudentInfo || !searchStudentInfo.length) return [];
 
     return searchStudentInfo.map((student) => {
-      let studentLogo = null;
+      // ✅ আগে RustFS (ImageUrl), না থাকলে পুরনো binary
+      let studentLogo = student.User?.ImageUrl || null;
 
-      if (student.User?.UserImage?.Image?.data) {
+      if (!studentLogo && student.User?.UserImage?.Image?.data) {
         try {
           const buffer = Buffer.from(student.User.UserImage.Image.data);
           const base64String = buffer.toString('base64');
