@@ -14,19 +14,32 @@ const CheckIcon = ({ className = 'w-3.5 h-3.5' }) => (
   </svg>
 );
 
-// Build the full image URL from the path stored in the database
+// Builds the full image URL from the path stored in the database
 const getImageUrl = (photoPath) => {
   if (!photoPath) return null;
-  if (photoPath.startsWith('http')) return photoPath;
+  if (photoPath.startsWith('http') || photoPath.startsWith('data:')) return photoPath;
   const base = API_URL.replace(/\/+$/, '');
   const cleanPath = photoPath.startsWith('/') ? photoPath : `/${photoPath}`;
   return `${base}/public${cleanPath}`;
 };
 
+/* An icon value is one of three things:
+   image -> an uploaded file or a URL
+   class -> an icon font class such as "ti ti-book"
+   text  -> an emoji or plain characters                                 */
+const getIconKind = (value) => {
+  const val = String(value || '').trim();
+  if (!val) return 'none';
+  if (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:')) return 'image';
+  if (/^[a-z0-9\s-]+$/i.test(val) && val.includes('-')) return 'class';
+  return 'text';
+};
+
 /* Content rules (same as the admin page):
-   - empty line                      -> spacer
-   - line starting with -, *, •, ✓, ✔ -> bullet
-   - any other line                  -> paragraph                      */
+   [img:/uploads/...]                -> image block
+   empty line                        -> spacer
+   line starting with -, *, •, ✓, ✔  -> bullet
+   any other line                    -> paragraph                        */
 const parseContentBlocks = (raw = '') => {
   const lines = String(raw).replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
@@ -38,6 +51,12 @@ const parseContentBlocks = (raw = '') => {
       if (blocks.length > 0 && blocks[blocks.length - 1].type !== 'space') {
         blocks.push({ type: 'space' });
       }
+      return;
+    }
+
+    const imageMatch = line.match(/^\[img:([^\]]+)\]$/);
+    if (imageMatch) {
+      blocks.push({ type: 'image', src: imageMatch[1].trim() });
       return;
     }
 
@@ -93,6 +112,7 @@ const DetailsPage = () => {
   const imageUrl = getImageUrl(selected?.Photo);
   const groups = groupBlocks(parseContentBlocks(selected?.Content || ''));
   const otherFeatures = features.filter((item) => item.ID !== selected?.ID);
+  const iconKind = getIconKind(selected?.Icon);
 
   if (isLoading) {
     return (
@@ -127,6 +147,11 @@ const DetailsPage = () => {
 
         <div className="relative z-10 max-w-4xl mx-auto text-center text-white">
           <div className="mb-5 inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[12.5px] font-bold text-teal-100 ring-1 ring-inset ring-white/20">
+            {iconKind === 'image' && (
+              <img src={getImageUrl(selected.Icon)} alt="" className="w-5 h-5 object-contain" />
+            )}
+            {iconKind === 'class' && <i className={`${selected.Icon} text-[16px] text-white`} />}
+            {iconKind === 'text' && <span className="text-[15px] leading-none">{selected.Icon}</span>}
             <span>নির্বাচিত সুবিধা:</span>
             <span className="text-white">{selected.Title}</span>
           </div>
@@ -164,6 +189,23 @@ const DetailsPage = () => {
                 {groups.map((group, idx) => {
                   if (group.type === 'space') {
                     return <div key={idx} className="h-2" />;
+                  }
+
+                  if (group.type === 'image') {
+                    return (
+                      <div key={idx} className="my-2">
+                        <img
+                          src={getImageUrl(group.src)}
+                          alt=""
+                          loading="lazy"
+                          className="w-full rounded-xl border border-slate-200 object-contain bg-slate-50 shadow-sm"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    );
                   }
 
                   if (group.type === 'bullets') {
@@ -208,18 +250,35 @@ const DetailsPage = () => {
                 অন্যান্য সুবিধা
               </p>
               <div className="flex flex-wrap justify-center gap-2.5">
-                {otherFeatures.map((item) => (
-                  <Link
-                    key={item.ID}
-                    to={`/details?id=${item.ID}`}
-                    className="px-4 py-2 rounded-full bg-white text-slate-700 text-[13px] font-bold ring-1 ring-inset ring-slate-200 hover:ring-[#0d6e6e]/40 hover:text-[#0d6e6e] shadow-sm transition-all no-underline"
-                  >
-                    {item.Title}
-                  </Link>
-                ))}
+                {otherFeatures.map((item) => {
+                  const kind = getIconKind(item.Icon);
+                  return (
+                    <Link
+                      key={item.ID}
+                      to={`/details?id=${item.ID}`}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-slate-700 text-[13px] font-bold ring-1 ring-inset ring-slate-200 hover:ring-[#0d6e6e]/40 hover:text-[#0d6e6e] shadow-sm transition-all no-underline"
+                    >
+                      {kind === 'image' && (
+                        <img src={getImageUrl(item.Icon)} alt="" className="w-4 h-4 object-contain" />
+                      )}
+                      {kind === 'class' && <i className={`${item.Icon} text-[15px]`} />}
+                      {kind === 'text' && <span className="text-[14px] leading-none">{item.Icon}</span>}
+                      {item.Title}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           )}
+
+          <div className="mt-10 text-center">
+            <button
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[14px] font-bold shadow-md hover:shadow-lg transition-all"
+            >
+              ← পেছনে ফিরে যান
+            </button>
+          </div>
         </div>
       </section>
     </div>

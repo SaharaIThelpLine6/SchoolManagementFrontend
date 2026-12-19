@@ -56,6 +56,15 @@ export const landingPageSlice = createApi({
       providesTags: ['LandingPage'],
     }),
 
+    // Uploads images that go inside the Content body
+    uploadContentImages: builder.mutation({
+      query: (formData) => ({
+        url: '/content-image',
+        method: 'POST',
+        body: formData,
+      }),
+    }),
+
   }),
 });
 
@@ -64,4 +73,5 @@ export const {
   useGetPublicLandingPagesQuery,
   useSaveLandingPageMutation,
   useDeleteLandingPageMutation,
+  useUploadContentImagesMutation,
 } = landingPageSlice;

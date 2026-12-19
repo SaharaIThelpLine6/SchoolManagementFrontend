@@ -43,6 +43,22 @@ const WHATSAPP = 'https://wa.me/8801822930055';
 // ইংরেজি সংখ্যা → বাংলা সংখ্যা
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
+const getIconKind = (value) => {
+    const val = String(value || '').trim();
+    if (!val) return 'none';
+    if (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:')) return 'image';
+    if (/^[a-z0-9\s-]+$/i.test(val) && val.includes('-')) return 'class';
+    return 'text';
+};
+
+// Builds the full URL for an icon stored on the server
+const getIconUrl = (iconPath) => {
+    if (!iconPath) return null;
+    if (iconPath.startsWith('http') || iconPath.startsWith('data:')) return iconPath;
+    const base = API_URL.replace(/\/+$/, '');
+    return `${base}/public${iconPath.startsWith('/') ? iconPath : `/${iconPath}`}`;
+};
+
 const CheckIcon = ({ className = 'w-3.5 h-3.5' }) => (
     <svg viewBox="0 0 20 20" fill="currentColor" className={className}>
         <path
@@ -136,40 +152,42 @@ const MoreButton = ({ expanded, onClick, moreCount }) => (
 const PlatformCard = ({ icon, title, desc, cta, href, index, scale = false }) => {
     const [ref, inView] = useInView(0.15);
     return (
-        <a
+        <div
             ref={ref}
-            href={href || '#'}
-            target={href ? '_blank' : undefined}
-            rel="noopener noreferrer"
-            className={`group flex flex-col justify-between bg-[#f4efe4] rounded-2xl p-5 md:p-6 ring-1 ring-inset ring-[#e4ddd0] hover:ring-[#0d4f4a]/40 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.06)] hover:shadow-[0_20px_40px_-15px_rgba(13,79,74,0.22)] hover:-translate-y-1.5 transition-all duration-300 ${
-                inView ? 'animate-fade-in-up' : 'opacity-0'
-            }`}
+            className={`h-full ${inView ? 'animate-fade-in-up' : 'opacity-0'}`}
             style={{ animationDelay: `${index * 90}ms` }}
         >
-            <div>
-                <div className="w-12 h-12 flex items-center justify-start mb-3">
-                    <img
-                        src={icon}
-                        alt={title}
-                        className={`w-10 h-10 object-contain ${
-                            scale ? 'scale-110' : ''
-                        } group-hover:scale-110 transition-transform duration-300`}
-                    />
+            <a
+                href={href || '#'}
+                target={href ? '_blank' : undefined}
+                rel="noopener noreferrer"
+                className="group h-full flex flex-col justify-between bg-[#f4efe4] rounded-2xl p-5 md:p-6 ring-1 ring-inset ring-[#e4ddd0] hover:ring-[#0d4f4a]/40 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.06)] hover:shadow-[0_22px_45px_-15px_rgba(13,79,74,0.25)] hover:-translate-y-2 hover:scale-[1.02] transition-all duration-300 ease-out"
+            >
+                <div className="flex flex-col items-center text-center">
+                    <div className="w-12 h-12 flex items-center justify-center mb-3">
+                        <img
+                            src={icon}
+                            alt={title}
+                            className={`w-10 h-10 object-contain ${
+                                scale ? 'scale-110' : ''
+                            } group-hover:scale-110 transition-transform duration-300`}
+                        />
+                    </div>
+
+                    <h3 className="text-[17px] md:text-[18px] font-extrabold text-slate-900 mb-1.5 text-center">
+                        {title}
+                    </h3>
+
+                    <p className="text-[13px] leading-relaxed text-slate-600 mb-5 min-h-[38px] text-center">
+                        {desc}
+                    </p>
                 </div>
 
-                <h3 className="text-[17px] md:text-[18px] font-extrabold text-slate-900 mb-1.5">
-                    {title}
-                </h3>
-
-                <p className="text-[13px] leading-relaxed text-slate-600 mb-5 min-h-[38px]">
-                    {desc}
-                </p>
-            </div>
-
-            <div className="w-full py-2.5 px-4 rounded-lg bg-[#0d4f4a] group-hover:bg-[#093a36] text-white text-center text-[14px] font-bold shadow-sm group-hover:shadow-md transition-all duration-300">
-                {cta}
-            </div>
-        </a>
+                <div className="w-full py-2.5 px-4 rounded-lg bg-[#0d4f4a] group-hover:bg-[#093a36] text-white text-center text-[14px] font-bold shadow-sm group-hover:shadow-md transition-all duration-300">
+                    {cta}
+                </div>
+            </a>
+        </div>
     );
 };
 
@@ -753,36 +771,18 @@ const HERO_FEATURES = [
     'প্রাতিষ্ঠানিক আয়-ব্যায়',
 ];
 
-/* 🔹 নতুন যোগ করা সংক্ষিপ্ত সুবিধাসমূহ ডাটা (প্রতি বক্সের জন্য আলাদা হোভার কালার সহ) */
-// const QUICK_FEATURES = [
-//     { icon: '📝', label: 'অনলাইন ভর্তি', hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
-//     { icon: '✅', label: 'স্বয়ংক্রিয় উপস্থিতি', hoverBg: '#dcfce7', hoverRing: '#86efac' },
-//     { icon: '💳', label: 'অনলাইন ফি', hoverBg: '#dbeafe', hoverRing: '#93c5fd' },
-//     { icon: '📨', label: 'তাত্ক্ষণিক এসএমএস', hoverBg: '#f3e8ff', hoverRing: '#d8b4fe' },
-//     { icon: '🤝', label: 'অনলাইন অনুদান', hoverBg: '#fef3c7', hoverRing: '#fcd34d' },
-//     { icon: '📊', label: 'পরীক্ষা ফলাফল', hoverBg: '#e0f2fe', hoverRing: '#7dd3fc' },
-//     { icon: '🏠', label: 'ছাত্রাবাস', hoverBg: '#ffe4e6', hoverRing: '#fda4af' },
-//     { icon: '📚', label: 'পাঠাগার', hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
-//     { icon: '💰', label: 'আয়-ব্যয়', hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
-//     { icon: '🆔', label: 'আইডি কার্ড', hoverBg: '#ede9fe', hoverRing: '#c4b5fd' },
-//     { icon: '🗓️', label: 'রুটিন বিল্ডার', hoverBg: '#e0e7ff', hoverRing: '#a5b4fc' },
-//     { icon: '👨‍👩‍👧', label: 'অভিভাবক প্যানেল', hoverBg: '#ffedd5', hoverRing: '#fdba74' },
-//     { icon: '🌐', label: 'তিন ভাষা', hoverBg: '#cffafe', hoverRing: '#67e8f9' },
-//     { icon: '💾', label: 'অটো ব্যাকআপ', hoverBg: '#e5f0f0', hoverRing: '#7ab8b0' },
-//     { icon: '🔒', label: 'রোল পারমিশন', hoverBg: '#fef9c3', hoverRing: '#fde047' },
-//     { icon: '🖨️', label: 'প্রিন্টআউট', hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
-// ];
-
-/* Hover colors applied in rotation to the dynamic feature cards */
-const FEATURE_HOVER_COLORS = [
-  { hoverBg: '#f4efe4', hoverRing: '#d6cbb8' },
-  { hoverBg: '#dcfce7', hoverRing: '#86efac' },
-  { hoverBg: '#dbeafe', hoverRing: '#93c5fd' },
-  { hoverBg: '#f3e8ff', hoverRing: '#d8b4fe' },
-  { hoverBg: '#fef3c7', hoverRing: '#fcd34d' },
-  { hoverBg: '#e0f2fe', hoverRing: '#7dd3fc' },
-  { hoverBg: '#ffe4e6', hoverRing: '#fda4af' },
-  { hoverBg: '#d5f0eb', hoverRing: '#5ea89d' },
+/* Each feature card gets its own color from this list, in rotation */
+const FEATURE_COLORS = [
+    { from: '#6366f1', to: '#4f46e5', hoverBg: '#eef2ff', hoverRing: '#a5b4fc' }, // indigo
+    { from: '#3b82f6', to: '#2563eb', hoverBg: '#dbeafe', hoverRing: '#93c5fd' }, // blue
+    { from: '#22c55e', to: '#16a34a', hoverBg: '#dcfce7', hoverRing: '#86efac' }, // green
+    { from: '#14b8a6', to: '#0d9488', hoverBg: '#ccfbf1', hoverRing: '#5eead4' }, // teal
+    { from: '#f59e0b', to: '#d97706', hoverBg: '#fef3c7', hoverRing: '#fcd34d' }, // amber
+    { from: '#a855f7', to: '#9333ea', hoverBg: '#f3e8ff', hoverRing: '#d8b4fe' }, // purple
+    { from: '#ef4444', to: '#dc2626', hoverBg: '#fee2e2', hoverRing: '#fca5a5' }, // red
+    { from: '#ec4899', to: '#db2777', hoverBg: '#fce7f3', hoverRing: '#f9a8d4' }, // pink
+    { from: '#0ea5e9', to: '#0284c7', hoverBg: '#e0f2fe', hoverRing: '#7dd3fc' }, // sky
+    { from: '#f97316', to: '#ea580c', hoverBg: '#ffedd5', hoverRing: '#fdba74' }, // orange
 ];
 
 const WHY_ITEMS = [
@@ -1007,49 +1007,6 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ========== সংক্ষিপ্ত সুবিধাসমূহ (এখন কার্ডগুলো ডিটেইলস পেজে লিংক করা) ========== */}
-      {/* <section ref={quickFeaturesRef} className="py-16 md:py-20 px-5 bg-[#f4f7fa]">
-        <div className="max-w-7xl mx-auto">
-          <div
-            className={`text-center mb-10 md:mb-12 ${
-              quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
-            }`}
-          >
-            <h2 className="text-[26px] md:text-[34px] font-extrabold tracking-tight text-slate-900">
-              সংক্ষিপ্ত সুবিধাসমূহ
-            </h2>
-            <p className="mt-2.5 text-[14px] md:text-[15px] text-slate-500">
-              এক নজরে দেখে নিন প্রধান ফিচারগুলো এবং বিস্তারিত জানতে ক্লিক করুন
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 md:gap-4">
-            {QUICK_FEATURES.map((item, i) => (
-              <Link
-                key={i}
-                to="/details"
-                state={{ feature: item.label, icon: item.icon }}
-                className={`quick-feature-card group flex items-center justify-center gap-2 rounded-xl px-3 py-4 min-h-[64px] border shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] cursor-pointer no-underline ${
-                  quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
-                }`}
-                style={{
-                  animationDelay: `${i * 45}ms`,
-                  '--hover-bg': item.hoverBg,
-                  '--hover-ring': item.hoverRing,
-                }}
-              >
-                <span className="text-[16px] leading-none shrink-0 group-hover:scale-110 transition-transform duration-300">
-                  {item.icon}
-                </span>
-                <span className="text-[12.5px] md:text-[13.5px] font-bold text-slate-800 leading-snug text-center">
-                  {item.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section> */}
-
       {/* ========== সংক্ষিপ্ত সুবিধাসমূহ (ডাইনামিক — ডিটেইলস পেজে লিংক করা) ========== */}
       {landingFeatures.length > 0 && (
         <section ref={quickFeaturesRef} className="py-16 md:py-20 px-5 bg-[#f4f7fa]">
@@ -1069,12 +1026,14 @@ const Home = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
               {landingFeatures.map((item, i) => {
-                const color = FEATURE_HOVER_COLORS[i % FEATURE_HOVER_COLORS.length];
+                const color = FEATURE_COLORS[i % FEATURE_COLORS.length];
+                const iconKind = getIconKind(item.Icon);
+
                 return (
                   <Link
                     key={item.ID}
                     to={`/details?id=${item.ID}`}
-                    className={`quick-feature-card group flex items-center justify-center rounded-xl px-3 py-4 min-h-[64px] border shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] cursor-pointer no-underline ${
+                    className={`quick-feature-card group flex flex-col items-center justify-center gap-2.5 rounded-2xl px-3 py-5 min-h-[115px] border shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] cursor-pointer no-underline ${
                       quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
                     }`}
                     style={{
@@ -1083,7 +1042,47 @@ const Home = () => {
                       '--hover-ring': color.hoverRing,
                     }}
                   >
-                    <span className="text-[12.5px] md:text-[13.5px] font-bold text-slate-800 leading-snug text-center">
+                    {/* আইকন — আপলোড করা ছবি হলে হালকা রঙের বক্সে, নাহলে রঙিন গ্রেডিয়েন্ট ব্যাজে */}
+                    {iconKind === 'image' ? (
+                      <span
+                        className="w-12 h-12 rounded-xl flex items-center justify-center p-1.5 shadow-sm group-hover:scale-110 transition-transform duration-300"
+                        style={{ backgroundColor: color.hoverBg }}
+                      >
+                        <img
+                          src={getIconUrl(item.Icon)}
+                          alt={item.Title}
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.style.visibility = 'hidden';
+                          }}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        className="w-12 h-12 rounded-xl text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300"
+                        style={{ background: `linear-gradient(135deg, ${color.from}, ${color.to})` }}
+                      >
+                        {iconKind === 'class' ? (
+                          <i className={`${item.Icon} text-[22px] leading-none`} />
+                        ) : iconKind === 'text' ? (
+                          <span className="text-[20px] leading-none">{item.Icon}</span>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            className="w-6 h-6"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                          </svg>
+                        )}
+                      </span>
+                    )}
+
+                    {/* টাইটেল */}
+                    <span className="text-[13px] md:text-[14px] font-bold text-slate-900 leading-snug text-center">
                       {item.Title}
                     </span>
                   </Link>
