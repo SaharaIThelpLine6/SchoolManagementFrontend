@@ -25,12 +25,12 @@ export const menuData = [
         route: 'general-info/sessions',
         icon: 'SubCalendar',
       },
-      {
-        id: '2',
-        name: 'New User',
-        route: 'general-info/users-info',
-        icon: 'SubUser'
-      },
+      // {
+      //   id: '2',
+      //   name: 'New User',
+      //   route: 'general-info/users-info',
+      //   icon: 'SubUser'
+      // },
       {
         id: '3',
         name: 'Month Name',
@@ -315,36 +315,36 @@ export const menuData = [
         route: "/teacherinfo/designation",
         icon: "SubUser",
       },
-      {
-        id: "3",
-        name: "Salary Head Management",
-        route: "/teacherinfo/payRole",
-        icon: "LuWallet",
-      },
-      {
-        id: "4",
-        name: "Salary Structure Management",
-        route: "/teacherinfo/payStructure",
-        icon: "LuLayers",
-      },
-      {
-        id: "5",
-        name: "Monthly Salary Generation",
-        route: "/teacherinfo/monthlySalary",
-        icon: "LuCalculator",
-      },
-      {
-        id: "6",
-        name: "Salary Payment Management",
-        route: "/teacherinfo/salaryPayment",
-        icon: "LuBanknote",
-      },
-      {
-        id: "7",
-        name: "Salary Reports",
-        route: "/teacherinfo/salaryReport",
-        icon: "FaChartLine",
-      },
+      // {
+      //   id: "3",
+      //   name: "Salary Head Management",
+      //   route: "/teacherinfo/payRole",
+      //   icon: "LuWallet",
+      // },
+      // {
+      //   id: "4",
+      //   name: "Salary Structure Management",
+      //   route: "/teacherinfo/payStructure",
+      //   icon: "LuLayers",
+      // },
+      // {
+      //   id: "5",
+      //   name: "Monthly Salary Generation",
+      //   route: "/teacherinfo/monthlySalary",
+      //   icon: "LuCalculator",
+      // },
+      // {
+      //   id: "6",
+      //   name: "Salary Payment Management",
+      //   route: "/teacherinfo/salaryPayment",
+      //   icon: "LuBanknote",
+      // },
+      // {
+      //   id: "7",
+      //   name: "Salary Reports",
+      //   route: "/teacherinfo/salaryReport",
+      //   icon: "FaChartLine",
+      // },
       {
         id: '8',
         name: 'All Tutorials Teacher',
