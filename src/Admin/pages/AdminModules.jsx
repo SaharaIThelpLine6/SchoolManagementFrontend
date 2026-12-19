@@ -1,4 +1,4 @@
-// Admin: মডিউল যোগ/সম্পাদনা/মূল্য এবং মাদরাসাভিত্তিক অনুমতি ও বন্ধের তারিখ
+// Admin: মডিউল যোগ/সম্পাদনা/মূল্য এবং মাদ্রাসাভিত্তিক অনুমতি ও বন্ধের তারিখ
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useDispatch } from 'react-redux';
@@ -84,7 +84,7 @@ const ModuleList = () => {
               on
               badges={
                 <span className="rounded-xl bg-slate-50 px-3.5 py-2 text-xs text-slate-600 ring-1 ring-inset ring-slate-200">
-                  {module.defaultEnabled ? 'সব মাদরাসায় অনুমোদিত' : 'শুধু অনুমতি দিলে চালু'}
+                  {module.defaultEnabled ? 'সব মাদ্রাসায় অনুমোদিত' : 'শুধু অনুমতি দিলে চালু'}
                 </span>
               }
             >
@@ -131,12 +131,12 @@ const ModuleList = () => {
   );
 };
 
-/* ───────────── ট্যাব ২: মাদরাসাভিত্তিক অনুমতি ───────────── */
+/* ───────────── ট্যাব ২: মাদ্রাসাভিত্তিক অনুমতি ───────────── */
 const statusOf = (module) => {
   if (!module.allowed && module.purchasable) return { text: 'কেনা হয়নি', cls: 'bg-gray-100 text-gray-600' };
   if (!module.allowed) return { text: 'অনুমতি নেই', cls: 'bg-gray-100 text-gray-600' };
   if (module.expired) return { text: 'তারিখ শেষ, বন্ধ', cls: 'bg-red-100 text-red-700' };
-  if (!module.enabled) return { text: 'মাদরাসা বন্ধ রেখেছে', cls: 'bg-amber-100 text-amber-800' };
+  if (!module.enabled) return { text: 'মাদ্রাসা বন্ধ রেখেছে', cls: 'bg-amber-100 text-amber-800' };
   return { text: 'চালু', cls: 'bg-emerald-100 text-emerald-800' };
 };
 
@@ -202,7 +202,7 @@ const SchoolModuleRow = ({ databaseName, module }) => {
       )}
       {!allowed && !module.purchasable && module.price > 0 && (
         <p className="text-xs text-gray-500">
-          অনুমতি বন্ধ থাকলে মাদরাসা মডিউলটি কিনতেও পারবে না। কেনার সুযোগ দিতে অনুমতি চালু করে বন্ধের তারিখ আজকের দিন।
+          অনুমতি বন্ধ থাকলে মাদ্রাসা মডিউলটি কিনতেও পারবে না। কেনার সুযোগ দিতে অনুমতি চালু করে বন্ধের তারিখ আজকের দিন।
         </p>
       )}
     </li>
@@ -396,7 +396,7 @@ const PaymentList = () => {
 /* ───────────── মূল পেজ ───────────── */
 const TABS = [
   { key: 'list', label: 'মডিউল তালিকা' },
-  { key: 'schools', label: 'মাদরাসার অনুমতি' },
+  { key: 'schools', label: 'মাদ্রাসার অনুমতি' },
   { key: 'payments', label: 'কেনার হিসাব' },
 ];
 

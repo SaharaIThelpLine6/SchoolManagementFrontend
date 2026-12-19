@@ -209,7 +209,7 @@ const MINI_HEIGHT = Math.round((286 * 96) / 25.4);
 /** A single student with a few subjects — enough to show a design off. */
 const MINI_SAMPLE = {
   institution: {
-    InstitutionName: 'জামিয়া ইসলামিয়া দারুল মাদরাসা',
+    InstitutionName: 'জামিয়া ইসলামিয়া দারুল মাদ্রাসা',
     Address: 'যাত্রাবাড়ী, ঢাকা',
     InstitutionCode: 'SAMPLE',
     PrincipalName: 'মুহতামিম',

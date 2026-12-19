@@ -60,15 +60,6 @@ const AdminSidebar = () => {
              * General Information
              * Complete
              */
-            // if (subItem.name === 'New User') {
-            //   return hasPermission(permissionsDataList.user_entry);
-            // }
-            // if (subItem.name === 'User Reports') {
-            //   return hasPermission(permissionsDataList.user_report);
-            // }
-            // if (subItem.name === 'SMS') {
-            //   return hasPermission(permissionsDataList.sms);
-            // }
             if (subItem.name === 'Admin Dashboard') {
               return true;
             }

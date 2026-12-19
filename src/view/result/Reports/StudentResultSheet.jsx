@@ -3523,16 +3523,10 @@ function SignatureSection({ C, fs, dateText, dateLabel, NajemName, PrincipalName
    MAIN
    ═══════════════════════════════════════════════════════════ */
 export default function StudentResultSheet({ reportData, query, labels, jointSettings = null }) {
-
-
-
-    console.log(reportData, "reportData")
-
+    // console.log(reportData, "reportData");
     const { data: institutionInfo } = useGetInstitutionInfoQuery();
-
     const [principal, setPrincipal] = useState(null);
     const [najem, setNajem] = useState(null);
-
     const [visibleColumns, setVisibleColumns] = useState(() => loadObj(LS_VISIBLE, DEFAULT_VISIBLE_COLUMNS));
     const [nameExtras, setNameExtras] = useState(() => loadObj(LS_NAME_EXTRAS, DEFAULT_NAME_EXTRAS));
     const [resultOptions, setResultOptions] = useState(() =>
@@ -3545,14 +3539,10 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     const [gradeText, setGradeText] = useState(() => loadText(LS_GRADE_TEXT));
     const [pageOptions, setPageOptions] = useState(() => loadObj(LS_PAGE_OPTS, DEFAULT_PAGE_OPTIONS));
     const [paperSize, setPaperSize] = useState(() => loadStr(LS_PAPER, PAPER_OPTIONS, DEFAULT_PAPER));
-    const [orientation, setOrientation] = useState(() =>
-        loadStr(LS_ORIENTATION, ORIENTATION_OPTIONS, DEFAULT_ORIENTATION)
-    );
+    const [orientation, setOrientation] = useState(() => loadStr(LS_ORIENTATION, ORIENTATION_OPTIONS, DEFAULT_ORIENTATION));
     const [fontScale, setFontScale] = useState(loadFontScale);
     // ✅ শিক্ষার্থীর নামের সেটিং
-    const [nameWeight, setNameWeight] = useState(() =>
-        loadStr(LS_NAME_WEIGHT, NAME_WEIGHT_OPTIONS, DEFAULT_NAME_WEIGHT)
-    );
+    const [nameWeight, setNameWeight] = useState(() => loadStr(LS_NAME_WEIGHT, NAME_WEIGHT_OPTIONS, DEFAULT_NAME_WEIGHT) );
     const [nameSize, setNameSize] = useState(loadNameSize);
     // ✅ শর্ট ঠিকানা সেটিং
     const [showShortAddr, setShowShortAddr] = useState(() => loadBool(LS_SHORT_ADDR, DEFAULT_SHOW_SHORT_ADDR));
@@ -4408,14 +4398,32 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         const gradeFg = gc.fg;
         const subjectCount = conditionAverage?.SubSonkha || 0;
         const userJointMarks = hasJoint ? jointResult?.marks?.[studentResult?.UserID] : null;
-        // মোট কলাম: যৌথ ফলাফলে সব পরীক্ষার সারি যোগ করে
-        const displayTotal = hasJoint
-            ? calcJointTotal(studentResult, subjectPassNumbers, jointResult)
-            : total;
-        // গড় কলাম: যৌথ average পদ্ধতিতে মোট ÷ টার্গেট পরীক্ষার AverageSubsonkha
-        const displayGpa = hasJoint && !isPointBased && jointResult?.resultType === "average"
+        // মোট কলাম: percentage mode এ weighted subject total, অন্য mode এ পুরোনো যৌথ মোট
+        const backendJointTotal = hasJoint ? jointResult?.totals?.[studentResult?.UserID] : null;
+        const displayTotal = hasJoint &&
+            jointResult?.resultType === "percentage" &&
+            backendJointTotal != null && Number.isFinite(Number(backendJointTotal))
+            ? Number(backendJointTotal)
+            : hasJoint
+                ? calcJointTotal(studentResult, subjectPassNumbers, jointResult)
+                : total;
+        // গড় কলাম: backend-এর যৌথ average/percentage গড়, না থাকলে পুরোনো হিসাব
+        const backendJointAvg = hasJoint ? jointResult?.averages?.[studentResult?.UserID] : null;
+        const displayGpa = hasJoint && !isPointBased &&
+            backendJointAvg != null && Number.isFinite(Number(backendJointAvg))
+            ? Number(backendJointAvg)
+            : hasJoint && !isPointBased && jointResult?.resultType === "average"
             ? displayTotal / (jointAverageDivisor || 1)
             : gpaValue;
+        const displayDivision = hasJoint && !isPointBased
+            ? (divisionScale?.rows || []).find((row) => displayGpa >= Number(row.num))
+            : null;
+        const displayDivisionID = displayDivision?.id ?? null;
+        const displayDivisionName = displayDivision?.name
+            ?? getDivisionName(studentResult?.Division, lang);
+        const displayGradeColor = displayDivisionID != null
+            ? (gradeColorMap[displayDivisionID] || getGradeColor(studentResult, displayGpa))
+            : gc;
 
         const spanTd = span > 1
             ? { ...styles.td, lineHeight: 1.25 }
@@ -4531,8 +4539,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                         <td rowSpan={span} style={{ ...spanTd, ...bg(C.primaryFaint), fontWeight: 700 }}>{num(displayGpa.toFixed(2))}</td>
                     )}
                     {isFirst && showCol.grade && (
-                        <td rowSpan={span} style={{ ...spanTd, ...bg(gradeBg), fontWeight: 700, fontSize: fs(13), color: gradeFg, whiteSpace: "normal" }}>
-                            {getDivisionName(studentResult.Division, lang)}
+                        <td rowSpan={span} style={{ ...spanTd, ...bg(displayGradeColor.bg || gradeBg), fontWeight: 700, fontSize: fs(13), color: displayGradeColor.fg || gradeFg, whiteSpace: "normal" }}>
+                            {displayDivisionName}
                         </td>
                     )}
                     {isFirst && showCol.pos && (

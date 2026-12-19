@@ -88,7 +88,7 @@ export const permissionsDataList = {
   certificate_print: 90, // প্রত্যয়নপত্র প্রিন্ট
   roll_edit: 91, // ভর্তি নাম্বার/রোল ইডিট
   gatepass_report_setting: 92, // গেইট পাস রিপোর্ট সেটিং
-  madrasah_board_info: 93, // মাদরাসার বোর্ডের তথ্য
+  madrasah_board_info: 93, // মাদ্রাসার বোর্ডের তথ্য
   donor_sms_setting: 94, // দাতা সদস্যের এসএমএস সেটিং
   toggle_all_accounts: 95, // শিক্ষার্থী,শিক্ষক,দাতা একটিভ/ইনএকটিভ
   teacher_info: 96, // শিক্ষকদের তথ্য

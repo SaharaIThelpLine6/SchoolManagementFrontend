@@ -141,10 +141,10 @@ const BSeatNoWhite = ({
   const { data: subClassData } = useGetSingleSubClassQuery(queryParams?.SubClassID);
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
 
-  /* ⭐ জলছাপে মাদরাসার নিজের লোগো।
+  /* ⭐ জলছাপে মাদ্রাসার নিজের লোগো।
    *
    * আগে শুধু documentLogo যেত — ওটা document_settings এর আলাদা একটা ছবি,
-   * প্রতিষ্ঠানের লোগো নয়। বেশিরভাগ মাদরাসায় ওটা বসানোই থাকে না, তাই
+   * প্রতিষ্ঠানের লোগো নয়। বেশিরভাগ মাদ্রাসায় ওটা বসানোই থাকে না, তাই
    * জলছাপ কিছুই দেখাত না।
    *
    * এখন আগে প্রপে আসা instituteLogo (ExamReportList এর খোঁজার ফল), না

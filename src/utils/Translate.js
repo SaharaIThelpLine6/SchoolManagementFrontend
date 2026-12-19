@@ -1241,12 +1241,12 @@ const useTranslate = () => {
     "Descending": "নিম্নক্রম (বড় থেকে ছোট)",
 
     // ---- Login History: page title / header ----
-    "Madrasah Login Information": "মাদরাসার লগইন তথ্য",
-    "All madrasah login summary": "সব মাদরাসার লগইন সারসংক্ষেপ",
-    "Login details of this madrasah": "এই মাদরাসার লগইন বিস্তারিত",
-    "Madrasah": "মাদরাসা",
-    "Total Madrasah": "মোট মাদরাসা",
-    "Madrasah List": "মাদরাসার তালিকা",
+    "Madrasah Login Information": "মাদ্রাসার লগইন তথ্য",
+    "All madrasah login summary": "সব মাদ্রাসার লগইন সারসংক্ষেপ",
+    "Login details of this madrasah": "এই মাদ্রাসার লগইন বিস্তারিত",
+    "Madrasah": "মাদ্রাসা",
+    "Total Madrasah": "মোট মাদ্রাসা",
+    "Madrasah List": "মাদ্রাসার তালিকা",
     "Back": "ফিরে যান",
 
     // ---- Filters ----
@@ -1271,7 +1271,7 @@ const useTranslate = () => {
     "Week": "সপ্তাহ",
     "Month": "মাস",
     "All Login Types": "সব লগইন ধরন",
-    "Search by Madrasah Name or Code...": "মাদরাসার নাম বা কোড দিয়ে খুঁজুন...",
+    "Search by Madrasah Name or Code...": "মাদ্রাসার নাম বা কোড দিয়ে খুঁজুন...",
     "Filter by User ID...": "ইউজার আইডি দিয়ে ফিল্টার করুন...",
 
     // ---- Login types ----
@@ -1291,7 +1291,7 @@ const useTranslate = () => {
     "Monthly Login Trend": "মাসিক লগইন প্রবণতা",
     "Login Trend": "লগইন প্রবণতা",
     "Login Type Share": "লগইন ধরনের অনুপাত",
-    "Top 10 Madrasah": "শীর্ষ ১০ মাদরাসা",
+    "Top 10 Madrasah": "শীর্ষ ১০ মাদ্রাসা",
     "Top 10 Users": "শীর্ষ ১০ ইউজার",
     "Click a bar to view details": "বিস্তারিত দেখতে বারে ক্লিক করুন",
     "Click a bar to filter by user": "ইউজার ফিল্টার করতে বারে ক্লিক করুন",

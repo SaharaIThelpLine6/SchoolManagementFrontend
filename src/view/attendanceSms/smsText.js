@@ -18,9 +18,9 @@ export const PLACEHOLDERS = [
 
 const KEYS = PLACEHOLDERS.map((p) => p.key);
 
-export const DEFAULT_ON_TIME = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে {time}-এ মাদরাসায় উপস্থিত হয়েছে।';
-export const DEFAULT_LATE = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে {time}-এ {late} দেরিতে মাদরাসায় উপস্থিত হয়েছে।';
-export const DEFAULT_ABSENT = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে মাদরাসায় অনুপস্থিত। কারণ জানাতে মাদরাসায় যোগাযোগ করুন।';
+export const DEFAULT_ON_TIME = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে {time}-এ মাদ্রাসায় উপস্থিত হয়েছে।';
+export const DEFAULT_LATE = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে {time}-এ {late} দেরিতে মাদ্রাসায় উপস্থিত হয়েছে।';
+export const DEFAULT_ABSENT = 'আপনার সন্তান {name} ({code}) আজ {date} তারিখে মাদ্রাসায় অনুপস্থিত। কারণ জানাতে মাদ্রাসায় যোগাযোগ করুন।';
 
 export const renderSms = (template, vars) =>
   String(template || '')

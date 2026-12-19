@@ -1,4 +1,4 @@
-// মাদরাসার নিজের মডিউল কেনার ইতিহাস (শুধু সফল পেমেন্ট)
+// মাদ্রাসার নিজের মডিউল কেনার ইতিহাস (শুধু সফল পেমেন্ট)
 import { useGetModulePaymentsQuery } from '../../features/modules/modulesSlice';
 import { errorText, formatDate, formatQuantity } from './moduleData';
 

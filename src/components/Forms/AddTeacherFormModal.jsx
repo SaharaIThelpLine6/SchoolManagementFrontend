@@ -80,7 +80,7 @@ const FIELD_LABELS = {
   ResultDevision: 'পাসের বিভাগ',
   PasstedDate: 'পাসের সন ও তারিখ',
   Qualification: 'যোগ্যতা',
-  ExamBoardName: 'সমাপনী/বোর্ড মাদরাসা',
+  ExamBoardName: 'সমাপনী/বোর্ড মাদ্রাসা',
   Experience: 'অভিজ্ঞতা',
 };
 

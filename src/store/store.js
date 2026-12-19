@@ -53,6 +53,7 @@ import { domainManageSlice } from "../features/Admin/domainManage/domainManageSl
 import { adminDashboardSlice } from "../features/Admin/adminDashboardSlice";
 import { madrasahUpdateSlice } from "../features/Admin/madrasahUpdateSlice";
 import { appVersionSlice } from "../features/Admin/appVersionSlice";
+import { landingPageSlice } from "../features/Admin/landingPageSlice";
 import { attendanceDeviceSlice } from "../features/attendance/attendanceDeviceSlice";
 import { modulesSlice } from "../features/modules/modulesSlice";
 
@@ -113,6 +114,7 @@ const store = configureStore({
     [adminDashboardSlice.reducerPath]: adminDashboardSlice.reducer,
     [madrasahUpdateSlice.reducerPath]: madrasahUpdateSlice.reducer,
     [appVersionSlice.reducerPath]: appVersionSlice.reducer,
+    [landingPageSlice.reducerPath]: landingPageSlice.reducer,
     [attendanceDeviceSlice.reducerPath]: attendanceDeviceSlice.reducer,
     [modulesSlice.reducerPath]: modulesSlice.reducer,
 
@@ -159,6 +161,7 @@ const store = configureStore({
       .concat(adminDashboardSlice.middleware)
       .concat(madrasahUpdateSlice.middleware)
       .concat(appVersionSlice.middleware)
+      .concat(landingPageSlice.middleware)
       .concat(attendanceDeviceSlice.middleware)
       .concat(modulesSlice.middleware)
 

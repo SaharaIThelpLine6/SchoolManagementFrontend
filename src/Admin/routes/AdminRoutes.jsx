@@ -13,6 +13,7 @@ import AdminMadrasahUpdateManagement from "../pages/AdminMadrasahUpdateManagemen
 import AdminVoiceSms from "../pages/AdminVoiceSms";
 import AdminModules from "../pages/AdminModules";
 import AdminAppVersion from "../pages/AdminAppVersion";
+import AdminLandingPage from "../pages/website/AdminLandingPage";
 
 const ProtectedRoute = () => {
   const { token, user } = useSelector((state) => state.auth);
@@ -52,6 +53,7 @@ const AdminRoutes = [
           { path: "/admin/voice-sms", element: <AdminVoiceSms /> },
           { path: "/admin/modules", element: <AdminModules /> },
           { path: "/admin/app-version", element: <AdminAppVersion /> },
+          { path: "/admin/feature-list", element: <AdminLandingPage /> },
         ],
       },
     ],

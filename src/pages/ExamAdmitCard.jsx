@@ -103,7 +103,7 @@ const buildAssetUrl = (value) => {
 // localStorage এ রাখা হয়: পেজ খুললেই আগের বাছাইটা ফিরে আসে, আর বারবার
 // ফিল্টার করতে হয় না।
 //
-// ঘরটা প্রতিষ্ঠান ধরে আলাদা — একই ব্রাউজারে দুই মাদরাসায় ঢুকলেও
+// ঘরটা প্রতিষ্ঠান ধরে আলাদা — একই ব্রাউজারে দুই মাদ্রাসায় ঢুকলেও
 // একটার বাছাই অন্যটায় গিয়ে পড়ে না।
 // ---------------------------------------------------------------------------
 const FILTER_STORE_PREFIX = 'admitCardFilters';
@@ -2031,7 +2031,7 @@ const RoutineThumb = ({ template, routineColor, lang, height = 200, routineColum
           template={template} routineColor={routineColor} lang={lang} fields={['StudentName', 'FatherName', 'SubClass', 'StudentCode']}
           routine={routine} seat={seat} routineColumns={routineColumns} showSeatLine={showSeatLine} showQR={false} showPhoto
           student={{
-            institute_name: 'জামিয়া ইসলামিয়া দারুল মাদরাসা', institute_address: 'যাত্রাবাড়ী, ঢাকা',
+            institute_name: 'জামিয়া ইসলামিয়া দারুল মাদ্রাসা', institute_address: 'যাত্রাবাড়ী, ঢাকা',
             ExamName: getFieldDemo('ExamName', lang), SessionName: getFieldDemo('SessionName', lang),
             StudentName: getFieldDemo('StudentName', lang), FatherName: getFieldDemo('FatherName', lang),
             SubClass: getFieldDemo('SubClass', lang), StudentCode: getFieldDemo('StudentCode', lang),
@@ -2071,7 +2071,7 @@ const TemplateThumb = ({ template, lang }) => {
         <AdmitCardFace
           template={template} lang={lang} fields={['StudentName', 'FatherName', 'SubClass', 'StudentCode']} showQR={false} showPhoto
           student={{
-            institute_name: 'জামিয়া ইসলামিয়া দারুল মাদরাসা', institute_address: 'যাত্রাবাড়ী, ঢাকা',
+            institute_name: 'জামিয়া ইসলামিয়া দারুল মাদ্রাসা', institute_address: 'যাত্রাবাড়ী, ঢাকা',
             ExamName: getFieldDemo('ExamName', lang), SessionName: getFieldDemo('SessionName', lang),
             StudentName: getFieldDemo('StudentName', lang), FatherName: getFieldDemo('FatherName', lang),
             SubClass: getFieldDemo('SubClass', lang), StudentCode: getFieldDemo('StudentCode', lang),

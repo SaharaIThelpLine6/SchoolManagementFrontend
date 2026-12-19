@@ -103,7 +103,7 @@ const AdmissionRegisterSerial = ({ reportData, SessionID }) => {
             
             <div className="text-center flex-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-black mb-1">
-                {instutionInfo?.InstitutionName || "জামিয়া ইসলামিয়া দারুল মাদরাসা"}
+                {instutionInfo?.InstitutionName || "জামিয়া ইসলামিয়া দারুল মাদ্রাসা"}
               </h1>
               <p className="text-base sm:text-lg font-medium text-black">
                 {instutionInfo?.Address || "যাত্রাবাড়ী, ঢাকা"}

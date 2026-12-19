@@ -210,15 +210,15 @@ export const ModuleFormModal = ({ module, onClose, onSubmit, isSaving }) => {
 
           <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 ring-1 ring-inset ring-slate-200">
             <div>
-              <p className="text-sm font-semibold text-slate-700">সব মাদরাসায় অনুমতি থাকবে</p>
+              <p className="text-sm font-semibold text-slate-700">সব মাদ্রাসায় অনুমতি থাকবে</p>
               <p className="text-xs text-slate-500">
-                যেসব মাদরাসার জন্য আলাদা করে অনুমতি ঠিক করা হয়েছে, সেগুলো এতে বদলাবে না।
+                যেসব মাদ্রাসার জন্য আলাদা করে অনুমতি ঠিক করা হয়েছে, সেগুলো এতে বদলাবে না।
               </p>
             </div>
             <Switch
               checked={form.defaultEnabled}
               onChange={(value) => set('defaultEnabled', value)}
-              label="সব মাদরাসায় অনুমতি থাকবে"
+              label="সব মাদ্রাসায় অনুমতি থাকবে"
             />
           </div>
 
@@ -303,7 +303,7 @@ export const DeleteModal = ({ module, onClose, onConfirm, isDeleting }) => (
       </div>
       <h3 className="text-base font-bold text-slate-800">মডিউল মুছে ফেলবেন?</h3>
       <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-        “{module.title}” ও সব মাদরাসায় এর অনুমতির সেটিং স্থায়ীভাবে মুছে যাবে। এটি আর ফেরানো যাবে না।
+        “{module.title}” ও সব মাদ্রাসায় এর অনুমতির সেটিং স্থায়ীভাবে মুছে যাবে। এটি আর ফেরানো যাবে না।
       </p>
       <div className="mt-6 flex gap-3">
         <button

@@ -207,12 +207,7 @@ const QueryManage = ({ pageTitle }) => {
       console.error("Fetch Error:", error);
       alert("Network or server error occurred.");
     }
-
-
-    setDisableButton(false)
-
-
-
+    setDisableButton(false);
     // Simulate running the query
     // Swal.fire({
     //   icon: "success",

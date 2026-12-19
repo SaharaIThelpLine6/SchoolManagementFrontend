@@ -74,7 +74,7 @@ const AdmitCardBanglaA4Four = ({ data }) => {
           {/* Center Title */}
           <div className="text-center flex-1">
             <h2 className="text-lg font-bold mb-1">
-              {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদরাসা"}
+              {bnBijoy2Unicode(institutionInfo?.InstitutionName) || "টেস্ট মাদ্রাসা"}
             </h2>
 
             <p className="text-xs">

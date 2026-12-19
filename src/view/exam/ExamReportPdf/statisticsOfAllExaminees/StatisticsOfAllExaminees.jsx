@@ -12,7 +12,7 @@ const StatisticsOfAllExaminees = () => {
 
       {/* Header */}
       <div className="text-center">
-        <h1 className="text-[26px] font-bold">জামিয়া ইসলামিয়া মাদরাসা</h1>
+        <h1 className="text-[26px] font-bold">জামিয়া ইসলামিয়া মাদ্রাসা</h1>
         <p className="text-[18px] mt-1">মাদারবাড়ি, ঢাকা</p>
 
         <p className="text-[20px] font-semibold mt-3">

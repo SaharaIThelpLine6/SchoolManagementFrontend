@@ -12,7 +12,7 @@ const PrivacyPolicy = () => {
             className="mx-auto w-[16rem] md:w-[12rem] filter brightness-0 invert"
           />
           <p className="text-white text-sm md:text-base mt-3 md:mt-4 font-lato">
-            কওমি মাদরাসার জন্য একটি পূর্ণ সমাধান
+            কওমি মাদ্রাসার জন্য একটি পূর্ণ সমাধান
           </p>
           <img
             src="/QMMSoftIcon.svg"
@@ -102,7 +102,7 @@ const PrivacyPolicy = () => {
     //         className="mx-auto w-[16rem] md:w-[12rem] filter brightness-0 invert"
     //       />
     //       <p className="text-white text-xs md:text-sm mt-2 md:mt-3 font-lato">
-    //         কওমি মাদরাসার জন্য একটি পূর্ণ সমাধান
+    //         কওমি মাদ্রাসার জন্য একটি পূর্ণ সমাধান
     //       </p>
     //       <img
     //         src="/QMMSoftIcon.svg"

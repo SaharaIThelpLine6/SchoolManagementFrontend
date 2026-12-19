@@ -317,7 +317,7 @@ export const YearMonthManager = ({ onYearChange, onMonthChange, selectedYearId, 
               placeholder="যেমন: মুহাররম, জানুয়ারি, January..."
               className="w-full h-10 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
             />
-            <p className="text-xs text-slate-500 mt-1">আপনার মাদরাসার নিয়ম অনুযায়ী যেকোনো নাম লিখতে পারেন।</p>
+            <p className="text-xs text-slate-500 mt-1">আপনার মাদ্রাসার নিয়ম অনুযায়ী যেকোনো নাম লিখতে পারেন।</p>
           </div>
 
         </form>
