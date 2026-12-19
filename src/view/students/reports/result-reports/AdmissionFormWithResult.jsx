@@ -45,11 +45,19 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
         (item) => item.SessionID == query.session_id
     );
     const subjectSummary = reportData?.subjectSummary || {};
-    const subjectCount = Number(subjectSummary.SubSonkha || 0);
     const students = [...(reportData?.result || [])].sort((a, b) =>
         (Number(b.Total) || 0) - (Number(a.Total) || 0) ||
         (Number(a.UserCode) || 0) - (Number(b.UserCode) || 0)
     );
+    const subjectCount = Number(subjectSummary.SubSonkha || 0) ||
+        Array.from({ length: 14 }).reduce((count, _, index) => {
+            const slot = index + 1;
+            const student = students[0] || {};
+            return student[`Subject${slot}`] || student[`SubVal${slot}`] != null ||
+                student[`PassNumber${slot}`] != null
+                ? slot
+                : count;
+        }, 0);
 
     return (
         <div>
@@ -225,10 +233,10 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                                             {index + 1}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px]">
-                                                            {subjectSummary[`Subject${index + 1}`]}
+                                                            {subjectSummary[`Subject${index + 1}`] || maritData[`Subject${index + 1}`] || ""}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px] text-center">
-                                                            {subjectSummary[`PassNumber${index + 1}`]}
+                                                            {subjectSummary[`PassNumber${index + 1}`] ?? maritData[`PassNumber${index + 1}`] ?? ""}
                                                         </td>
                                                         <td className="border border-black pl-2 text-[16px] text-center">
                                                             {maritData[`SubVal${index + 1}`]}
@@ -256,10 +264,10 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                                                     {subIndex + 1}
                                                                 </td>
                                                                 <td className="border border-black pl-2 text-[16px]">
-                                                                    {subjectSummary[`Subject${subIndex + 1}`]}
+                                                                    {subjectSummary[`Subject${subIndex + 1}`] || maritData[`Subject${subIndex + 1}`] || ""}
                                                                 </td>
                                                                 <td className="border border-black pl-2 text-[16px] text-center">
-                                                                    {subjectSummary[`PassNumber${subIndex + 1}`]}
+                                                                    {subjectSummary[`PassNumber${subIndex + 1}`] ?? maritData[`PassNumber${subIndex + 1}`] ?? ""}
                                                                 </td>
                                                                 <td className="border border-black pl-2 text-[16px] text-center">
                                                                     {maritData[`SubVal${subIndex + 1}`]}

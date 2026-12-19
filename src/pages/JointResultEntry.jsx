@@ -22,7 +22,7 @@ const resultTypes = [
     number: '02',
     title: 'শতকরা হার পদ্ধতি',
     subtitle: 'নির্ধারিত শতাংশে চূড়ান্ত ফলাফল',
-    description: 'প্রতিটি পরীক্ষার ওজন নির্ধারণ করে চূড়ান্ত ফল তৈরি করুন।',
+    description: 'প্রতিটি পরীক্ষার পূর্ণমানের ভিত্তিতে প্রাপ্ত নম্বরকে ১০০ স্কেলে রূপান্তর করে নির্ধারিত ওজনে চূড়ান্ত ফল তৈরি করুন।',
   },
 ];
 
@@ -88,7 +88,6 @@ export default function JointResultEntry({ pageTitle }) {
   useEffect(() => {
     setSelectedExamIds([]);
     setJointExamId('');
-    setResultType('average');
     setWeights({});
     setShowReview(false);
     setHydratedScope('');

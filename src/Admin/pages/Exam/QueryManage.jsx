@@ -177,9 +177,17 @@ const QueryManage = ({ pageTitle }) => {
     // setSelectedRows([]); 
   }
   const exportDataset = async () => {
+    if (selectedRows.length === 0) {
+      alert("Database নির্বাচন করুন.");
+      return;
+    }
 
-    setDisableButton(true)
-    const confirmed = window.confirm("Are you sure you want to Run this Query?");
+    setDisableButton(true);
+    const confirmed = window.confirm("Database export শুরু করবেন?");
+    if (!confirmed) {
+      setDisableButton(false);
+      return;
+    }
     try {
       const response = await fetch(`${API_URL}/api/querymanage/export_databases`, {
         method: 'POST',
@@ -195,8 +203,19 @@ const QueryManage = ({ pageTitle }) => {
       const result = await response.json();
 
       if (response.ok) {
-        setDisableButton(false)
+        setDisableButton(false);
         console.log("Query Result:", result);
+        setQueryResult(result.results || []);
+        (result.results || []).forEach((item) => {
+          if (item.status === 'success' && item.downloadUrl) {
+            const link = document.createElement('a');
+            link.href = `${API_URL}${item.downloadUrl}`;
+            link.download = item.file;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          }
+        });
       } else {
         setDisableButton(false)
         console.error("Server Error:", result);
@@ -275,6 +294,7 @@ const QueryManage = ({ pageTitle }) => {
                         <th>ID</th>
                         <th>Database</th>
                         <th>Status</th>
+                        <th>Download</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -284,6 +304,18 @@ const QueryManage = ({ pageTitle }) => {
                             <td>{item.id}</td>
                             <td>{item.db}</td>
                             <td>{item.status}</td>
+                            <td>
+                              {item.status === 'success' && item.downloadUrl ? (
+                                <a
+                                  href={`${API_URL}${item.downloadUrl}`}
+                                  className="text-blue-600 underline"
+                                >
+                                  Download SQL
+                                </a>
+                              ) : (
+                                item.error || '-'
+                              )}
+                            </td>
                           </tr>
                         );
                       })}

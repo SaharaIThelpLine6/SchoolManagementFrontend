@@ -114,17 +114,10 @@ const StudentComplaint = ({ pageTitle }) => {
         //   id,
         //   SeeUnSee: 0,
         // };
-
         // await updateStatus(payload).unwrap();
-
         // Refetch data to update the status
         refetch();
-
-        showModal(
-          translate('View Student Complaint'),
-          'STUDENT_COMPLAINT_VIEW',
-          id
-        );
+        showModal(translate('View Student Complaint'), 'STUDENT_COMPLAINT_VIEW', id);
       } catch (error) {
         console.error('Failed to update complaint status', error);
       }
@@ -295,7 +288,7 @@ const StudentComplaint = ({ pageTitle }) => {
   //   );
 
   return (
-    <div className="font-lato bg-white p-6 md:p-4 rounded-xl shadow-lg">
+    <div className="font-default bg-white p-6 md:p-4 rounded-xl shadow-lg">
       <div className="w-full overflow-x-auto">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#e9edf4] py-5 sm:px-5 mb-6">
