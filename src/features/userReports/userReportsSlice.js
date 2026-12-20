@@ -15,7 +15,7 @@ export const userReportsSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: [],
+  tagTypes: ['AverageVReport', 'ResultSettingsDetails', 'AdmissionFormTemplate'],
   endpoints: (builder) => ({
     getUserReport: builder.query({
       query: ({
@@ -262,6 +262,29 @@ export const userReportsSlice = createApi({
 
     }),
 
+    // ---- ভর্তি ফরমের নিজের ডিজাইন (প্রবেশপত্রের আপলোডের মতোই)
+    getAdmissionFormTemplates: builder.query({
+      query: () => 'admission_form_templates',
+      providesTags: ['AdmissionFormTemplate'],
+    }),
+    // ⚠️ body টা FormData — Content-Type নিজে বসাবেন না
+    uploadAdmissionFormTemplate: builder.mutation({
+      query: (formData) => ({ url: 'admission_form_template', method: 'POST', body: formData }),
+      invalidatesTags: ['AdmissionFormTemplate'],
+    }),
+    updateAdmissionFormTemplate: builder.mutation({
+      query: ({ id, design, title }) => ({
+        url: `admission_form_template/${id}`,
+        method: 'PATCH',
+        body: { design, title },
+      }),
+      invalidatesTags: ['AdmissionFormTemplate'],
+    }),
+    deleteAdmissionFormTemplate: builder.mutation({
+      query: (id) => ({ url: `admission_form_template/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['AdmissionFormTemplate'],
+    }),
+
   }),
 });
 
@@ -276,4 +299,8 @@ export const {
   useGetEditDeleteRecordsQuery,
   usePostResultReportSettingsMutation,
   useGetResultSettingsDetailsQuery,
+  useGetAdmissionFormTemplatesQuery,
+  useUploadAdmissionFormTemplateMutation,
+  useUpdateAdmissionFormTemplateMutation,
+  useDeleteAdmissionFormTemplateMutation,
 } = userReportsSlice;

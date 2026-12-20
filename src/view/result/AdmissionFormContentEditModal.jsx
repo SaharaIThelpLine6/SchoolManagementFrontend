@@ -25,12 +25,8 @@ const AdmissionFormContentEditModal = () => {
             formData.append("Description1", content.Description1 || "");
             formData.append("Description2", content.Description2 || "");
 
-            // Only append if it's an actual File object
-            if (content.reportPadImage instanceof File) {
-                formData.append("ReportPadImage", content.reportPadImage);
-            } else if (content.templatePath) {
-                formData.append("TemplatePath", content.templatePath);
-            }
+            // ছবি এখানে আর বদলায় না (ডিজাইন বাছাই থেকে আসে) — আগের ছবি যেন মুছে না যায়
+            formData.append("KeepPadImage", "1");
 
 
             console.log(formData);
@@ -61,7 +57,7 @@ const AdmissionFormContentEditModal = () => {
                 session_id: 4,
                 subclass_id: 1,
                 exam_id: 5
-            }} ref={formRef} />
+            }} ref={formRef} showPadImage={false} />
             <div className="p-4 md:p-6 space-y-4 md:space-y-5">
                 <Button onClick={handelFromEdit}>
                     {translate("Save")}

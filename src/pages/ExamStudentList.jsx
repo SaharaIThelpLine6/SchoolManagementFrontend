@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { useForm, FormProvider, useWatch } from "react-hook-form";
 import DefaultSelect from "../components/Forms/DefaultSelect";
 import SvgIcon from "../components/icons/SvgIcon";
@@ -147,6 +147,54 @@ function HeaderChip({ label, value }) {
 const selectClass = "w-full border border-slate-300 rounded-xl px-3 py-2.5 text-base bg-white focus:outline-none focus:ring-2 focus:ring-[#6D3BEF]/30 focus:border-[#6D3BEF]";
 const inputClass = "border border-slate-300 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-[#6D3BEF]/30 focus:border-[#6D3BEF]";
 
+const PANEL_MIN_HEIGHT = 360;
+const PANEL_BOTTOM_GAP = 16;
+
+function useFillScreenHeight(ref) {
+  const [height, setHeight] = useState(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const media = window.matchMedia("(min-width: 1024px)");
+    const scroller = el.closest("main");
+
+    const measure = () => {
+      if (!media.matches) {
+        setHeight(null);
+        return;
+      }
+      // স্ক্রল যেখানেই থাকুক, পেজের একদম উপরে থাকলে প্যানেল কোথায় শুরু হতো সেটা ধরা হয়
+      const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
+      const top = el.getBoundingClientRect().top + scrollTop;
+      const padBottom = scroller ? parseFloat(getComputedStyle(scroller).paddingBottom) || 0 : 0;
+      const next = Math.max(
+        PANEL_MIN_HEIGHT,
+        Math.floor(window.innerHeight - top - padBottom - PANEL_BOTTOM_GAP)
+      );
+      setHeight((prev) => (prev === next ? prev : next));
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    media.addEventListener("change", measure);
+    // উপরের অংশের উচ্চতা বদলালে (সতর্কবার্তা আসা/যাওয়া) আবার মাপা
+    const observer = new ResizeObserver(measure);
+    let node = el.previousElementSibling;
+    while (node) {
+      observer.observe(node);
+      node = node.previousElementSibling;
+    }
+    return () => {
+      window.removeEventListener("resize", measure);
+      media.removeEventListener("change", measure);
+      observer.disconnect();
+    };
+  });
+
+  return height;
+}
+
 /* ---------------------------------------------------------
    List panel — বামে "যাদের ফি নিবেন", ডানে "ফি গ্রহণ করা হয়েছে"
    ⚠️ permission নিয়ে এই কম্পোনেন্ট কিছুই জানে না — ড্র্যাগ সবসময় চালু।
@@ -158,6 +206,7 @@ function ListPanel({
   filter, onFilterChange, totals, onDeductionChange, filterLabel, filterLabelColor,
   side, onRowDragStart, onRowDragEnd, onPanelDragOver, onPanelDragLeave, onPanelDrop,
   isDragTarget, draggingIds, emptyText, busy, editable, showStatChips, accent = "violet",
+  height,
 }) {
   const allChecked = rows.length > 0 && rows.every((r) => checkedSet.has(r.id));
 
@@ -176,6 +225,7 @@ function ListPanel({
       onDragOver={onPanelDragOver}
       onDragLeave={onPanelDragLeave}
       onDrop={onPanelDrop}
+      style={height ? { height } : undefined}
       className={`bg-white rounded-2xl shadow-sm border flex flex-col overflow-hidden w-full transition-all ${
         isDragTarget ? "border-[#6D3BEF] ring-4 ring-[#6D3BEF]/15" : "border-slate-200"
       }`}
@@ -226,7 +276,7 @@ function ListPanel({
         </div>
       </div>
 
-      <div className={`overflow-auto max-h-80 transition-opacity ${busy ? "opacity-60" : ""}`}>
+      <div className={`overflow-auto min-h-0 transition-opacity ${height ? "flex-1" : "max-h-[65vh]"} ${busy ? "opacity-60" : ""}`}>
         {/* ⭐ নতুন কলাম যোগ হওয়ায় min-w 620 → 680 */}
         <table className="w-full min-w-[680px] text-sm">
           <thead className="sticky top-0 bg-slate-50 text-[11px] font-semibold text-slate-500 tracking-wide z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.05)]">
@@ -364,6 +414,10 @@ function ListPanel({
 --------------------------------------------------------- */
 
 export default function ExamStudentList() {
+  // ⭐ দুই প্যানেলের উচ্চতা স্ক্রিনের বাকি জায়গা জুড়ে
+  const panelsRef = useRef(null);
+  const panelHeight = useFillScreenHeight(panelsRef);
+
   const [session, setSession] = useState(null);
   const [examId, setExamId] = useState(null);
   const [subClass, setSubClass] = useState(null);
@@ -853,7 +907,7 @@ export default function ExamStudentList() {
           </div>
         )}
 
-        <section className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4 items-start w-full">
+        <section ref={panelsRef} className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4 items-start w-full">
           <ListPanel
             title="যাদের ফি নিবেন তাদের নির্বাচন করুন"
             titleColor="text-slate-800"
@@ -881,6 +935,7 @@ export default function ExamStudentList() {
             editable
             showStatChips={showStatChips}
             accent="violet"
+            height={panelHeight}
           />
 
           {/* ⭐ বাম ↔ ডান মুভ করার অ্যারো বাটন */}
@@ -940,6 +995,7 @@ export default function ExamStudentList() {
             busy={busy}
             showStatChips={showStatChips}
             accent="cyan"
+            height={panelHeight}
           />
         </section>
 
