@@ -975,6 +975,7 @@ const useTranslate = () => {
     "2nd Signature": "২য় স্বাক্ষর",
     "3rd Signature": "৩য় স্বাক্ষর",
     "Download": "ডাউনলোড",
+    "SMS Balance": "এসএমএস ব্যালেন্স",
     "Buy Now": "ক্রয় করুন",
     "Are you sure?": "আপনি কি নিশ্চিত?",
     "This will remove the student from SMS list": "এসএমএস তালিকা থেকে শিক্ষার্থীকে মুছে ফেলবে।",
