@@ -7,7 +7,9 @@ import useTranslate from "../../../../utils/Translate";
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
-const AdmissionDynamicFormWithResult = forwardRef(({ query }, ref) => {
+// showPadImage={false} দিলে প্যাড ছবির অংশটা দেখায় না (ভর্তি ফরম প্রিন্ট পেজে
+// ছবি এখন ডিজাইন বাছাই থেকেই আসে)
+const AdmissionDynamicFormWithResult = forwardRef(({ query, showPadImage = true }, ref) => {
 
     const translate = useTranslate();
     const { data: getResultSettingsDetails } = useGetResultSettingsDetailsQuery();
@@ -91,6 +93,7 @@ const AdmissionDynamicFormWithResult = forwardRef(({ query }, ref) => {
                         <div ref={princepalTextRef}></div>
                     </div>
                     
+                    {showPadImage ? (<>
                     <FormProvider {...methods}>
                         <p className='mb-5 text-sm font-semibold text-gray-700 mt-9'>{translate("Madrasha Pad Image")} (A4 size)</p>
                         <div>
@@ -124,7 +127,7 @@ const AdmissionDynamicFormWithResult = forwardRef(({ query }, ref) => {
                             </div>
                         ))}
                     </div>
-
+                    </>) : null}
 
                     <p className='mb-5 text-sm font-semibold text-gray-700 mt-9'>{translate("Office Part text")}</p>
                     <div ref={refdiv}></div>
