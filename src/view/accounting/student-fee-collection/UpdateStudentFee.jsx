@@ -130,7 +130,10 @@ const UpdateStudentFee = () => {
 
   // ✅ FIXED: Single useEffect for logo
   useEffect(() => {
-    if (studentFeeUpdateData?.Image?.data) {
+    // ✅ আগে RustFS (ImageUrl), না থাকলে পুরনো binary
+    if (studentFeeUpdateData?.ImageUrl) {
+      setLogo(studentFeeUpdateData.ImageUrl);
+    } else if (studentFeeUpdateData?.Image?.data) {
       const buffer = Buffer.from(studentFeeUpdateData.Image.data);
       const base64String = buffer.toString('base64');
       const imageSrc = `data:image/png;base64,${base64String}`;

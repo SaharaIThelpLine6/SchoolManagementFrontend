@@ -24,7 +24,9 @@ const PdfHeader = ({ admissionFormImage }) => {
   }, [institutionInfo]);
 
   useEffect(() => {
-    if (admissionFormImage) {
+    if (typeof admissionFormImage === 'string') {
+      setLogoAdmissionImage(admissionFormImage); // ✅ RustFS লিংক
+    } else if (admissionFormImage) {
       const bufferAdmissionImage = Buffer.from(admissionFormImage);
       const base64StringAdmissionImage =
         bufferAdmissionImage.toString('base64');

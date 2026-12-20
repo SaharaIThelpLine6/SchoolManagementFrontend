@@ -237,9 +237,10 @@ export default function UserPanel({ children }) {
                   <Link to={`/${schoolid}/dashboard/profile-details`}>
                     <img
                       src={
-                        userDetails?.Image
+                        userDetails?.ImageUrl ||
+                        (userDetails?.Image
                           ? bufferConveter(userDetails?.Image)
-                          : avatar
+                          : avatar)
                       }
                       className="w-12 h-12 max-w-12 object-cover border-2 border-green-600 rounded-full"
                       alt="profile"

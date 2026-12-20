@@ -182,6 +182,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           MotherName: user.MotherName || '',
           Mobile1: user.Mobile1 || '',
           UserImage: user.UserImage || '',
+          ImageUrl: user.ImageUrl || '', // ✅ RustFS ছবির URL (না থাকলে binary থেকে দেখাবে)
           ClassName: classInfo.ClassName || '',
           SessionName: sessionInfo.SessionName || '',
           BloodGroup: user.BloodGroup || '',

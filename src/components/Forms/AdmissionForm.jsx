@@ -197,7 +197,10 @@ const AdmissionForm = ({ userId }) => {
     reset(formData);
 
     // ✅ Set student photo if available
-    if (studentData?.Image?.data) {
+    // ✅ আগে RustFS (ImageUrl), না থাকলে পুরনো binary
+    if (studentData?.ImageUrl) {
+      setLogo(studentData.ImageUrl);
+    } else if (studentData?.Image?.data) {
       const buffer = Buffer.from(studentData.Image.data);
       const base64String = buffer.toString('base64');
       const imageSrc = `data:image/png;base64,${base64String}`;

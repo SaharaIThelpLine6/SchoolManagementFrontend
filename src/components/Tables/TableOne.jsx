@@ -306,10 +306,11 @@ const TableOne = () => {
                 brandData.map((brand, key) => {
                   const imageBuffer = brand?.UserImage?.Image;
 
-                  // ✅ real DB image থাকলে data URL, নাহলে null
-                  let imageSrc = null;
+                  // ✅ আগে RustFS (ImageUrl), না থাকলে DB-র পুরনো binary, নাহলে null
+                  let imageSrc = brand?.ImageUrl || null;
 
                   if (
+                    !imageSrc &&
                     imageBuffer?.type === "Buffer" &&
                     Array.isArray(imageBuffer?.data) &&
                     imageBuffer.data.length > 0
