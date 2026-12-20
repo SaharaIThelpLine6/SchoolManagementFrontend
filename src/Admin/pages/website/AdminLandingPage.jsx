@@ -22,7 +22,7 @@ const getImageUrl = (photoPath) => {
 /* An icon value can be one of three things:
    image -> an uploaded file or a URL
    class -> an icon font class such as "ti ti-book"
-   text  -> an emoji or plain characters                                 */
+   text  -> an emoji or plain characters */
 const getIconKind = (value) => {
   const val = String(value || "").trim();
   if (!val) return "none";
