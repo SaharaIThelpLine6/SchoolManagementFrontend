@@ -216,7 +216,7 @@ const RR_UI = {
     date: 'তারিখ',
     time: 'সময়',
     classCol: 'শ্রেণি',
-    routineOf: (exam, session) => `${exam} ${session} ইং এর রুটিন`,
+    routineOf: (exam, session) => `${exam} ${session} এর রুটিন`,
     routineTitle: 'পরীক্ষার রুটিন',
     note: 'বি:দ্র:',
     principal: 'মুহতামিম/প্রধান শিক্ষক',
