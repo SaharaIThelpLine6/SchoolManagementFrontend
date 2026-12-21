@@ -1,3 +1,9 @@
+/* মাপ প্রিন্ট সেটিংয়ের স্লাইডার থেকে আসে (--routine-logo-scale, --routine-sign-scale) */
+article.routine-document {
+  --routine-logo: calc(76px * var(--routine-logo-scale, 1));
+  --routine-sign: var(--routine-sign-scale, 1);
+}
+
 /* ---------- Header: logo firmly on the far left, text centered ---------- */
 article.routine-document .routine-document__header {
   display: flex !important;
@@ -8,16 +14,18 @@ article.routine-document .routine-document__header {
   gap: 10px !important;
   margin: 0 0 6px !important;
   padding: 0 0 6px !important;
+  /* লোগোর চেয়ে লেখা কম উঁচু হলেও লোগো যেন দাগে না লাগে */
+  min-height: calc(var(--routine-logo) + 8px) !important;
   position: relative !important;
   /* লোগোকে অ্যাবসোলিউট করার জন্য পজিশন রিলেটিভ */
 }
 
 article.routine-document .routine-document__logo,
 article.routine-document .routine-document__monogram {
-  width: 55px !important;
+  width: var(--routine-logo) !important;
   /* ছবির মতো একটু বড় করা হলো */
-  height: 55px !important;
-  min-width: 55px !important;
+  height: var(--routine-logo) !important;
+  min-width: var(--routine-logo) !important;
   margin: 0 !important;
   object-fit: contain;
   flex-shrink: 0;
@@ -45,9 +53,9 @@ article.routine-document .routine-document__header-text {
   gap: 2px;
   width: 100%;
   /* পুরো জায়গা নেবে */
-  padding-left: 65px;
+  padding-left: calc(var(--routine-logo) + 10px);
   /* বাম দিকের লোগোর সাথে ওভারল্যাপ এড়াতে প্যাডিং */
-  padding-right: 65px;
+  padding-right: calc(var(--routine-logo) + 10px);
   /* ডান দিকেও সমান প্যাডিং যাতে টেক্সট পুরোপুরি সেন্টারে থাকে */
 }
 
@@ -64,6 +72,25 @@ article.routine-document .routine-document__header p {
   padding: 0 !important;
   font-size: 11px !important;
   line-height: 1.3 !important;
+}
+
+/* ---------- স্বাক্ষর: সব ছবি একই মাপের ঘরে, দাগের ঠিক উপরে ---------- */
+article.routine-document .routine-document__signatures > div {
+  width: max(160px, calc(150px * var(--routine-sign))) !important;
+}
+
+article.routine-document .routine-document__signature-image {
+  height: calc(60px * var(--routine-sign)) !important;
+  padding-bottom: 2px !important;
+}
+
+article.routine-document .routine-document__signature-image img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: calc(150px * var(--routine-sign)) !important;
+  max-height: none !important;
+  object-fit: contain;
+  object-position: center bottom;
 }
 
 /* ---------- Title Section (পরীক্ষার রুটিন বক্স) ---------- */

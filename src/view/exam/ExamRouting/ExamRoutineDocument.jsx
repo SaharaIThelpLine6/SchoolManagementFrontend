@@ -1,5 +1,6 @@
 import { Buffer } from 'buffer';
 import PropTypes from 'prop-types';
+import useTrimmedImage from '../../../utils/useTrimmedImage';
 import './ExamRoutineDocument.compact.css';
 
 const bn = (value) => String(value ?? '').replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[digit]);
@@ -34,6 +35,14 @@ const signatureLineStyle = {
   height: 0,
   margin: '2px 0 3px',
   borderTop: '1px solid #333',
+};
+
+// আপলোড করা স্বাক্ষরে চারপাশে অনেক ফাঁকা থাকলে ছাপায় খুব ছোট আসে, তাই ছেঁটে দেখাই
+const SignatureImage = ({ src, alt }) => <img src={useTrimmedImage(src)} alt={alt} />;
+
+SignatureImage.propTypes = {
+  src: PropTypes.string.isRequired,
+  alt: PropTypes.string.isRequired,
 };
 
 const ExamRoutineDocument = ({ details = {}, institution = {} }) => {
@@ -128,7 +137,7 @@ const ExamRoutineDocument = ({ details = {}, institution = {} }) => {
         {signatures.map((signature) => (
           <div key={signature.label} style={{ minWidth: SIGNATURE_MIN_WIDTH }}>
             <div className="routine-document__signature-image">
-              {signature.image && <img src={signature.image} alt={`${signature.label} এর স্বাক্ষর`} />}
+              {signature.image && <SignatureImage src={signature.image} alt={`${signature.label} এর স্বাক্ষর`} />}
             </div>
             {/* Signature underline */}
             <div className="routine-document__signature-line" style={signatureLineStyle} aria-hidden="true" />

@@ -2636,6 +2636,7 @@ import { useGetInstitutionInfoQuery } from "../../../features/settings/settingsQ
 import bnBijoy2Unicode, { convertOnLanguageChange } from "../../../utils/conveter";
 import { Buffer } from "buffer";
 import ScaledPreview from "../../../components/ScaledPreview";
+import useTrimmedImage from "../../../utils/useTrimmedImage";
 
 /* ═══════════════════════════════════════════════════════════
    LANGUAGE
@@ -2730,6 +2731,8 @@ const TRANSLATIONS = {
         fontSize: "ফন্ট সাইজ",
         fontSizeNote: "প্রিভিউ ও প্রিন্টের সব লেখা একসাথে ছোট/বড় হবে।",
         fontReset: "১০০%-এ ফিরুন",
+        signSize: "স্বাক্ষরের মাপ",
+        signSizeNote: "স্বাক্ষর ছোট/বড় হবে, দরকার হলে পেজে সারি কমে নতুন পেজ হবে।",
     },
     en: {
         totalExaminees: "Total Examinees",
@@ -3361,6 +3364,18 @@ const HEADER_GAP = 8;
 const FOOTER_RESERVE = 20;
 const SAFETY = 8;
 const SIGNATURE_H = 130;
+const SIGNATURE_IMG_W = 150; // ১০০% মাপে স্বাক্ষরের ছবির ঘর
+const SIGNATURE_IMG_H = 52;
+const SIGN_SCALE_MIN = 50;
+const SIGN_SCALE_MAX = 180;
+const SIGN_SCALE_STEP = 10;
+const DEFAULT_SIGN_SCALE = 100;
+const clampSign = (v) => Math.min(SIGN_SCALE_MAX, Math.max(SIGN_SCALE_MIN, v));
+const getSignImgH = (scale) => Math.round((SIGNATURE_IMG_H * scale) / 100);
+// আগে উপরের ফাঁকা জায়গা কাজে লাগে, তাতে না আঁটলে তবেই স্বাক্ষর অংশ লম্বা হয়
+// ২০ = উপরের দাগ ও ফাঁকা + ড্যাশ দাগ, ৩৮ = নাম ও তারিখের দুই লাইন (১০০% ফন্টে)
+const getSignatureH = (scale, fontScale) =>
+    Math.max(SIGNATURE_H, 20 + getSignImgH(scale) + Math.ceil((38 * fontScale) / 100));
 const SIGNATURE_MARGIN = 14;
 const ROW_H_NORMAL = 24;
 const ROW_H_EXTRA = 32;
@@ -3417,6 +3432,7 @@ const LS_PAGE_OPTS = "resultSheetPageOptions";
 const LS_PAPER = "resultSheetPaperSize";
 const LS_ORIENTATION = "resultSheetOrientation";
 const LS_FONT_SCALE = "resultSheetFontScale";
+const LS_SIGN_SCALE = "resultSheetSignScale";
 const LS_NAME_WEIGHT = "resultSheetNameWeight";
 const LS_NAME_SIZE = "resultSheetNameSize";
 const LS_SHORT_ADDR = "resultSheetShowShortAddress";
@@ -3452,6 +3468,14 @@ const loadFontScale = () => {
     return DEFAULT_FONT_SCALE;
 };
 
+const loadSignScale = () => {
+    try {
+        const n = Number(localStorage.getItem(LS_SIGN_SCALE));
+        if (Number.isFinite(n) && n > 0) return clampSign(n);
+    } catch (e) { }
+    return DEFAULT_SIGN_SCALE;
+};
+
 const loadNameSize = () => {
     try {
         const n = Number(localStorage.getItem(LS_NAME_SIZE));
@@ -3477,21 +3501,29 @@ const loadStr = (key, options, fallback) => {
 /* ═══════════════════════════════════════════════════════════
    SIGNATURE
    ═══════════════════════════════════════════════════════════ */
-function SignatureSection({ C, fs, dateText, dateLabel, NajemName, PrincipalName, najem, principal }) {
+// আপলোড করা স্বাক্ষরের চারপাশের ফাঁকা অংশ ছেঁটে দেখাই, নইলে ছাপায় খুব ছোট আসে
+function SignatureImage({ src, style }) {
+    const trimmed = useTrimmedImage(src);
+    return trimmed ? <img src={trimmed} alt="signature" style={style} /> : null;
+}
+
+function SignatureSection({ C, fs, scale, height, dateText, dateLabel, NajemName, PrincipalName, najem, principal }) {
     const signatureBox = {
         flex: 1, maxWidth: "280px", display: "flex",
         flexDirection: "column", alignItems: "center", textAlign: "center",
     };
+    const imgW = Math.round((SIGNATURE_IMG_W * scale) / 100);
+    const imgH = getSignImgH(scale);
     const sigImgWrap = {
-        height: "52px", display: "flex", alignItems: "flex-end",
+        width: `${imgW}px`, height: `${imgH}px`, display: "flex", alignItems: "flex-end",
         justifyContent: "center", marginBottom: "0px",
     };
     const sigImg = {
-        maxHeight: "52px", maxWidth: "150px", objectFit: "contain",
+        width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom",
         mixBlendMode: "multiply", userSelect: "none", pointerEvents: "none",
     };
     const dashedLine = {
-        width: "180px", borderTop: `1px dashed ${C.border}`,
+        width: `${Math.max(180, imgW)}px`, borderTop: `1px dashed ${C.border}`,
         marginTop: "2px", marginBottom: "3px",
     };
 
@@ -3501,16 +3533,16 @@ function SignatureSection({ C, fs, dateText, dateLabel, NajemName, PrincipalName
             borderTop: `2px solid ${C.primary}`,
             display: "flex", justifyContent: "space-between",
             alignItems: "flex-end", gap: "24px",
-            height: `${SIGNATURE_H}px`, boxSizing: "border-box", overflow: "hidden",
+            height: `${height}px`, boxSizing: "border-box", overflow: "hidden",
         }}>
             <div style={signatureBox}>
-                <div style={sigImgWrap}><img src={principal} alt="signature" style={sigImg} /></div>
+                <div style={sigImgWrap}><SignatureImage src={principal} style={sigImg} /></div>
                 <div style={dashedLine} />
                 <p style={{ margin: 0, fontSize: fs(13), fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{PrincipalName}</p>
                 <p style={{ margin: "2px 0 0", fontSize: fs(12), fontWeight: 600, color: C.text }}>{dateLabel} : {dateText}</p>
             </div>
             <div style={signatureBox}>
-                <div style={sigImgWrap}><img src={najem} alt="signature" style={sigImg} /></div>
+                <div style={sigImgWrap}><SignatureImage src={najem} style={sigImg} /></div>
                 <div style={dashedLine} />
                 <p style={{ margin: 0, fontSize: fs(13), fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{NajemName}</p>
                 <p style={{ margin: "2px 0 0", fontSize: fs(12), fontWeight: 600, color: C.text }}>{dateLabel} : {dateText}</p>
@@ -3541,6 +3573,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     const [paperSize, setPaperSize] = useState(() => loadStr(LS_PAPER, PAPER_OPTIONS, DEFAULT_PAPER));
     const [orientation, setOrientation] = useState(() => loadStr(LS_ORIENTATION, ORIENTATION_OPTIONS, DEFAULT_ORIENTATION));
     const [fontScale, setFontScale] = useState(loadFontScale);
+    const [signScale, setSignScale] = useState(loadSignScale);
     // ✅ শিক্ষার্থীর নামের সেটিং
     const [nameWeight, setNameWeight] = useState(() => loadStr(LS_NAME_WEIGHT, NAME_WEIGHT_OPTIONS, DEFAULT_NAME_WEIGHT) );
     const [nameSize, setNameSize] = useState(loadNameSize);
@@ -3562,6 +3595,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     useEffect(() => { localStorage.setItem(LS_PAPER, paperSize); }, [paperSize]);
     useEffect(() => { localStorage.setItem(LS_ORIENTATION, orientation); }, [orientation]);
     useEffect(() => { localStorage.setItem(LS_FONT_SCALE, String(fontScale)); }, [fontScale]);
+    useEffect(() => { localStorage.setItem(LS_SIGN_SCALE, String(signScale)); }, [signScale]);
     useEffect(() => { localStorage.setItem(LS_NAME_WEIGHT, nameWeight); }, [nameWeight]);
     useEffect(() => { localStorage.setItem(LS_NAME_SIZE, String(nameSize)); }, [nameSize]);
     useEffect(() => { localStorage.setItem(LS_SHORT_ADDR, String(showShortAddr)); }, [showShortAddr]);
@@ -3949,7 +3983,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             const top = isShort
                 ? (headerOn ? SHORT_HEADER_H + HEADER_GAP : 0) + SHORT_THEAD_H
                 : (headerOn ? HEADER_H + HEADER_GAP : 0) + THEAD_H;
-            const sig = sigOn ? SIGNATURE_H + SIGNATURE_MARGIN : 0;
+            const sig = sigOn ? getSignatureH(signScale, fontScale) + SIGNATURE_MARGIN : 0;
             return PAGE_H - top - sig - FOOTER_RESERVE - SAFETY;
         };
 
@@ -4029,7 +4063,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         }
 
         return infos;
-    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize]);
+    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize, signScale]);
 
     const pages = useMemo(() => pagesInfo.map((p) => p.students), [pagesInfo]);
 
@@ -4642,6 +4676,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             <SignatureSection
                 C={C}
                 fs={fs}
+                scale={signScale}
+                height={getSignatureH(signScale, fontScale)}
                 dateText={dateText}
                 dateLabel={t.date}
                 PrincipalName={institutionInfo?.PrincipalName}
@@ -4735,6 +4771,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     const changeFontScale = (delta) => setFontScale((p) => clampFont(p + delta));
     const resetFontScale = () => setFontScale(DEFAULT_FONT_SCALE);
 
+    const changeSignScale = (value) => setSignScale(clampSign(value));
+
     const changeNameSize = (delta) => setNameSize((p) => clampNameSize(p + delta));
     const resetNameSettings = () => {
         setNameSize(DEFAULT_NAME_SIZE);
@@ -4793,6 +4831,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                 onChange={changeFontScale}
                 onReset={resetFontScale}
             />
+            <SignatureSizeSettings t={tUI} num={numUI} value={signScale} onChange={changeSignScale} />
             <PrintSettings
                 t={tUI}
                 colorMode={colorMode}
@@ -5030,6 +5069,38 @@ const FontSizeSettings = ({ t, num, value, onChange, onReset }) => {
                 </button>
             </div>
             <p className="text-[10px] text-slate-400 leading-snug">{t.fontSizeNote}</p>
+        </div>
+    );
+};
+
+// ✅ স্বাক্ষরের ছবি ছোট/বড়
+const SignatureSizeSettings = ({ t, num, value, onChange }) => {
+    const btnCls =
+        "w-8 h-8 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold " +
+        "hover:bg-emerald-50 hover:border-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed " +
+        "transition-colors flex items-center justify-center select-none";
+    return (
+        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-slate-700 leading-tight">{t.signSize}</p>
+                {value !== DEFAULT_SIGN_SCALE && (
+                    <button type="button" onClick={() => onChange(DEFAULT_SIGN_SCALE)}
+                        className="px-2 py-1 rounded-md text-[10px] font-semibold text-slate-500 bg-slate-100 hover:bg-slate-200">
+                        {t.fontReset}
+                    </button>
+                )}
+            </div>
+            <div className="flex items-center gap-2">
+                <button type="button" className={btnCls} disabled={value <= SIGN_SCALE_MIN}
+                    onClick={() => onChange(value - SIGN_SCALE_STEP)} aria-label={`${t.signSize} −`}>−</button>
+                <input type="range" className="flex-1 min-w-0 accent-emerald-600 cursor-pointer"
+                    min={SIGN_SCALE_MIN} max={SIGN_SCALE_MAX} step={SIGN_SCALE_STEP} value={value}
+                    onChange={(e) => onChange(Number(e.target.value))} aria-label={t.signSize} />
+                <button type="button" className={btnCls} disabled={value >= SIGN_SCALE_MAX}
+                    onClick={() => onChange(value + SIGN_SCALE_STEP)} aria-label={`${t.signSize} +`}>+</button>
+                <span className="w-11 text-end text-sm font-bold text-emerald-700">{num(value)}%</span>
+            </div>
+            <p className="text-[10px] text-slate-400 leading-snug">{t.signSizeNote}</p>
         </div>
     );
 };
