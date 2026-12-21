@@ -156,7 +156,7 @@ export const TemplateGalleryModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/50 p-4 overflow-y-auto print:hidden"
+      className="fixed inset-0 z-[110] flex items-start justify-center bg-black/50 p-4 overflow-y-auto print:hidden"
       onClick={onClose}
     >
       <div

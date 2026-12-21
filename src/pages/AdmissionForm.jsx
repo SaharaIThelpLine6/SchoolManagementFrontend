@@ -339,8 +339,7 @@ const AdmissionForm = ({ pageTitle }) => {
             window.print();
             return;
         }
-        handleSubmit(
-            (formData) => {
+        handleSubmit((formData) => {
                 onSubmit(formData);
                 setPendingPrint(true);
             },

@@ -222,7 +222,7 @@ const AdmissionTemplateUpload = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/60 p-4 overflow-y-auto print:hidden"
+      className="fixed inset-0 z-[120] flex items-start justify-center bg-black/60 p-4 overflow-y-auto print:hidden"
       onClick={() => !busy && onClose?.()}
     >
       <div

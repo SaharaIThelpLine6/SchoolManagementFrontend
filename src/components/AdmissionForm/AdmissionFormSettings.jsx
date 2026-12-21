@@ -143,14 +143,14 @@ const AdmissionFormSettings = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 print:hidden sm:p-4"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-3 print:hidden sm:p-4"
       onClick={() => !busy && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="ফরম সেটিং"
-        className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-gray-50 font-SolaimanLipi shadow-2xl"
+        className="flex max-h-[calc(100dvh-32px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-gray-50 font-SolaimanLipi shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-gray-200 bg-white px-5 py-3.5">
