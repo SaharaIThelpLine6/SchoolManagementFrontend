@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FORM_H, FORM_W } from '../../Data/admissionFormTemplateConfig';
+import { DEFAULT_SETUP, FORM_H, FORM_W, applySetup } from '../../Data/admissionFormTemplateConfig';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -70,6 +70,9 @@ const DottedLine = ({ color, width = 110 }) => (
   />
 );
 
+/** একটা অংশ উপরে-নিচে সরানো — বাড়তি ফাঁকা জায়গা, ঋণাত্মক হলে উপরে টানে */
+const Gap = ({ v }) => (v ? <div aria-hidden style={v > 0 ? { height: v } : { marginTop: v }} /> : null);
+
 export const AdmissionFormBody = ({
   student = {},
   report = {},
@@ -78,6 +81,7 @@ export const AdmissionFormBody = ({
   residentials = [],
   theme: t,
   showHeader = true,
+  setup = DEFAULT_SETUP,
 }) => {
   const summary = report.subjectSummary || {};
   const count = getSubjectCount(summary, student);
@@ -105,14 +109,14 @@ export const AdmissionFormBody = ({
 
   const subjectRow = (i) => (
     <tr key={i}>
-      <td className="text-center text-[16px] px-1" style={cell}>{i + 1}</td>
-      <td className="text-[16px] px-2" style={cell}>
+      <td className="text-center text-[length:var(--afm-table)] px-1" style={cell}>{i + 1}</td>
+      <td className="text-[length:var(--afm-table)] px-2" style={cell}>
         {summary[`Subject${i + 1}`] || student[`Subject${i + 1}`] || ''}
       </td>
-      <td className="text-center text-[16px] px-1" style={cell}>
+      <td className="text-center text-[length:var(--afm-table)] px-1" style={cell}>
         {summary[`PassNumber${i + 1}`] ?? student[`PassNumber${i + 1}`] ?? ''}
       </td>
-      <td className="text-center text-[16px] px-1" style={cell}>{student[`SubVal${i + 1}`] ?? ''}</td>
+      <td className="text-center text-[length:var(--afm-table)] px-1" style={cell}>{student[`SubVal${i + 1}`] ?? ''}</td>
     </tr>
   );
 
@@ -120,7 +124,7 @@ export const AdmissionFormBody = ({
     <thead>
       <tr>
         {['ক্র:', 'কিতাবের নাম', 'পাশ নম্বর', 'প্রাপ্ত নম্বর'].map((h) => (
-          <th key={h} className="p-1.5 text-center text-[15px] font-bold" style={th}>
+          <th key={h} className="p-1.5 text-center text-[length:var(--afm-table-head)] font-bold" style={th}>
             {h}
           </th>
         ))}
@@ -129,20 +133,34 @@ export const AdmissionFormBody = ({
   );
 
   const bandHeader = t.headerStyle === 'band';
+  const showLogo = Boolean(logoSrc) && setup.showLogo;
+  // হেডারের সব অংশ বন্ধ থাকলে খালি বাক্স বা দাগও থাকবে না
+  const headerOn = showHeader && (setup.showLogo || setup.showName || setup.showAddress || setup.showPhone);
 
   return (
-    <div style={{ color: t.text }}>
+    <div
+      style={{
+        color: t.text,
+        // লেখার মাপ — "ফরম সেটিং" থেকে
+        '--afm-text': `${setup.textSize}px`,
+        '--afm-info': `${setup.infoSize}px`,
+        '--afm-info-sm': `${setup.infoSize - 2}px`,
+        '--afm-info-xs': `${setup.infoSize - 4}px`,
+        '--afm-table': `${setup.tableSize}px`,
+        '--afm-table-head': `${setup.tableSize - 1}px`,
+      }}
+    >
       {/* ------------------------------------------------------- হেডার */}
-      {showHeader ? (
+      {headerOn ? (
         <div
-          className="relative text-center min-h-[92px] pb-2 mb-1"
+          className={`relative text-center pb-2 mb-1 ${showLogo ? 'min-h-[92px]' : ''}`}
           style={
             bandHeader
               ? { background: t.bandBg, color: t.bandText, borderRadius: t.radius, padding: '12px 100px' }
               : { borderBottom: `2px solid ${t.accent}` }
           }
         >
-          {logoSrc ? (
+          {showLogo ? (
             <img
               className="absolute h-[78px] w-[78px] object-contain"
               style={{
@@ -160,24 +178,31 @@ export const AdmissionFormBody = ({
               }}
             />
           ) : null}
-          <h1 className="text-[26px] font-bold leading-tight" style={{ color: t.nameColor }}>
-            {institution?.InstitutionName}
-          </h1>
-          <p className="text-[15px] my-[3px]" style={{ color: t.subColor }}>{institution?.Address}</p>
-          <p className="text-[15px]" style={{ color: t.subColor }}>{institution?.ContactNumber}</p>
+          {setup.showName ? (
+            <h1 className="font-bold leading-tight" style={{ color: t.nameColor, fontSize: setup.nameSize }}>
+              {institution?.InstitutionName}
+            </h1>
+          ) : null}
+          {setup.showAddress ? (
+            <p className="my-[3px]" style={{ color: t.subColor, fontSize: setup.addressSize }}>{institution?.Address}</p>
+          ) : null}
+          {setup.showPhone ? (
+            <p style={{ color: t.subColor, fontSize: setup.addressSize }}>{institution?.ContactNumber}</p>
+          ) : null}
         </div>
       ) : null}
 
       {/* ------------------------------------------ বিগত / বর্তমান তথ্য */}
       <div className="pt-4">
+        <Gap v={setup.gapInfo} />
         <div className="flex justify-between gap-[30px] items-center mb-5 flex-nowrap">
           <div className="w-full pt-5 px-3 pb-3 relative self-start" style={box}>
             <div className="absolute top-[1px] left-1/2 -translate-x-1/2 -translate-y-1/2" style={label}>
-              <p className="text-[13px] py-0.5 px-4 whitespace-nowrap">বিগত তথ্য</p>
+              <p className="text-[length:var(--afm-info-xs)] py-0.5 px-4 whitespace-nowrap">বিগত তথ্য</p>
             </div>
-            <p className="text-[15px] mt-1 mb-2">শ্রেণি/জামাত: {report.SubClass}</p>
-            <p className="text-[15px] mt-1 mb-2">শিক্ষাবর্ষ: {student.SessionName}</p>
-            <p className="text-[15px] mt-1">আইডি নং: {student.UserCode}</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1 mb-2">শ্রেণি/জামাত: {report.SubClass}</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1 mb-2">শিক্ষাবর্ষ: {student.SessionName}</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1">আইডি নং: {student.UserCode}</p>
           </div>
 
           <div
@@ -190,21 +215,21 @@ export const AdmissionFormBody = ({
               boxShadow: t.titleShadow ? `5px 5px 0 0 ${t.accent}` : 'none',
             }}
           >
-            <p className="text-[22px] font-bold whitespace-nowrap">ভর্তির ফরম</p>
+            <p className="font-bold whitespace-nowrap" style={{ fontSize: setup.titleSize }}>ভর্তির ফরম</p>
           </div>
 
           <div className="w-full pt-5 px-3 pb-3 relative" style={box}>
             <div className="absolute top-[1px] left-1/2 -translate-x-1/2 -translate-y-1/2" style={label}>
-              <p className="text-[13px] py-0.5 px-4 whitespace-nowrap">বর্তমান তথ্য</p>
+              <p className="text-[length:var(--afm-info-xs)] py-0.5 px-4 whitespace-nowrap">বর্তমান তথ্য</p>
             </div>
-            <p className="text-[15px] mt-1">শ্রেণি/জামাত:</p>
-            <p className="text-[15px] mt-1">শিক্ষাবর্ষ:</p>
-            <p className="text-[15px] mt-1">আইডি নং:</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1">শ্রেণি/জামাত:</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1">শিক্ষাবর্ষ:</p>
+            <p className="text-[length:var(--afm-info-sm)] mt-1">আইডি নং:</p>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
               {(residentials || [])
                 .filter((r) => r.RDID !== 4)
                 .map((r) => (
-                  <li key={r.RDID} className="text-[13px] flex gap-[5px] items-center">
+                  <li key={r.RDID} className="text-[length:var(--afm-info-xs)] flex gap-[5px] items-center">
                     {r.ResidentialName}
                     <Tick on={student.ResidentialStatusId === r.RDID} color={t.accent} />
                   </li>
@@ -217,14 +242,14 @@ export const AdmissionFormBody = ({
         <div className="flex items-center justify-between">
           {['ফরম নং :', 'ভর্তি নং :'].map((txt) => (
             <div key={txt} className="flex items-center gap-2">
-              <p className="text-[17px]">{txt}</p>
+              <p className="text-[length:var(--afm-text)]">{txt}</p>
               <div className="h-[28px] w-[100px]" style={{ border: `1px solid ${t.accent}`, borderRadius: t.radius ? 4 : 0 }} />
             </div>
           ))}
           <div className="flex items-center gap-[16px]">
             {['সচ্ছল', 'এতিম', 'গরিব', 'অসহায়'].map((txt) => (
               <div key={txt} className="flex gap-1.5 items-center">
-                <p className="text-[17px]">{txt}</p>
+                <p className="text-[length:var(--afm-text)]">{txt}</p>
                 <Tick color={t.accent} />
               </div>
             ))}
@@ -232,9 +257,10 @@ export const AdmissionFormBody = ({
         </div>
 
         {/* ---------------------------------------------- আবেদনের লেখা */}
+        <Gap v={setup.gapApply} />
         {formSettings.Description1 ? (
           <div
-            className="text-[17px] mb-2 mt-3 leading-[30px] editor_block"
+            className="text-[length:var(--afm-text)] mb-2 mt-3 leading-[1.765] editor_block"
             dangerouslySetInnerHTML={{ __html: String(formSettings.Description1) }}
           />
         ) : (
@@ -242,6 +268,7 @@ export const AdmissionFormBody = ({
         )}
 
         {/* ---------------------------------------------- শিক্ষার্থীর তথ্য */}
+        <Gap v={setup.gapStudent} />
         <div className="flex gap-3 flex-nowrap font-bold">
           <div className="w-[45%] px-4 py-2" style={box}>
             {[
@@ -252,7 +279,7 @@ export const AdmissionFormBody = ({
               ['জন্ম নিবন্ধন নং', student.NIDNO],
               ['অভিভাবকের মোবাইল', student.Mobile1],
             ].map(([k, v]) => (
-              <p key={k} className="text-[17px] leading-[20px] whitespace-nowrap mb-3">
+              <p key={k} className="text-[length:var(--afm-info)] leading-[1.18] whitespace-nowrap mb-3">
                 {k}: {v ?? ''}
               </p>
             ))}
@@ -276,13 +303,13 @@ export const AdmissionFormBody = ({
             ].map((a, idx) => (
               <div key={a.head}>
                 <div className={`text-center mb-2 ${idx ? 'mt-1' : ''}`} style={{ borderBottom: `2px solid ${t.accent}` }}>
-                  <p className="text-[17px] mb-1" style={{ color: t.accent }}>{a.head}</p>
+                  <p className="text-[length:var(--afm-info)] mb-1" style={{ color: t.accent }}>{a.head}</p>
                 </div>
                 <div className="grid grid-cols-2">
-                  <p className="text-[17px] mb-2">গ্রাম/মহল্লা: {a.vill ?? ''}</p>
-                  <p className="text-[17px] mb-2">ডাক: {a.post ?? ''}</p>
-                  <p className="text-[17px] mb-2">থানা: {a.thana ?? ''}</p>
-                  <p className="text-[17px] mb-2">জেলা: {a.district ?? ''}</p>
+                  <p className="text-[length:var(--afm-info)] mb-2">গ্রাম/মহল্লা: {a.vill ?? ''}</p>
+                  <p className="text-[length:var(--afm-info)] mb-2">ডাক: {a.post ?? ''}</p>
+                  <p className="text-[length:var(--afm-info)] mb-2">থানা: {a.thana ?? ''}</p>
+                  <p className="text-[length:var(--afm-info)] mb-2">জেলা: {a.district ?? ''}</p>
                 </div>
               </div>
             ))}
@@ -290,9 +317,10 @@ export const AdmissionFormBody = ({
         </div>
 
         {/* ---------------------------------------------- অভিভাবক */}
+        <Gap v={setup.gapGuardian} />
         <div className="grid grid-cols-3 gap-y-[16px] mt-3">
           {['অভিভাবকের নাম:', 'সম্পর্ক:', 'স্বাক্ষর:', 'তালিমী মুরব্বীর নাম:', 'স্বাক্ষর:', 'তারিখ:'].map((txt, i) => (
-            <p key={i} className="text-[17px] whitespace-nowrap">
+            <p key={i} className="text-[length:var(--afm-text)] whitespace-nowrap">
               {txt}
               <DottedLine color={t.accent} width={i === 3 ? 70 : 110} />
             </p>
@@ -300,10 +328,12 @@ export const AdmissionFormBody = ({
         </div>
 
         {/* ---------------------------------------------- ফলাফল */}
+        <Gap v={setup.gapResult} />
         <div className="text-center pt-4">
           <h3
-            className="font-bold text-[20px] inline-block px-4 py-1.5"
+            className="font-bold inline-block px-4 py-1.5"
             style={{
+              fontSize: setup.titleSize - 2,
               border: `3px solid ${t.accent}`,
               borderRadius: t.radius,
               background: t.titleBg,
@@ -324,27 +354,30 @@ export const AdmissionFormBody = ({
           </table>
         </div>
         <div className="grid grid-cols-4 pt-3">
-          <p className="text-[17px] font-bold">সর্বমোট নম্বর : {subjectTotal(student, count)}</p>
-          <p className="text-[17px] font-bold">গড় নম্বর : {subjectAverage(student, summary, count)}</p>
-          <p className="text-[17px] font-bold">বিভাগ : {student.Division ?? ''}</p>
-          <p className="text-[17px] font-bold">মেধাস্থান : {student.Positions ?? ''}</p>
+          <p className="text-[length:var(--afm-text)] font-bold">সর্বমোট নম্বর : {subjectTotal(student, count)}</p>
+          <p className="text-[length:var(--afm-text)] font-bold">গড় নম্বর : {subjectAverage(student, summary, count)}</p>
+          <p className="text-[length:var(--afm-text)] font-bold">বিভাগ : {student.Division ?? ''}</p>
+          <p className="text-[length:var(--afm-text)] font-bold">মেধাস্থান : {student.Positions ?? ''}</p>
         </div>
 
         <div className="grid grid-cols-4 mt-4">
-          <p className="text-[17px] col-span-3">যে বিভাগে/জামাতে ভর্তি হতে ইচ্ছুক :.......................................................</p>
-          <p className="text-[17px]">স্বাক্ষর :.............</p>
+          <p className="text-[length:var(--afm-text)] col-span-3">যে বিভাগে/জামাতে ভর্তি হতে ইচ্ছুক :.......................................................</p>
+          <p className="text-[length:var(--afm-text)]">স্বাক্ষর :.............</p>
         </div>
-        <p className="text-[17px] mt-3">দারুল ইকামা/শ্রেণী শিক্ষকের মতামত :</p>
+        <p className="text-[length:var(--afm-text)] mt-3">দারুল ইকামা/শ্রেণী শিক্ষকের মতামত :</p>
 
+        <Gap v={setup.gapSign} />
         <div className="text-end mt-5">
-          <p className="inline-block text-[16px]" style={{ borderTop: `2px solid ${t.accent}` }}>অভিভাবকের স্বাক্ষর</p>
+          <p className="inline-block text-[length:var(--afm-text)]" style={{ borderTop: `2px solid ${t.accent}` }}>অভিভাবকের স্বাক্ষর</p>
         </div>
 
         {/* ---------------------------------------------- অফিসের অংশ */}
+        <Gap v={setup.gapOffice} />
         <div className="text-center">
           <h3
-            className="text-[19px] font-bold inline-block py-1 px-3"
+            className="font-bold inline-block py-1 px-3"
             style={{
+              fontSize: setup.titleSize - 3,
               border: `2px solid ${t.accent}`,
               borderRadius: t.radius || 4,
               background: t.labelBg,
@@ -356,7 +389,7 @@ export const AdmissionFormBody = ({
         </div>
         {formSettings.Description2 ? (
           <div
-            className="mt-3 text-[17px] editor_block"
+            className="mt-3 text-[length:var(--afm-text)] editor_block"
             dangerouslySetInnerHTML={{ __html: String(formSettings.Description2) }}
           />
         ) : null}
@@ -370,8 +403,7 @@ export const AdmissionFormBody = ({
 
    লেখা পাতার চেয়ে লম্বা হলে নিজে থেকেই ছোট হয়ে এক পাতায় আঁটে। ছোট
    করার সময় লেখার প্রস্থও সেই অনুপাতে বাড়ে, তাই পাশের মার্জিন ঠিক থাকে।
-   scale শুধু কমে (বাড়ে না), তাই মাপা-আঁকার কোনো দোলাচল হয় না;
-   template/zoom/তথ্য বদলালে fitKey দিয়ে আবার শুরু থেকে মাপা হয়।
+   template/zoom/তথ্য বদলালে fitKey দিয়ে আবার মাপা হয়।
 --------------------------------------------------------------------------- */
 export const AdmissionFormSheet = ({
   template,
@@ -384,28 +416,44 @@ export const AdmissionFormSheet = ({
   const m = template.margins;
   const innerW = FORM_W - 2 * m.marginX;
   const innerH = FORM_H - m.marginTop - m.marginBottom;
-  const base = Math.max(0.5, Math.min(1.2, (Number(zoom) || 100) / 100));
+  const z = Math.max(0.6, Math.min(1.3, (Number(zoom) || 100) / 100));
 
-  const [scale, setScale] = useState(base);
   const contentRef = useRef(null);
 
-  useLayoutEffect(() => {
-    setScale(base);
-  }, [base, innerW, innerH, fitKey]);
-
+  // পাতায় আঁটে এমন সবচেয়ে বড় মাপটা সরাসরি DOM এ মেপে বের হয় (binary search),
+  // তারপর তার উপর ব্যবহারকারীর zoom বসে — তাই ৯০% দিলে সবসময়ই ছোট দেখায়।
+  // React state এ ধাপে ধাপে করা হয় না: বারবার re-render এ "Maximum update
+  // depth" এসে পেজ ভেঙে যেত। width/transform তাই JSX এ নয়, এখানেই বসে।
   useLayoutEffect(() => {
     const el = contentRef.current;
     if (!el) return undefined;
-    const check = () => {
-      const h = el.offsetHeight;
-      if (!h) return;
-      setScale((s) => (h * s > innerH + 0.5 ? Math.max(0.35, (innerH / h) * 0.995) : s));
+    const fit = () => {
+      if (!el.offsetHeight) return;
+      const fits = (s) => {
+        el.style.width = `${innerW / s}px`;
+        return el.offsetHeight * s <= innerH + 0.5;
+      };
+      let best = Math.max(1, z);
+      if (!fits(best)) {
+        let lo = 0.3;
+        let hi = best;
+        for (let i = 0; i < 9; i += 1) {
+          const mid = (lo + hi) / 2;
+          if (fits(mid)) lo = mid;
+          else hi = mid;
+        }
+        best = lo;
+      }
+      const scale = z < 1 ? best * z : best;
+      el.style.width = `${innerW / scale}px`;
+      el.style.transform = `scale(${scale})`;
     };
-    check();
-    const ro = new ResizeObserver(check);
+    fit();
+    // ফন্ট বা ছবি পরে লোড হলে উচ্চতা বদলায় — আবার মাপা
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [innerH, scale]);
+  }, [z, innerW, innerH, fitKey]);
 
   const t = template.theme;
   const bg = template.background;
@@ -439,6 +487,22 @@ export const AdmissionFormSheet = ({
         />
       ) : null}
 
+      {/* নিজের প্যাডে ছাপা — প্যাডের জায়গাটা পর্দায় দেখাই, ছাপায় আসে না */}
+      {[
+        { h: template.padTop, side: { top: 0, borderBottom: '2px dashed #f59e0b' }, text: 'আপনার প্যাডের হেডারের জায়গা — ছাপা হবে না' },
+        { h: template.padBottom, side: { bottom: 0, borderTop: '2px dashed #f59e0b' }, text: 'প্যাডের নিচের অংশ' },
+      ]
+        .filter((p) => p.h > 0)
+        .map((p) => (
+          <div
+            key={p.text}
+            className={`${PAPER_ONLY_CLASS} flex items-center justify-center overflow-hidden text-[18px] font-bold`}
+            style={{ position: 'absolute', left: 0, right: 0, height: p.h, background: '#fffbeb', color: '#b45309', ...p.side }}
+          >
+            {p.h >= 26 ? p.text : ''}
+          </div>
+        ))}
+
       {t.frame !== 'none' ? (
         <div
           style={{
@@ -462,11 +526,7 @@ export const AdmissionFormSheet = ({
       >
         <div
           ref={contentRef}
-          style={{
-            width: innerW / scale,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top left',
-          }}
+          style={{ transformOrigin: 'top left' }}
         >
           {children}
         </div>
@@ -561,25 +621,33 @@ export const PrintablePage = ({ paper, children, className = '' }) => {
 
 /** একটা টেমপ্লেটের পুরো ফরম (শিট + ভিতর) — থাম্বনেইল ও প্রিভিউতে সুবিধার জন্য */
 export const AdmissionFormPage = ({
-  template,
+  template: rawTemplate,
   student,
   report,
   institution,
   logoSrc,
   residentials,
-  zoom,
+  setup = DEFAULT_SETUP,
   className,
 }) => {
+  const template = useMemo(() => applySetup(rawTemplate, setup), [rawTemplate, setup]);
   const fitKey = useMemo(
-    () => `${template.id}|${student?.ID ?? student?.UserID ?? ''}|${report?.formSettings?.Description1?.length ?? 0}|${report?.formSettings?.Description2?.length ?? 0}`,
-    [template.id, student, report]
+    () =>
+      [
+        template.id,
+        student?.ID ?? student?.UserID ?? '',
+        report?.formSettings?.Description1?.length ?? 0,
+        report?.formSettings?.Description2?.length ?? 0,
+        JSON.stringify(setup),
+      ].join('|'),
+    [template.id, student, report, setup]
   );
 
   return (
     <AdmissionFormSheet
       template={template}
       padImage={report?.formSettings?.ReportPadImage}
-      zoom={zoom}
+      zoom={setup.zoom}
       fitKey={fitKey}
       className={className}
     >
@@ -591,6 +659,7 @@ export const AdmissionFormPage = ({
         residentials={residentials}
         theme={template.theme}
         showHeader={template.showHeader}
+        setup={setup}
       />
     </AdmissionFormSheet>
   );

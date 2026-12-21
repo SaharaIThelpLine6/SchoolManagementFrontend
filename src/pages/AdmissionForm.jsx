@@ -10,9 +10,11 @@ import DefaultInput from "../components/Forms/DefaultInput";
 import { fetchSettingsData } from "../features/settings/settingsSlice";
 import {
     useDeleteAdmissionFormTemplateMutation,
+    useGetAdmissionFormSetupQuery,
     useGetAdmissionFormTemplatesQuery,
     useGetAverageVReportQuery,
     useGetResultSettingsDetailsQuery,
+    useSaveAdmissionFormSetupMutation,
     useUpdateAdmissionFormTemplateMutation,
     useUploadAdmissionFormTemplateMutation,
 } from "../features/userReports/userReportsSlice";
@@ -31,6 +33,7 @@ import {
 } from "../components/AdmissionForm/AdmissionFormSheet";
 import { DesignRow, TemplateGalleryModal } from "../components/AdmissionForm/AdmissionTemplatePicker";
 import AdmissionTemplateUpload from "../components/AdmissionForm/AdmissionTemplateUpload";
+import AdmissionFormSettings, { HEADER_MODE_OPTIONS, toPaperCm } from "../components/AdmissionForm/AdmissionFormSettings";
 import {
     BUILTIN_TEMPLATES,
     DEFAULT_TEMPLATE_ID,
@@ -42,8 +45,10 @@ import {
     UPLOADED_PREFIX,
     buildUploadedTemplates,
     readStore,
+    sanitizeSetup,
     writeStore,
 } from "../Data/admissionFormTemplateConfig";
+import SvgIcon from "../components/icons/SvgIcon";
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -107,21 +112,47 @@ const AdmissionForm = ({ pageTitle }) => {
     const [deleteTemplate] = useDeleteAdmissionFormTemplateMutation();
 
     const [templateId, setTemplateId] = useState(() => readStore(STORE_KEYS.template, DEFAULT_TEMPLATE_ID));
-    const [zoom, setZoom] = useState(() => {
-        const v = Number(readStore(STORE_KEYS.zoom, 100)) || 100;
-        return [100, 90, 80, 70].reduce((best, o) => (Math.abs(o - v) < Math.abs(best - v) ? o : best), 100);
-    });
     const [showGallery, setShowGallery] = useState(false);
     const [showUpload, setShowUpload] = useState(false);
     const [editRecord, setEditRecord] = useState(null);
     const [simPrint, setSimPrint] = useState(false);
 
     useEffect(() => writeStore(STORE_KEYS.template, templateId), [templateId]);
-    useEffect(() => writeStore(STORE_KEYS.zoom, zoom), [zoom]);
 
     const [paperId, setPaperId] = useState(() => (readStore(STORE_KEYS.paper, "A4") === "A5" ? "A5" : "A4"));
     useEffect(() => writeStore(STORE_KEYS.paper, paperId), [paperId]);
     const paper = PAPER_SIZES[paperId];
+
+    // ---- ফরম সেটিং: হেডার, লেখার মাপ, অবস্থান (প্রতিষ্ঠানের জন্য সার্ভারে জমা)
+    const { data: setupData } = useGetAdmissionFormSetupQuery();
+    const [saveSetup] = useSaveAdmissionFormSetupMutation();
+    const [localSetup, setLocalSetup] = useState(null);
+    const [showSettings, setShowSettings] = useState(false);
+    const setup = useMemo(() => localSetup || sanitizeSetup(setupData?.setup), [localSetup, setupData]);
+    // আপলোডের পপআপে ডিজাইনটা দেখা দরকার, তাই সেখানে প্যাড মোড ধরা হয় না
+    const uploadSetup = useMemo(() => ({ ...setup, headerMode: "show" }), [setup]);
+
+    const handleSaveSetup = async (next) => {
+        const clean = sanitizeSetup(next);
+        await saveSetup(clean).unwrap();
+        setLocalSetup(clean);
+    };
+
+    // উপরের বোতাম থেকে হেডার বদল — সাথে সাথে বসে, পিছনে সার্ভারে জমা হয়
+    const handleHeaderMode = async (headerMode) => {
+        const next = sanitizeSetup({ ...setup, headerMode });
+        setLocalSetup(next);
+        try {
+            await saveSetup(next).unwrap();
+        } catch {
+            Swal.fire({
+                icon: "warning",
+                title: "সেটিং সংরক্ষণ হয়নি",
+                text: "এখন প্রিন্ট করতে পারবেন, কিন্তু পেজ আবার খুললে এই বাছাই থাকবে না।",
+                confirmButtonText: "ঠিক আছে",
+            });
+        }
+    };
 
     const uploadedList = uploadedData?.templates;
     const customTemplates = useMemo(() => buildUploadedTemplates(uploadedList, API_URL), [uploadedList]);
@@ -133,9 +164,12 @@ const AdmissionForm = ({ pageTitle }) => {
         [allTemplates, templateId]
     );
 
+    // প্যাডে ছাপলে ব্যাকগ্রাউন্ড এমনিতেই ছাপা হয় না, আর প্যাডের জায়গাটা পর্দায় দাগ দিয়ে দেখানো হয়
+    const padMode = setup.headerMode === "pad";
+    const canSimPrint = template.overlay || padMode;
     useEffect(() => {
-        if (!template.overlay && simPrint) setSimPrint(false);
-    }, [template.overlay, simPrint]);
+        if (!canSimPrint && simPrint) setSimPrint(false);
+    }, [canSimPrint, simPrint]);
 
     const logoSrc = useMemo(() => toLogoSrc(institutionInfo?.Logo), [institutionInfo]);
 
@@ -277,7 +311,7 @@ const AdmissionForm = ({ pageTitle }) => {
             institution={institutionInfo}
             logoSrc={logoSrc}
             residentials={residentialData || []}
-            zoom={zoom}
+            setup={setup}
             className={className}
         />
     );
@@ -369,11 +403,8 @@ const AdmissionForm = ({ pageTitle }) => {
                         onClick={() => showModal("Edit Admission Report Content", "ADMISSION_CONTENT_SETTINGS")}
                         className="flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50 sm:self-auto"
                     >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                            <path d="M12 20h9" />
-                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                        </svg>
-                        ফরমের লেখা সম্পাদনা
+                        <SvgIcon name="SubSettings" className="h-4 w-4" />
+                        লেখা সেটিং
                     </button>
                 </div>
             </div>
@@ -510,24 +541,32 @@ const AdmissionForm = ({ pageTitle }) => {
                             title="যে মাপের কাগজে ছাপবেন — A5 এ পুরো ফরম একই অনুপাতে ছোট হয়"
                         />
                         <Segmented
-                            label="লেখার আকার"
-                            value={zoom}
-                            onChange={setZoom}
-                            options={ZOOM_OPTIONS}
-                            title="লেখা বেশি হলে অটো নিজে থেকেই ছোট করে এক পাতায় আঁটায়"
+                            label="ছাপার ধরন"
+                            value={setup.headerMode}
+                            onChange={handleHeaderMode}
+                            options={HEADER_MODE_OPTIONS}
+                            title="সাদা কাগজে হেডারসহ ছাপবেন, নাকি মাদ্রাসার ছাপানো প্যাডে"
                         />
-                        {template.overlay ? (
+                        {canSimPrint ? (
                             <Segmented
                                 label="দেখাও"
                                 value={simPrint}
                                 onChange={setSimPrint}
                                 options={[
-                                    { value: false, label: "ডিজাইনসহ" },
+                                    { value: false, label: padMode ? "প্যাডের দাগসহ" : "ডিজাইনসহ" },
                                     { value: true, label: "যা ছাপা হবে" },
                                 ]}
                                 tone="amber"
                             />
                         ) : null}
+                        <button
+                            type="button"
+                            onClick={() => setShowSettings(true)}
+                            className="flex items-center gap-2 rounded-lg border border-indigo-300 bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 transition hover:bg-indigo-50"
+                        >
+                            <SvgIcon name="SubSettings" className="h-4 w-4" />
+                            ফরম সেটিং
+                        </button>
                         <button
                             type="button"
                             onClick={handlePrint}
@@ -544,6 +583,14 @@ const AdmissionForm = ({ pageTitle }) => {
                     </div>
                 }
             >
+                {padMode ? (
+                    <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900 print:hidden">
+                        প্রিন্টারে মাদ্রাসার প্যাড দিন। প্যাডের হেডারের জন্য উপরে <b>{toPaperCm(setup.padTop, paper)} সেমি</b> ফাঁকা থাকবে।{" "}
+                        <button type="button" onClick={() => setShowSettings(true)} className="font-bold text-indigo-700 underline">
+                            জায়গা কম-বেশি করুন
+                        </button>
+                    </p>
+                ) : null}
                 <div className={`afm-print-area rounded-xl bg-gray-100 p-4 ${simPrint ? "afm-print-sim" : ""}`}>
                     {isFetching ? (
                         <p className="py-10 text-center text-[14px] text-gray-500">
@@ -579,7 +626,7 @@ const AdmissionForm = ({ pageTitle }) => {
                                     institution={preview.institution}
                                     logoSrc={logoSrc}
                                     residentials={preview.residentials}
-                                    zoom={zoom}
+                                    setup={setup}
                                 />
                             </ScaledBox>
                         </div>
@@ -600,6 +647,20 @@ const AdmissionForm = ({ pageTitle }) => {
                 disableEsc={showUpload}
             />
 
+            <AdmissionFormSettings
+                open={showSettings}
+                onClose={() => setShowSettings(false)}
+                setup={setup}
+                onSave={handleSaveSetup}
+                template={template}
+                paper={paper}
+                student={hasData ? students[0] : DEMO_STUDENT}
+                report={hasData ? report : preview.report}
+                institution={preview.institution}
+                logoSrc={logoSrc}
+                residentials={preview.residentials}
+            />
+
             <AdmissionTemplateUpload
                 open={showUpload}
                 record={editRecord}
@@ -608,6 +669,7 @@ const AdmissionForm = ({ pageTitle }) => {
                 logoSrc={logoSrc}
                 residentials={preview.residentials}
                 formSettings={formSettings}
+                setup={uploadSetup}
                 onClose={() => {
                     setShowUpload(false);
                     setEditRecord(null);
@@ -620,13 +682,6 @@ const AdmissionForm = ({ pageTitle }) => {
 };
 
 const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
-
-const ZOOM_OPTIONS = [
-    { value: 100, label: "অটো" },
-    { value: 90, label: "৯০%" },
-    { value: 80, label: "৮০%" },
-    { value: 70, label: "৭০%" },
-];
 
 /** ধাপের কার্ড — নম্বর, শিরোনাম, ছোট ব্যাখ্যা, ডানে বাড়তি কিছু */
 const StepCard = ({ n, title, hint, right, children, printBody = false }) => (

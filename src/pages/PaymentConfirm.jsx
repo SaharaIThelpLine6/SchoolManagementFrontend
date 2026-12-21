@@ -396,7 +396,7 @@ const PaymentConfirm = () => {
 
           <div className="py-10 text-center hidden_in_print">
             <a
-              href="/"
+              href="/dashboard/"
               className={`px-12 text-white font-semibold py-3 ${paymentStatus === "success"
                   ? "bg-indigo-600 hover:bg-indigo-500"
                   : "bg-rose-600 hover:bg-rose-500"

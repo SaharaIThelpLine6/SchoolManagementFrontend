@@ -97,6 +97,7 @@ const AdmissionTemplateUpload = ({
   logoSrc,
   residentials,
   formSettings,
+  setup,
   onClose,
   onUpload, // async (FormData) => void
   onSave, // async (id, design, title) => void
@@ -347,6 +348,7 @@ const AdmissionTemplateUpload = ({
                       institution={institution}
                       logoSrc={logoSrc}
                       residentials={residentials}
+                      setup={setup}
                     />
                   </ScaledBox>
                 </div>

@@ -256,8 +256,89 @@ export const buildUploadedTemplate = (rec = {}, { apiUrl, image, design } = {}) 
   };
 };
 
-export const buildUploadedTemplates = (list, apiUrl) =>
-  (Array.isArray(list) ? list : []).map((r) => buildUploadedTemplate(r, { apiUrl }));
+export const buildUploadedTemplates = (list, apiUrl) => (Array.isArray(list) ? list : []).map((r) => buildUploadedTemplate(r, { apiUrl }));
+
+// ---------------------------------------------------------------------------
+// ফরম সেটিং — সব ডিজাইনে খাটে, প্রতিষ্ঠানের জন্য সার্ভারে জমা থাকে
+//
+// headerMode: 'show' = সাধারণ ছাপা, হেডারসহ
+//             'pad'  = মাদ্রাসার নিজের ছাপানো প্যাডে ছাপা: হেডার, ফ্রেম ও
+//                      ব্যাকগ্রাউন্ড বাদ, উপরে-নিচে প্যাডের জায়গা ফাঁকা
+//
+// ⚠️ ব্যাকএন্ডের utils/admissionFormTemplates.js এর সাথে হুবহু এক রাখতে হবে।
+// ---------------------------------------------------------------------------
+
+
+export const HEADER_MODES = ['show', 'pad'];
+export const SETUP_FLAGS = ['showLogo', 'showName', 'showAddress', 'showPhone'];
+// [min, max, default] — px এ, A4 পাতার (৭৯৩ × ১১২২) হিসাবে
+export const SETUP_LIMITS = {
+  padTop: [0, 450, 170],
+  padBottom: [0, 300, 40],
+  shiftTop: [-60, 250, 0],
+  shiftBottom: [-60, 250, 0],
+  shiftX: [-40, 100, 0],
+  zoom: [60, 130, 100],
+  nameSize: [14, 44, 26],
+  addressSize: [10, 26, 15],
+  titleSize: [14, 34, 22],
+  textSize: [12, 24, 17],
+  infoSize: [12, 22, 17],
+  tableSize: [11, 22, 16],
+  gapInfo: [-20, 150, 0],
+  gapApply: [-20, 150, 0],
+  gapStudent: [-20, 150, 0],
+  gapGuardian: [-20, 150, 0],
+  gapResult: [-20, 150, 0],
+  gapSign: [-20, 150, 0],
+  gapOffice: [-20, 150, 0],
+};
+
+export const sanitizeSetup = (raw) => {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = { headerMode: HEADER_MODES.includes(src.headerMode) ? src.headerMode : 'show' };
+  SETUP_FLAGS.forEach((key) => {
+    out[key] = src[key] === undefined ? true : Boolean(src[key]);
+  });
+  Object.entries(SETUP_LIMITS).forEach(([key, [min, max, fallback]]) => {
+    const n = src[key] === null || src[key] === '' ? NaN : Number(src[key]);
+    out[key] = Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+  });
+  return out;
+};
+
+export const DEFAULT_SETUP = sanitizeSetup({});
+
+/** ডিজাইনের উপর ফরম সেটিং বসিয়ে ছাপার চূড়ান্ত ডিজাইন */
+export const applySetup = (template, setup = DEFAULT_SETUP) => {
+  const pad = setup.headerMode === 'pad';
+  const m = template.margins;
+  const clamp = (n) => Math.max(0, n);
+  const marginX = clamp((pad ? Math.min(m.marginX, 44) : m.marginX) + setup.shiftX);
+
+  if (pad) {
+    return {
+      ...template,
+      theme: { ...template.theme, frame: 'none' },
+      background: undefined,
+      overlay: false,
+      showHeader: false,
+      padTop: setup.padTop,
+      padBottom: setup.padBottom,
+      margins: { marginTop: setup.padTop, marginBottom: setup.padBottom, marginX },
+    };
+  }
+
+  return {
+    ...template,
+    showHeader: template.showHeader,
+    margins: {
+      marginTop: clamp(m.marginTop + setup.shiftTop),
+      marginBottom: clamp(m.marginBottom + setup.shiftBottom),
+      marginX,
+    },
+  };
+};
 
 // ---------------------------------------------------------------------------
 // ছবিটা নিয়মে পড়ে কি না — ব্যাকএন্ডেও একই যাচাই হয়
@@ -336,7 +417,6 @@ export const DEMO_STUDENT = {
 // ---------------------------------------------------------------------------
 export const STORE_KEYS = {
   template: 'admissionForm_template',
-  zoom: 'admissionForm_zoom',
   paper: 'admissionForm_paper',
 };
 

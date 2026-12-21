@@ -15,7 +15,7 @@ export const userReportsSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: ['AverageVReport', 'ResultSettingsDetails', 'AdmissionFormTemplate'],
+  tagTypes: ['AverageVReport', 'ResultSettingsDetails', 'AdmissionFormTemplate', 'AdmissionFormSetup'],
   endpoints: (builder) => ({
     getUserReport: builder.query({
       query: ({
@@ -267,6 +267,14 @@ export const userReportsSlice = createApi({
       query: () => 'admission_form_templates',
       providesTags: ['AdmissionFormTemplate'],
     }),
+    getAdmissionFormSetup: builder.query({
+      query: () => 'admission_form_setup',
+      providesTags: ['AdmissionFormSetup'],
+    }),
+    saveAdmissionFormSetup: builder.mutation({
+      query: (setup) => ({ url: 'admission_form_setup', method: 'PUT', body: { setup } }),
+      invalidatesTags: ['AdmissionFormSetup'],
+    }),
     // ⚠️ body টা FormData — Content-Type নিজে বসাবেন না
     uploadAdmissionFormTemplate: builder.mutation({
       query: (formData) => ({ url: 'admission_form_template', method: 'POST', body: formData }),
@@ -300,6 +308,8 @@ export const {
   usePostResultReportSettingsMutation,
   useGetResultSettingsDetailsQuery,
   useGetAdmissionFormTemplatesQuery,
+  useGetAdmissionFormSetupQuery,
+  useSaveAdmissionFormSetupMutation,
   useUploadAdmissionFormTemplateMutation,
   useUpdateAdmissionFormTemplateMutation,
   useDeleteAdmissionFormTemplateMutation,
