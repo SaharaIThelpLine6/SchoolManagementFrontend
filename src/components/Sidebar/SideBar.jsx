@@ -88,6 +88,10 @@ const SideBar = () => {
             ) {
               return hasPermission(permissionsDataList.settings);
             }
+            // নমুনা design: backend যুক্ত না হওয়া পর্যন্ত live-এ শুধু QMMSoft-এর নিজের ইউজার দেখবে
+            if (subItem.name === 'Permission Management') {
+              return import.meta.env.DEV || (typeof permissionType === 'number' && permissionType <= 4);
+            }
             if (subItem.name === 'RFID Card') {
               return typeof permissionType === 'number' && permissionType <= 4;
             }

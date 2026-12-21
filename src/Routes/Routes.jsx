@@ -34,6 +34,7 @@ import PaymentModal from '../components/Modals/PaymentModal';
 import StudentVacationListTable from '../components/Tables/StudentVacationListTable';
 import UserPanel from '../layout/UserPanel';
 import AddLoginUsers from '../pages/AddLoginUsers';
+import PermissionManage from '../pages/PermissionManage/PermissionManage';
 import AddStudent from '../pages/AddStudent';
 import AddTeacher from '../pages/AddTeacher';
 import AllMaddrasahPaymentInfo from '../pages/AllMaddrasahPaymentInfo';
@@ -1646,6 +1647,11 @@ const Router = createBrowserRouter([
 
                   // </RequirePermission>
                 ),
+              },
+              {
+                // নমুনা design, backend এখনো যুক্ত হয়নি
+                path: 'permission-manage',
+                element: <PermissionManage />,
               },
               {
                 path: 'notice-board',

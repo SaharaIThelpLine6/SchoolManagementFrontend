@@ -803,6 +803,12 @@ export const menuData = [
         icon: 'SubRole',
       },
       // {
+      //   id: '7',
+      //   name: 'Permission Management',
+      //   route: 'settings/permission-manage',
+      //   icon: 'SubRole',
+      // },
+      // {
       //   id: '6',
       //   name: 'Notice Board',
       //   route: 'notice-board',

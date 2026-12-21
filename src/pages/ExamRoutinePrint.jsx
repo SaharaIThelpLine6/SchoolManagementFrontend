@@ -25,6 +25,12 @@ const FONT_STEP = 5;
 const FONT_DEFAULT = 100;
 const BASE_FONT_ATTR = 'data-erp-base-font';
 
+// লোগো ও স্বাক্ষরের মাপ (percent)
+const IMAGE_MIN = 50;
+const IMAGE_MAX = 180;
+const IMAGE_STEP = 10;
+const IMAGE_DEFAULT = 100;
+
 const PAPER_SIZES = {
   a4: { label: 'A4', width: 210, height: 297 },
   a5: { label: 'A5', width: 148, height: 210 },
@@ -42,6 +48,8 @@ const DEFAULT_SETTINGS = {
   perPage: 1,
   margin: 8,
   cutLines: true,
+  logoScale: IMAGE_DEFAULT,
+  signScale: IMAGE_DEFAULT,
 };
 
 const bn = (value) => String(value ?? '').replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[digit]);
@@ -50,6 +58,12 @@ const clampFont = (value) => {
   const number = Number(value);
   if (!Number.isFinite(number)) return FONT_DEFAULT;
   return Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(number / FONT_STEP) * FONT_STEP));
+};
+
+const clampImage = (value) => {
+  const number = Number(value);
+  if (!number) return IMAGE_DEFAULT;
+  return Math.min(IMAGE_MAX, Math.max(IMAGE_MIN, Math.round(number / IMAGE_STEP) * IMAGE_STEP));
 };
 
 const loadFontScale = () => {
@@ -75,6 +89,8 @@ const loadSettings = () => {
       margin: MARGIN_OPTIONS.includes(margin) ? margin : DEFAULT_SETTINGS.margin,
       cutLines:
         typeof saved.cutLines === 'boolean' ? saved.cutLines : DEFAULT_SETTINGS.cutLines,
+      logoScale: clampImage(saved.logoScale),
+      signScale: clampImage(saved.signScale),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -143,6 +159,14 @@ const buildCss = (settings) => {
   .erp-card__title small { font-weight: 400; color: #9ca3af; }
   .erp-field + .erp-field { margin-top: 14px; }
   .erp-hint { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: #8791a1; }
+  .erp-size { display: flex; align-items: center; gap: 8px; }
+  .erp-size__range { flex: 1; min-width: 0; accent-color: #0f7a55; cursor: pointer; }
+  .erp-size__value { min-width: 42px; text-align: right; font-size: 13px; font-weight: 700; color: #0f7a55; }
+  .erp-size__step {
+    width: 30px; height: 30px; flex-shrink: 0; border: 1px solid #dfe4ec; border-radius: 8px;
+    background: #fff; font-size: 16px; line-height: 1; color: #374151; cursor: pointer;
+  }
+  .erp-size__step:disabled { opacity: .4; cursor: default; }
   .erp-hint--tip { color: #0f7a55; font-weight: 600; }
 
   .erp-seg {
@@ -399,6 +423,57 @@ SegmentedControl.propTypes = {
       label: PropTypes.node.isRequired,
     })
   ).isRequired,
+  onChange: PropTypes.func.isRequired,
+};
+
+const SizeSlider = ({ label, value, onChange }) => (
+  <div className="erp-size" role="group" aria-label={label}>
+    <button
+      type="button"
+      className="erp-size__step"
+      onClick={() => onChange(clampImage(value - IMAGE_STEP))}
+      disabled={value <= IMAGE_MIN}
+      aria-label={`${label} ছোট করুন`}
+    >
+      −
+    </button>
+    <input
+      type="range"
+      className="erp-size__range"
+      min={IMAGE_MIN}
+      max={IMAGE_MAX}
+      step={IMAGE_STEP}
+      value={value}
+      onChange={(event) => onChange(clampImage(event.target.value))}
+      aria-label={label}
+      aria-valuetext={`${value}%`}
+    />
+    <button
+      type="button"
+      className="erp-size__step"
+      onClick={() => onChange(clampImage(value + IMAGE_STEP))}
+      disabled={value >= IMAGE_MAX}
+      aria-label={`${label} বড় করুন`}
+    >
+      +
+    </button>
+    <span className="erp-size__value">{bn(value)}%</span>
+    <button
+      type="button"
+      className="erp-size__step"
+      onClick={() => onChange(IMAGE_DEFAULT)}
+      disabled={value === IMAGE_DEFAULT}
+      title="১০০% এ ফিরে যান"
+      aria-label={`${label} রিসেট`}
+    >
+      ↺
+    </button>
+  </div>
+);
+
+SizeSlider.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.number.isRequired,
   onChange: PropTypes.func.isRequired,
 };
 
@@ -791,7 +866,7 @@ const ExamRoutinePrint = ({ items, onClose, repeatToFill = false }) => {
     docs.forEach((doc) => observer.observe(doc));
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, results, institution, settings.perPage, settings.paper, settings.orientation]);
+  }, [loading, results, institution, settings.perPage, settings.paper, settings.orientation, settings.logoScale, settings.signScale]);
 
   // Re-apply font scale + inner fitting after every render (zoom is lifted while measuring)
   useLayoutEffect(() => {
@@ -833,6 +908,10 @@ const ExamRoutinePrint = ({ items, onClose, repeatToFill = false }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Exam routine print preview"
+      style={{
+        '--routine-logo-scale': settings.logoScale / 100,
+        '--routine-sign-scale': settings.signScale / 100,
+      }}
     >
       <style>{buildCss(settings)}</style>
 
@@ -925,6 +1004,25 @@ const ExamRoutinePrint = ({ items, onClose, repeatToFill = false }) => {
                 options={marginOptions}
               />
               <p className="erp-hint">মার্জিন ০ দিলে কিছু প্রিন্টার কিনারা কেটে দিতে পারে।</p>
+            </div>
+          </section>
+
+          <section className="erp-card">
+            <div className="erp-field">
+              <h3 className="erp-card__title">৫. লোগোর মাপ</h3>
+              <SizeSlider
+                label="লোগোর মাপ"
+                value={settings.logoScale}
+                onChange={(value) => updateSetting('logoScale', value)}
+              />
+            </div>
+            <div className="erp-field">
+              <h3 className="erp-card__title">৬. স্বাক্ষরের মাপ</h3>
+              <SizeSlider
+                label="স্বাক্ষরের মাপ"
+                value={settings.signScale}
+                onChange={(value) => updateSetting('signScale', value)}
+              />
             </div>
           </section>
 

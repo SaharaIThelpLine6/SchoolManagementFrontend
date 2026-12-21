@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
+import { FiCalendar, FiFileText, FiFilter, FiUser, FiUserPlus, FiUsers, FiX } from "react-icons/fi";
 import useTranslate from "../utils/Translate";
 import Button from "../components/Button/Button";
 import DefaultSelect from "../components/Forms/DefaultSelect";
@@ -66,6 +67,8 @@ const TeacherSubjectsAssignPage = () => {
   // QUERIES
   // =========================
   const { data: teachers = [] } = useGetTeachersInfoQuery();
+
+  console.log(teachers, "teachers")
   const { data: sessionData = [] } = useGetSessionsQuery();
   const { data: examNameData } = useGetExamNamesQuery();
 
@@ -417,44 +420,66 @@ const TeacherSubjectsAssignPage = () => {
     <div className="font-SolaimanLipi h-screen overflow-hidden bg-slate-50/50 flex flex-col">
       <div className="w-full h-full flex flex-col rounded-[16px] bg-transparent overflow-hidden">
 
-        {/* ============ HEADER ============ */}
-        <div className="relative shrink-0 bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E40AF] px-5 sm:px-7 py-5 rounded-t-2xl shadow-lg">
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r={4} />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-lg sm:text-[22px] font-bold text-white tracking-tight leading-tight">
-                  শিক্ষক-বিষয় গ্রুপ
-                </h3>
-                <p className="text-blue-50/90 text-[11px] sm:text-xs mt-0.5">
-                  সেশন ও পরীক্ষা অনুযায়ী শিক্ষকদের বিষয় দেখুন এবং বরাদ্দ করুন
-                </p>
-              </div>
+        {/* ============ HEADER (শিক্ষার্থী তালিকার মতো) ============ */}
+        <div className="shrink-0 px-5 sm:px-6 py-5 bg-white rounded-t-2xl border-b border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-50/80 rounded-lg flex items-center justify-center shrink-0">
+              <FiUsers className="w-7 h-7 text-blue-600" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-[22px] font-bold text-gray-900 tracking-tight leading-tight">
+                শিক্ষক-বিষয় গ্রুপ
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-1 font-medium">
+                সেশন ও পরীক্ষা অনুযায়ী শিক্ষকদের বিষয় দেখুন এবং বরাদ্দ করুন
+              </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleOpenModal}
+            className="group w-full sm:w-auto shrink-0 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <FiUserPlus className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+            বিষয় বরাদ্দ করুন
+          </button>
         </div>
 
         {/* ============ MAIN CONTENT ============ */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
 
-          {/* Filters & Action Button */}
+          {/* Filters */}
           <FormProvider {...pageMethods}>
-            <div className="rounded-2xl bg-white shadow-sm border border-gray-200 p-5 flex flex-col md:flex-row items-end gap-4">
+            <div className="rounded-2xl bg-white shadow-sm border border-gray-200 p-5">
+              <div className="flex items-center justify-between gap-3 mb-4 min-h-[32px]">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                  <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <FiFilter className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  ফিল্টার
+                </h3>
+                {(pageSessionID || pageExamID || pageTeacherID) && (
+                  <button
+                    type="button"
+                    onClick={() => pageMethods.reset()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                  >
+                    <FiX className="w-4 h-4" aria-hidden="true" />
+                    ফিল্টার মুছুন
+                  </button>
+                )}
+              </div>
+
               {/* ৩ কলামের গ্রিড - শিক্ষাবর্ষ, পরীক্ষা, শিক্ষক */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 w-full">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <DefaultSelect
                   label="শিক্ষাবর্ষ"
                   options={sessionData ?? []}
                   valueField="SessionID"
                   nameField="SessionName"
                   registerKey="SessionID"
+                  icon={<FiCalendar className="w-4 h-4" aria-hidden="true" />}
                 />
                 <DefaultSelect
                   label="পরীক্ষার নাম"
@@ -462,24 +487,16 @@ const TeacherSubjectsAssignPage = () => {
                   valueField="ExamID"
                   nameField="ExamName"
                   registerKey="ExamID"
+                  icon={<FiFileText className="w-4 h-4" aria-hidden="true" />}
                 />
-                {/* নতুন যোগ করা শিক্ষক ফিল্টার */}
                 <DefaultSelect
                   label="শিক্ষক"
                   registerKey="TeacherID"
                   options={teachers ?? []}
                   valueField="UserID"
                   nameField="UserName"
+                  icon={<FiUser className="w-4 h-4" aria-hidden="true" />}
                 />
-              </div>
-              <div className="w-full md:w-auto shrink-0">
-                <Button
-                  type="button"
-                  onClick={handleOpenModal}
-                  className="w-full md:w-auto h-[42px] px-6 shadow-md bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  বিষয় বরাদ্দ করুন
-                </Button>
               </div>
             </div>
           </FormProvider>
@@ -536,7 +553,7 @@ const TeacherSubjectsAssignPage = () => {
         onClose={() => setIsModalOpen(false)}
         title="বিষয় বরাদ্দ / হালনাগাদ"
         subtitle="শিক্ষক, সেশন ও পরীক্ষা নির্বাচন করে বিষয় বরাদ্দ করুন"
-        size="2xl"
+        size="4xl"
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
@@ -597,100 +614,100 @@ const TeacherSubjectsAssignPage = () => {
                 </div>
               ) : ExamClassSubjectsData?.data?.length > 0 ? (
                 <>
-                {/* ✅ সব শ্রেণির সব বিষয় একসাথে */}
-                <label
-                  className={`sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border bg-emerald-50/95 backdrop-blur border-emerald-200 select-none ${allCheckState.total === 0 ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-                >
-                  <span className="flex items-center gap-2.5 text-[14px] font-bold text-emerald-800">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
-                      checked={allCheckState.all}
-                      ref={(el) => {
-                        if (el) el.indeterminate = allCheckState.some;
-                      }}
-                      disabled={allCheckState.total === 0}
-                      onChange={(e) => toggleAllClasses(e.target.checked)}
-                    />
-                    সব শ্রেণির সব বিষয় নির্বাচন করুন
-                  </span>
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-                    {allCheckState.selectedCount} / {allCheckState.total} নির্বাচিত
-                  </span>
-                </label>
+                  {/* ✅ সব শ্রেণির সব বিষয় একসাথে */}
+                  <label
+                    className={`sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border bg-emerald-50/95 backdrop-blur border-emerald-200 select-none ${allCheckState.total === 0 ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                  >
+                    <span className="flex items-center gap-2.5 text-[14px] font-bold text-emerald-800">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                        checked={allCheckState.all}
+                        ref={(el) => {
+                          if (el) el.indeterminate = allCheckState.some;
+                        }}
+                        disabled={allCheckState.total === 0}
+                        onChange={(e) => toggleAllClasses(e.target.checked)}
+                      />
+                      সব শ্রেণির সব বিষয় নির্বাচন করুন
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+                      {allCheckState.selectedCount} / {allCheckState.total} নির্বাচিত
+                    </span>
+                  </label>
 
-                {ExamClassSubjectsData.data.map((subClass) => {
-                  const classState = getClassCheckState(subClass);
-                  return (
-                  <div key={subClass.SubClassID} className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
-                    <div className="flex items-center justify-between px-4 py-2 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100">
-                      <h3 className="text-[14px] font-bold text-gray-800 flex items-center gap-2">
-                        <span className="w-1.5 h-4 rounded-full bg-emerald-500"></span>
-                        {subClass.SubClass}
-                      </h3>
-                      <div className="flex items-center gap-3">
-                        {/* ✅ এই শ্রেণির সব বিষয় */}
-                        <label
-                          className={`flex items-center gap-1.5 text-[12px] font-semibold text-gray-600 select-none ${classState.total === 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:text-emerald-700"}`}
-                        >
-                          <input
-                            type="checkbox"
-                            className="h-3.5 w-3.5 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
-                            checked={classState.all}
-                            ref={(el) => {
-                              if (el) el.indeterminate = classState.some;
-                            }}
-                            disabled={classState.total === 0}
-                            onChange={(e) => toggleClassAll(subClass, e.target.checked)}
-                          />
-                          সব বিষয়
-                        </label>
-                        <span className="text-[11px] font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-full border border-gray-200">
-                          {subClass.Subjects?.length || 0} বিষয়
-                        </span>
+                  {ExamClassSubjectsData.data.map((subClass) => {
+                    const classState = getClassCheckState(subClass);
+                    return (
+                      <div key={subClass.SubClassID} className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+                        <div className="flex items-center justify-between px-4 py-2 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-100">
+                          <h3 className="text-[14px] font-bold text-gray-800 flex items-center gap-2">
+                            <span className="w-1.5 h-4 rounded-full bg-emerald-500"></span>
+                            {subClass.SubClass}
+                          </h3>
+                          <div className="flex items-center gap-3">
+                            {/* ✅ এই শ্রেণির সব বিষয় */}
+                            <label
+                              className={`flex items-center gap-1.5 text-[12px] font-semibold text-gray-600 select-none ${classState.total === 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:text-emerald-700"}`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="h-3.5 w-3.5 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                                checked={classState.all}
+                                ref={(el) => {
+                                  if (el) el.indeterminate = classState.some;
+                                }}
+                                disabled={classState.total === 0}
+                                onChange={(e) => toggleClassAll(subClass, e.target.checked)}
+                              />
+                              সব বিষয়
+                            </label>
+                            <span className="text-[11px] font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-full border border-gray-200">
+                              {subClass.Subjects?.length || 0} বিষয়
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 p-3">
+                          {subClass.Subjects?.map((subject) => {
+                            const info = getAssignedInfo(subClass.SubClassID, subject.SubjectID);
+                            const selected = isSelected(subClass.SubClassID, subject.SubjectID);
+                            const isOtherTeacher = info.assigned && !info.isSameTeacher;
+
+                            return (
+                              <button
+                                key={subject.SubjectID}
+                                type="button"
+                                disabled={isOtherTeacher}
+                                onClick={() => handleSubjectToggle(subClass, subject)}
+                                title={isOtherTeacher ? `${info.teacherName} এর কাছে বরাদ্দ করা আছে` : "নির্বাচন করতে ক্লিক করুন"}
+                                className={`relative px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-all duration-200 focus:outline-none ${selected
+                                  ? "bg-gradient-to-r from-emerald-500 to-green-600 border-transparent text-white shadow-md shadow-emerald-200/80"
+                                  : isOtherTeacher
+                                    ? "bg-rose-50 border-rose-200 text-rose-400 cursor-not-allowed opacity-80"
+                                    : "bg-white border-gray-300 text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700"
+                                  }`}
+                              >
+                                {subject.SubjectName}
+
+                                {selected && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 min-w-[18px] min-h-[18px] bg-white text-emerald-600 rounded-full flex items-center justify-center text-[10px] font-bold shadow ring-2 ring-emerald-500">
+                                    ✓
+                                  </span>
+                                )}
+
+                                {isOtherTeacher && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 min-w-[18px] min-h-[18px] bg-white text-rose-500 rounded-full flex items-center justify-center text-[10px] font-bold shadow ring-2 ring-rose-400">
+                                    🔒
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 p-3">
-                      {subClass.Subjects?.map((subject) => {
-                        const info = getAssignedInfo(subClass.SubClassID, subject.SubjectID);
-                        const selected = isSelected(subClass.SubClassID, subject.SubjectID);
-                        const isOtherTeacher = info.assigned && !info.isSameTeacher;
-
-                        return (
-                          <button
-                            key={subject.SubjectID}
-                            type="button"
-                            disabled={isOtherTeacher}
-                            onClick={() => handleSubjectToggle(subClass, subject)}
-                            title={isOtherTeacher ? `${info.teacherName} এর কাছে বরাদ্দ করা আছে` : "নির্বাচন করতে ক্লিক করুন"}
-                            className={`relative px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-all duration-200 focus:outline-none ${selected
-                              ? "bg-gradient-to-r from-emerald-500 to-green-600 border-transparent text-white shadow-md shadow-emerald-200/80"
-                              : isOtherTeacher
-                                ? "bg-rose-50 border-rose-200 text-rose-400 cursor-not-allowed opacity-80"
-                                : "bg-white border-gray-300 text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700"
-                              }`}
-                          >
-                            {subject.SubjectName}
-
-                            {selected && (
-                              <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 min-w-[18px] min-h-[18px] bg-white text-emerald-600 rounded-full flex items-center justify-center text-[10px] font-bold shadow ring-2 ring-emerald-500">
-                                ✓
-                              </span>
-                            )}
-
-                            {isOtherTeacher && (
-                              <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 min-w-[18px] min-h-[18px] bg-white text-rose-500 rounded-full flex items-center justify-center text-[10px] font-bold shadow ring-2 ring-rose-400">
-                                🔒
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  );
-                })}
+                    );
+                  })}
                 </>
               ) : (
                 <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-300">
