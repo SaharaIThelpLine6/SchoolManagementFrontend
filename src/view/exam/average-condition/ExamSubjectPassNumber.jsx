@@ -232,6 +232,8 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
   const [editingDivision, setEditingDivision] = useState(null);
   const [editingSubjectGradeIndex, setEditingSubjectGradeIndex] = useState(null);
   const [divitionList, setDivitionList] = useState()
+  // Point based: subjects picked in step 1, all of them get the same condition
+  const [bulkSubjectIds, setBulkSubjectIds] = useState([]);
   const persistedSubjectIds = useRef(
     new Set(
       sharedStepData?.isEditMode
@@ -475,6 +477,12 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
 
   const clearSubjectIDOnly = () => {
     setValue("SubjectID", "");
+    setBulkSubjectIds([]);
+    setEditingSubjectGradeIndex(null);
+  };
+
+  const handleCancelSubjectGradeEdit = () => {
+    setValue("SubjectID", "");
     setEditingSubjectGradeIndex(null);
   };
 
@@ -494,7 +502,10 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
 
   const handleAddAnotherSubject = () => {
     try {
-      const subjectID = watch("SubjectID");
+      const isEditingRow = editingSubjectGradeIndex !== null;
+      const subjectIDs = isEditingRow
+        ? [watch("SubjectID")].filter((id) => id !== "" && id != null)
+        : bulkSubjectIds;
       const passNumber = watch("PassNumber");
       const maxNumber = watch("MaxNumber");
       const mayeri = watch("mayeri");
@@ -538,7 +549,15 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
         ...uniqueDivisionIdsForCurrentRow,
       ]);
 
-      if (!subjectID || !passNumber || !maxNumber) {
+      if (!subjectIDs.length) {
+        Swal.fire({
+          icon: "warning",
+          title: translate("Select the subjects first"),
+        });
+        return;
+      }
+
+      if (!passNumber || !maxNumber) {
         Swal.fire({
           icon: "warning",
           title: translate("Please fill Subject, Pass Number and Highest score first"),
@@ -557,7 +576,7 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
       // Prevent adding the same subject twice, except when editing the current row
       const isDuplicate = existingSubjectList.some(
         (item, idx) =>
-          Number(item.SubjectID) === Number(subjectID) &&
+          subjectIDs.some((id) => Number(item.SubjectID) === Number(id)) &&
           idx !== editingSubjectGradeIndex
       );
 
@@ -569,16 +588,16 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
         return;
       }
 
-      const newSubjectGrade = {
+      const makeSubjectGrade = (subjectID) => ({
         SubjectID: subjectID,
         PassNumber: passNumber,
         MaxNumber: maxNumber,
         gradeBands: currentGradeBands.map((band) => ({ ...band })),
         mayeri: mayeri != 4 ? 3 : mayeri,
-      };
+      });
 
-      if (editingSubjectGradeIndex !== null) {
-        setValue(`subjectGradeList.${editingSubjectGradeIndex}`, newSubjectGrade);
+      if (isEditingRow) {
+        setValue(`subjectGradeList.${editingSubjectGradeIndex}`, makeSubjectGrade(subjectIDs[0]));
         // Clear only the subject fields. Keep gradeBands, same as the "add" path.
         setValue("SubjectID", "");
         setValue("PassNumber", "");
@@ -586,7 +605,7 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
         setValue("mayeri", "");
         setEditingSubjectGradeIndex(null);
       } else {
-        appendSubjectGrade(newSubjectGrade);
+        appendSubjectGrade(subjectIDs.map(makeSubjectGrade));
         clearSubjectIDOnly();
       }
     } catch (error) {
@@ -702,6 +721,16 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
   const shouldDisableDivisionSelect = isPersistedSubjectGradeEdit || (editingSubjectGradeIndex === null && subjectGradeFields.length > 0);
   const colorDivisions = (examDivitions || []).filter((division) =>
     colorDivisionIds.has(String(division.ID))
+  );
+  const isEditingSubjectGrade = editingSubjectGradeIndex !== null;
+  const addedSubjectGradeIds = new Set(
+    (watch("subjectGradeList") || [])
+      .map((subject) => subject?.SubjectID)
+      .filter((id) => id !== "" && id != null)
+      .map(String)
+  );
+  const bulkSubjectOptions = filteredSubjects.filter(
+    (subject) => !addedSubjectGradeIds.has(String(subject.SubjectID))
   );
   const selectedSubjectIds = (watch("subjectPassNumbers") || [])
     .map((subject) => subject?.SubjectID)
@@ -1056,14 +1085,79 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
                       {translate("Grade based on marks")}
                     </h2>
 
-                    <div className="my-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>div]:min-w-0">
-                      <DefaultSelect
-                        label={translate('Subject')}
-                        options={filteredSubjects ?? []}
-                        valueField="SubjectID"
-                        nameField="SubjectName"
-                        registerKey="SubjectID"
-                      />{' '}
+                    {isEditingSubjectGrade ? (
+                      <div className="mt-4 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between">
+                        <span>{translate("Editing one subject. Changes apply only to this subject.")}</span>
+                        <button
+                          type="button"
+                          onClick={handleCancelSubjectGradeEdit}
+                          className="w-full rounded-md border border-amber-300 bg-white px-3 py-1.5 font-medium text-amber-800 hover:bg-amber-100 sm:w-auto"
+                        >
+                          {translate("Cancel edit")}
+                        </button>
+                      </div>
+                    ) : null}
+
+                    <h3 className="mt-5 mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs text-white">১</span>
+                      {isEditingSubjectGrade ? translate("Subject") : translate("Select the subjects")}
+                    </h3>
+                    {isEditingSubjectGrade ? (
+                      <div className="max-w-md">
+                        <DefaultSelect
+                          options={filteredSubjects ?? []}
+                          valueField="SubjectID"
+                          nameField="SubjectName"
+                          registerKey="SubjectID"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <MultiSelect
+                          dropdownHeight={220}
+                          options={bulkSubjectOptions}
+                          value={bulkSubjectIds}
+                          onChange={setBulkSubjectIds}
+                          valueField="SubjectID"
+                          nameField="SubjectName"
+                          placeholder={translate("Select subjects")}
+                          searchPlaceholder={translate("Search subjects")}
+                          emptyMessage={
+                            filteredSubjects.length
+                              ? translate("All subjects have been added")
+                              : translate("No subjects found")
+                          }
+                        />
+                        <div className="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                          {bulkSubjectOptions.length > 0 && bulkSubjectIds.length < bulkSubjectOptions.length && (
+                            <button
+                              type="button"
+                              onClick={() => setBulkSubjectIds(bulkSubjectOptions.map((s) => String(s.SubjectID)))}
+                              className="font-medium text-blue-600 hover:underline"
+                            >
+                              {translate("Select all remaining subjects")} ({bulkSubjectOptions.length})
+                            </button>
+                          )}
+                          {bulkSubjectIds.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setBulkSubjectIds([])}
+                              className="font-medium text-gray-500 hover:underline"
+                            >
+                              {translate("Clear selection")}
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
+
+                    <h3 className="mt-6 mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs text-white">২</span>
+                      {isEditingSubjectGrade
+                        ? translate("Condition")
+                        : translate("Condition for all selected subjects")}
+                    </h3>
+                    <div className="mb-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3 [&>div]:min-w-0">
                       <DefaultInput
                         registerKey={"PassNumber"}
                         label={'Pass Number'}
@@ -1193,8 +1287,24 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
                         </div>
                       </div>
                     )} */}
-                    <div className="mt-2">
-                      <Button type="button" onClick={handleAddAnotherSubject} className="flex w-full items-center justify-center gap-1 sm:w-auto"> <SvgIcon name={"TbPlus"} /> {translate("Add Now")}</Button>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <Button type="button" onClick={handleAddAnotherSubject} className="flex w-full items-center justify-center gap-1 sm:w-auto">
+                        {isEditingSubjectGrade ? (
+                          translate("Update")
+                        ) : (
+                          <>
+                            <SvgIcon name={"TbPlus"} />
+                            {bulkSubjectIds.length > 1
+                              ? `${translate("Add to all selected subjects")} (${bulkSubjectIds.length})`
+                              : translate("Add Now")}
+                          </>
+                        )}
+                      </Button>
+                      {!isEditingSubjectGrade && (
+                        <p className="text-xs text-gray-500">
+                          {translate("After adding, use the edit button in the list below to change any subject separately.")}
+                        </p>
+                      )}
                     </div>
 
                   </section>
@@ -1227,7 +1337,7 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
                         ).length;
 
                         return (
-                          <tr key={field.id} className="grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-gray-200 bg-white p-3 lg:table-row lg:rounded-none lg:border-x-0 lg:border-b-0 lg:border-gray-100 lg:p-0">
+                          <tr key={field.id} className={`grid min-w-0 grid-cols-2 gap-3 rounded-lg border p-3 lg:table-row lg:rounded-none lg:border-x-0 lg:border-b-0 lg:border-gray-100 lg:p-0 ${editingSubjectGradeIndex === index ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white"}`}>
                             <td className="hidden px-4 py-2 lg:table-cell">{index + 1}</td>
                             <td className="col-span-full block min-w-0 break-words lg:table-cell lg:px-4 lg:py-2">
                               <span className="mb-1 block text-xs font-medium text-gray-600 lg:hidden">{index + 1}. {translate('Subject')}</span>
@@ -1256,7 +1366,13 @@ const ExamSubjectPassNumber = ({ sharedStepData, setSharedStepData }) => {
                                 />
                                 <button
                                   type="button"
-                                  onClick={() => removeSubjectGrade(index)}
+                                  onClick={() => {
+                                    if (editingSubjectGradeIndex === index) handleCancelSubjectGradeEdit();
+                                    else if (editingSubjectGradeIndex !== null && index < editingSubjectGradeIndex) {
+                                      setEditingSubjectGradeIndex(editingSubjectGradeIndex - 1);
+                                    }
+                                    removeSubjectGrade(index);
+                                  }}
                                   aria-label={`${translate('Delete')} ${subjectName}`}
                                   className="bg-red-600 hover:bg-red-800 flex justify-center items-center text-white rounded-md py-2 px-3"
                                 >

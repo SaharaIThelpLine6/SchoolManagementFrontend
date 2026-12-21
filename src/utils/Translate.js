@@ -975,6 +975,7 @@ const useTranslate = () => {
     "2nd Signature": "২য় স্বাক্ষর",
     "3rd Signature": "৩য় স্বাক্ষর",
     "Download": "ডাউনলোড",
+    "SMS Balance": "এসএমএস ব্যালেন্স",
     "Buy Now": "ক্রয় করুন",
     "Are you sure?": "আপনি কি নিশ্চিত?",
     "This will remove the student from SMS list": "এসএমএস তালিকা থেকে শিক্ষার্থীকে মুছে ফেলবে।",
@@ -1398,6 +1399,19 @@ const useTranslate = () => {
     "User activated successfully": "ইউজার সফলভাবে সক্রিয় করা হয়েছে",
     "User deactivated successfully": "ইউজার সফলভাবে নিষ্ক্রিয় করা হয়েছে",
     "Failed to update user status": "ইউজারের স্ট্যাটাস আপডেট করা যায়নি",
+
+    // ---- Point based exam condition (bulk subjects) ----
+    "Select the subjects": "কিতাবগুলো নির্বাচন করুন",
+    "Select the subjects first": "আগে কিতাবগুলো নির্বাচন করুন",
+    "Condition for all selected subjects": "নির্বাচিত সকল কিতাবের কন্ডিশন",
+    "Condition": "কন্ডিশন",
+    "All subjects have been added": "সব কিতাব ইতিমধ্যে যুক্ত করা হয়েছে",
+    "Select all remaining subjects": "বাকি সব কিতাব নির্বাচন করুন",
+    "Clear selection": "নির্বাচন মুছুন",
+    "Add to all selected subjects": "নির্বাচিত সকল কিতাবে যুক্ত করুন",
+    "After adding, use the edit button in the list below to change any subject separately.": "যুক্ত করার পর নিচের তালিকার এডিট বাটন দিয়ে যেকোনো কিতাবের কন্ডিশন আলাদাভাবে পরিবর্তন করতে পারবেন।",
+    "Editing one subject. Changes apply only to this subject.": "একটি কিতাব এডিট করছেন। পরিবর্তন শুধু এই কিতাবেই প্রযোজ্য হবে।",
+    "Cancel edit": "এডিট বাতিল",
   };
 
   return (key) =>

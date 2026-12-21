@@ -6,7 +6,7 @@ import TranslateButton from "../../components/Header/TranslateButton";
 import { useGetUserInfoQuery } from "../../features/payment/paymentSlice";
 import { useGetInstitutionInfoQuery } from "../../features/settings/settingsQuerySlice";
 import { toggleDesktopSidebar, toggleSidebar } from "../../features/sidebar/sideBarSlice";
-import { useGetSoftwareDetailsQuery } from "../../features/userInfo/userInfoQuerySlice";
+import { useGetCheckBalanceQuery } from "../../features/sms/smsSlice";
 import bnBijoy2Unicode from "../../utils/conveter";
 import { showModal } from "../../utils/ModalControlar";
 import useTranslate from "../../utils/Translate";
@@ -27,7 +27,13 @@ const Header = () => {
   const isDesktopOpen = useSelector((state) => state.sideBar.isDesktopOpen);
   const { data: userPayInfo, refetch } = useGetUserInfoQuery();
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
-  const { data: softwareDetails } = useGetSoftwareDetailsQuery();
+  // SMS balance: পেজ লোড হলেই দেখাবে, বাটনে ক্লিক করলে আবার রিফ্রেশ হবে
+  const {
+    data: smsBalanceData,
+    isFetching: smsBalanceLoading,
+    error: smsBalanceError,
+    refetch: refetchSmsBalance,
+  } = useGetCheckBalanceQuery();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
@@ -42,10 +48,28 @@ const Header = () => {
     }
   }, [institutionInfo]);
 
-  useEffect(() => {
-    console.log(softwareDetails);
+  const smsBalance = smsBalanceData
+    ? Math.max(
+      ...["mask", "nonmask", "voice"].map((k) => {
+        const n = Number(smsBalanceData?.[k] ?? 0);
+        return Number.isFinite(n) ? n : 0;
+      })
+    )
+    : null;
 
-  }, [softwareDetails])
+  const smsBalanceText = smsBalanceLoading
+    ? "..."
+    : smsBalanceError
+      ? 0
+      : smsBalance !== null
+        ? smsBalance
+        : null;
+
+  const smsBalanceTitle = smsBalanceError
+    ? smsBalanceError?.data?.error || "SMS balance check failed"
+    : smsBalanceData
+      ? `Mask: ${smsBalanceData.mask ?? 0} | Non-mask: ${smsBalanceData.nonmask ?? 0}`
+      : translate("SMS Balance");
 
   const handleOpenModal = useCallback(() => {
     showModal("Payment", "PAYMENT");
@@ -269,10 +293,29 @@ const Header = () => {
               </p>
             )}
 
-            {
-              softwareDetails && <a target="_blank" className="btn btn-info bg-blue-500 py-[6px] px-[10px] md:px-[20px] rounded-[10px] mb-0 text-[14px] text-white whitespace-nowrap d-inline flex gap-2 font-bold" href={softwareDetails.UpSoftwareLink}><svg xmlns="http://www.w3.org/2000/svg" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-device-desktop-down"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M13.5 16h-9.5a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v7.5" /><path d="M7 20h5" /><path d="M9 16v4" /><path d="M19 16v6" /><path d="M22 19l-3 3l-3 -3" /></svg> {translate("Download")}</a>
-            }
-
+            {smsBalanceError?.status !== 403 && (
+            <button
+              type="button"
+              onClick={() => refetchSmsBalance()}
+              disabled={smsBalanceLoading}
+              title={smsBalanceTitle}
+              className={`py-[6px] px-[10px] md:px-[20px] rounded-[10px] mb-0 text-[14px] text-white whitespace-nowrap flex items-center gap-2 font-bold disabled:opacity-70 ${smsBalanceError
+                ? "bg-rose-500 hover:bg-rose-600"
+                : smsBalance === null
+                  ? "bg-green-500 hover:bg-green-600"
+                  : smsBalance < 20
+                    ? "bg-rose-500 hover:bg-rose-600"
+                    : smsBalance < 50
+                      ? "bg-yellow-500 hover:bg-yellow-600"
+                      : "bg-green-500 hover:bg-green-600"
+                }`}
+            >
+             
+              {smsBalanceText !== null
+                ? `SMS: ${smsBalanceText}`
+                : translate("SMS Balance")}
+            </button>
+            )}
 
             <Button onClick={handleOpenModal} className="!rounded-[10px] !font-bold !text-[14px] !py-[7px]">
               {translate("Buy Now")}
