@@ -1,0 +1,215 @@
+/* =====================================================================
+   শিক্ষকের আইডি কার্ড — মাপ CR80 (ব্যাংক কার্ডের মাপ): ৫৪ × ৮৫.৬ মিমি
+   কার্ডের ভেতরের সব মাপ মিমি-তে, তাই প্রিন্টে হুবহু একই দেখায়।
+   --c = মূল রং, --c2 = গাঢ় রং (template থেকে আসে)
+   ===================================================================== */
+
+.tic-card {
+  --c: #4f46e5;
+  --c2: #312e81;
+  position: relative;
+  box-sizing: border-box;
+  width: 54mm;
+  height: 85.6mm;
+  overflow: hidden;
+  border-radius: 3mm;
+  background: #fff;
+  color: #111827;
+  font-family: 'SolaimanLipi', 'Noto Sans Bengali', sans-serif;
+  line-height: 1.25;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.tic-card *,
+.tic-card *::before,
+.tic-card *::after { box-sizing: border-box; }
+.tic-card img { display: block; }
+
+/* সাধারণ অংশ ---------------------------------------------------------- */
+.tic-logo {
+  width: 9mm; height: 9mm; flex-shrink: 0;
+  border-radius: 50%; background: #fff; object-fit: contain; padding: 0.6mm;
+}
+.tic-logo--blank {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4.2mm; font-weight: 700; color: var(--c2);
+}
+.tic-photo {
+  width: 100%; height: 100%; object-fit: cover; background: #e5e7eb;
+}
+.tic-photo--blank {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9mm; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--c), var(--c2));
+}
+.tic-name {
+  margin: 0; font-size: 3.9mm; font-weight: 700; text-align: center;
+  color: #111827; overflow: hidden; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.tic-role {
+  display: inline-block; margin-top: 0.8mm; padding: 0.5mm 2.6mm;
+  border-radius: 9mm; font-size: 2.6mm; font-weight: 700;
+  color: #fff; background: var(--c);
+}
+.tic-rows {
+  display: grid; gap: 0.7mm; margin: 0; font-size: 2.45mm;
+}
+.tic-rows div { display: grid; grid-template-columns: 13mm 2mm 1fr; align-items: baseline; }
+.tic-rows dt { color: #6b7280; }
+.tic-rows dd { margin: 0; font-weight: 700; color: #111827; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tic-rows span { color: #9ca3af; }
+.tic-qr { background: #fff; padding: 0.7mm; border-radius: 1mm; line-height: 0; }
+.tic-qr svg { width: 100%; height: 100%; }
+.tic-sign { text-align: center; font-size: 2.2mm; color: #374151; }
+.tic-sign img { height: 6mm; max-width: 20mm; margin: 0 auto -0.4mm; object-fit: contain; }
+.tic-sign__space { height: 6mm; }
+.tic-sign__line { border-top: 0.25mm solid #374151; padding-top: 0.4mm; }
+
+/* ১. রাজকীয় --------------------------------------------------------- */
+.tic-royal__head {
+  position: relative; height: 30mm; padding: 2.6mm 3mm 0;
+  color: #fff; background: linear-gradient(135deg, var(--c), var(--c2));
+}
+.tic-royal__head::after {
+  content: ''; position: absolute; left: -6mm; right: -6mm; bottom: -7mm; height: 14mm;
+  border-radius: 50%; background: #fff;
+}
+.tic-royal__pattern {
+  position: absolute; inset: 0; opacity: 0.16;
+  background-image: radial-gradient(circle at 1px 1px, #fff 0.35mm, transparent 0.4mm);
+  background-size: 2.6mm 2.6mm;
+}
+.tic-royal__brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.8mm; }
+.tic-royal__brand h2 { margin: 0; font-size: 2.85mm; font-weight: 700; line-height: 1.2; }
+.tic-royal__brand p { margin: 0.3mm 0 0; font-size: 2mm; opacity: 0.9; }
+.tic-royal__photo {
+  position: absolute; z-index: 2; top: 15mm; left: 50%; transform: translateX(-50%);
+  width: 21mm; height: 21mm; border-radius: 50%; overflow: hidden;
+  border: 0.9mm solid #fff; box-shadow: 0 0 0 0.5mm var(--c);
+}
+.tic-royal__body { position: absolute; top: 37.5mm; left: 3mm; right: 3mm; text-align: center; }
+.tic-royal__rows { margin-top: 2mm; text-align: left; }
+.tic-royal__foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 15.5mm;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 3mm 3.2mm;
+}
+.tic-royal__foot .tic-qr { width: 11.5mm; height: 11.5mm; box-shadow: 0 0 0 0.25mm #e5e7eb; }
+.tic-royal__strip {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2.2mm;
+  background: linear-gradient(90deg, var(--c2), var(--c));
+}
+.tic-card__label {
+  position: absolute; z-index: 3; top: 30.6mm; right: 2.2mm;
+  font-size: 1.9mm; font-weight: 700; letter-spacing: 0.1mm; color: var(--c2);
+}
+
+/* ২. আধুনিক --------------------------------------------------------- */
+.tic-modern { display: grid; grid-template-columns: 9mm 1fr; }
+.tic-modern__band {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, var(--c), var(--c2));
+}
+.tic-modern__band span {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 3mm; font-weight: 700; letter-spacing: 0.6mm; color: #fff; white-space: nowrap;
+}
+.tic-modern__main { position: relative; display: flex; flex-direction: column; padding: 3mm 2.8mm 2.6mm; }
+.tic-modern__main::before {
+  content: ''; position: absolute; top: -10mm; right: -10mm; width: 26mm; height: 26mm;
+  border-radius: 50%; background: var(--c); opacity: 0.09;
+}
+.tic-modern__brand { position: relative; display: flex; align-items: center; gap: 1.5mm; }
+.tic-modern__brand .tic-logo { width: 7.5mm; height: 7.5mm; box-shadow: 0 0 0 0.25mm #e5e7eb; }
+.tic-modern__brand h2 { margin: 0; font-size: 2.55mm; font-weight: 700; color: var(--c2); line-height: 1.2; }
+.tic-modern__photo {
+  width: 22mm; height: 25mm; margin: 2.8mm auto 0; border-radius: 2.4mm; overflow: hidden;
+  border: 0.7mm solid #fff; box-shadow: 0 0 0 0.45mm var(--c), 0 1mm 2mm rgba(0, 0, 0, 0.12);
+}
+.tic-modern__who { margin-top: 2mm; text-align: center; }
+.tic-modern__who .tic-role { background: transparent; color: var(--c); padding: 0; margin-top: 0.4mm; font-size: 2.7mm; }
+.tic-modern__rows { margin-top: 1.6mm; padding-top: 1.6mm; border-top: 0.25mm dashed #d1d5db; }
+.tic-modern__rows div { grid-template-columns: 11.5mm 2mm 1fr; }
+.tic-modern__foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; }
+.tic-modern__foot .tic-qr { width: 10.5mm; height: 10.5mm; box-shadow: 0 0 0 0.25mm #e5e7eb; }
+
+/* ৩. সাধারণ (মিনিমাল) ---------------------------------------------- */
+.tic-minimal { display: flex; flex-direction: column; align-items: center; padding: 3.2mm 3mm 0; border: 0.3mm solid #e5e7eb; }
+.tic-minimal__top { position: absolute; top: 0; left: 0; right: 0; height: 1.6mm; background: var(--c); }
+.tic-minimal .tic-logo { width: 8mm; height: 8mm; }
+.tic-minimal__inst { margin: 1mm 0 0; font-size: 2.8mm; font-weight: 700; text-align: center; color: var(--c2); line-height: 1.2; }
+.tic-minimal__addr { margin: 0.3mm 0 0; font-size: 1.95mm; color: #6b7280; text-align: center; }
+.tic-minimal__title {
+  margin-top: 1.4mm; padding: 0.4mm 2.4mm; border: 0.25mm solid var(--c);
+  border-radius: 9mm; font-size: 2.1mm; font-weight: 700; color: var(--c);
+}
+.tic-minimal__photo { width: 19mm; height: 21mm; margin-top: 2mm; border-radius: 1.6mm; overflow: hidden; background: #f3f4f6; }
+.tic-minimal .tic-name { margin-top: 1.6mm; }
+.tic-minimal .tic-role { background: none; padding: 0; color: var(--c); }
+.tic-minimal__rows { width: 100%; margin-top: 1.6mm; }
+.tic-minimal__foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 12.5mm;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 3mm; background: #f9fafb; border-top: 0.25mm solid #e5e7eb;
+}
+.tic-minimal__foot .tic-qr { width: 9.5mm; height: 9.5mm; }
+.tic-minimal__code { font-size: 2.2mm; color: #6b7280; }
+.tic-minimal__code b { display: block; font-size: 3.2mm; color: var(--c2); }
+
+/* পেছনের দিক --------------------------------------------------------- */
+.tic-back {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 0 3.4mm 0; color: #1f2937;
+}
+.tic-back__head {
+  width: calc(100% + 6.8mm); padding: 3mm 3mm 2.6mm; color: #fff;
+  background: linear-gradient(135deg, var(--c), var(--c2));
+}
+.tic-back__head h2 { margin: 0; font-size: 2.9mm; font-weight: 700; line-height: 1.25; }
+.tic-back__head p { margin: 0.5mm 0 0; font-size: 2.1mm; opacity: 0.92; }
+.tic-back__ar { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 2.6mm !important; direction: rtl; }
+.tic-back .tic-qr { width: 20mm; height: 20mm; margin-top: 3mm; box-shadow: 0 0 0 0.3mm #e5e7eb; }
+.tic-back__code { margin-top: 0.8mm; font-size: 2.2mm; color: #6b7280; }
+.tic-back__code b { color: var(--c2); }
+.tic-back__note { margin: 2.2mm 0 0; font-size: 2.2mm; line-height: 1.45; color: #374151; }
+.tic-back__contact { width: 100%; margin-top: 2mm; display: grid; gap: 0.6mm; font-size: 2.15mm; }
+.tic-back__contact div { display: flex; gap: 1mm; justify-content: center; }
+.tic-back__contact b { color: var(--c2); }
+.tic-back__valid {
+  margin-top: 2mm; padding: 0.6mm 2.4mm; border-radius: 9mm;
+  font-size: 2.2mm; font-weight: 700; color: var(--c2); background: color-mix(in srgb, var(--c) 12%, #fff);
+}
+.tic-back .tic-sign { margin-top: auto; margin-bottom: 4.2mm; width: 22mm; }
+.tic-back__strip { position: absolute; left: 0; right: 0; bottom: 0; height: 2.2mm; background: linear-gradient(90deg, var(--c2), var(--c)); }
+
+/* =====================================================================
+   প্রিন্ট
+   - একসাথে: A4 আড়াআড়ি, প্রতি পাতায় ৫ জন; প্রত্যেকের সামনের দিক উপরে, পেছনের দিক নিচে
+     (দুটো আলাদা কেটে পিঠাপিঠি লাগান; মাঝে ৬ মিমি ফাঁক কাটার জন্য)
+   - আলাদা পাতায় / শুধু সামনে: A4 খাড়া, প্রতি পাতায় ৯টা কার্ড
+   পাতার মাপ (@page) TeacherIdCard.jsx প্রিন্টের সময় বসায়
+   ===================================================================== */
+#teacher-id-card-print { display: none; }
+
+.tic-sheet {
+  box-sizing: border-box; overflow: hidden;
+  width: 210mm; padding: 10mm 0 0; /* উচ্চতা ঠিক করা নেই: প্রিন্টারের margin থাকলেও খালি পাতা বেরোবে না */
+  display: flex; flex-direction: column; align-items: center;
+  background: #fff; break-after: page; page-break-after: always;
+}
+.tic-sheet:last-child { break-after: auto; page-break-after: auto; }
+.tic-sheet__grid { display: grid; grid-template-columns: repeat(3, 54mm); grid-auto-rows: 85.6mm; gap: 6mm 8mm; }
+.tic-sheet__cell { outline: 0.2mm dashed #cbd5e1; outline-offset: 1mm; border-radius: 3mm; }
+.tic-sheet__cell--empty { outline: none; }
+.tic-sheet--pair { width: 297mm; padding-top: 10mm; }
+.tic-sheet--pair .tic-sheet__grid { grid-template-columns: repeat(5, 54mm); grid-auto-rows: auto; gap: 0 3mm; }
+.tic-pair { display: flex; flex-direction: column; gap: 6mm; }
+.tic-pair .tic-card { outline: 0.2mm dashed #cbd5e1; outline-offset: 0.6mm; }
+.tic-sheet__label { margin-top: 4mm; font: 3mm 'SolaimanLipi', sans-serif; color: #9ca3af; }
+
+@media print {
+  body.tic-printing > *:not(#teacher-id-card-print) { display: none !important; }
+  body.tic-printing { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body.tic-printing #teacher-id-card-print { display: block !important; }
+}

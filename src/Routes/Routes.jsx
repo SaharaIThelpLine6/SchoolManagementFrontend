@@ -35,6 +35,7 @@ import StudentVacationListTable from '../components/Tables/StudentVacationListTa
 import UserPanel from '../layout/UserPanel';
 import AddLoginUsers from '../pages/AddLoginUsers';
 import PermissionManage from '../pages/PermissionManage/PermissionManage';
+import TeacherIdCard from '../pages/TeacherIdCard/TeacherIdCard';
 import AddStudent from '../pages/AddStudent';
 import AddTeacher from '../pages/AddTeacher';
 import AllMaddrasahPaymentInfo from '../pages/AllMaddrasahPaymentInfo';
@@ -883,6 +884,11 @@ const Router = createBrowserRouter([
                     <AddDesignation pageTitle="Designation List" />
                   </RequirePermission>
                 ),
+              },
+              {
+                // শুধু অ্যাডমিন: পাতা নিজেও যাচাই করে, backend-ও (১-৫ নং ধরন)
+                path: 'teacher-id-card',
+                element: <TeacherIdCard pageTitle="Teacher ID Card" />,
               },
               {
                 path: 'all-tutorials-teacher',

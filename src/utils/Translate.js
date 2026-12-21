@@ -1231,6 +1231,7 @@ const useTranslate = () => {
     "All Tutorials Student": "সকল টিউটোরিয়াল শিক্ষার্থী",
     "All Tutorials Parents": "সকল টিউটোরিয়াল অভিভাবক",
     "All Tutorials Teacher": "সকল টিউটোরিয়াল শিক্ষক",
+    "Teacher ID Card": "শিক্ষকের আইডি কার্ড",
     "All Tutorials Darulikama": "সকল টিউটোরিয়াল দারুল ইকামা",
     "All Tutorials Accounting": "সকল টিউটোরিয়াল হিসাবরক্ষণ",
     "All Tutorials Payment": "সকল টিউটোরিয়াল পেমেন্ট",

@@ -64,6 +64,12 @@ export const teachersSlice = createApi({
       query: () => 'teacher_last_serial',
       providesTags: ['Teacher'],
     }),
+    // শিক্ষকের আইডি কার্ড: শুধু অ্যাডমিন (backend ১-৫ নং ধরন যাচাই করে)
+    getTeacherIdCardList: builder.query({
+      query: ({ DNID } = {}) => `id_card_list${DNID ? `?DNID=${DNID}` : ''}`,
+      transformResponse: (res) => res?.data ?? [],
+      providesTags: ['Teacher'],
+    }),
     getTeacherInfoList: builder.query({
       query: ({ UserID, UserCode, Serial, DNID } = {}) => {
         const params = new URLSearchParams();
@@ -450,6 +456,7 @@ export const {
   useGetTeacherLastSerialQuery,
   usePostInsertTeacherInfoMutation,
   useGetTeacherInfoListQuery,
+  useGetTeacherIdCardListQuery,
   useUpdateTeacherMutation,
   useGetFilteredTeachersQuery,
   useDeleteTeacherSubjectMutation,

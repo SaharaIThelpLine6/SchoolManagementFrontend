@@ -25,12 +25,17 @@ export const menuData = [
         route: 'general-info/sessions',
         icon: 'SubCalendar',
       },
-      // {
-      //   id: '2',
-      //   name: 'New User',
-      //   route: 'general-info/users-info',
-      //   icon: 'SubUser'
-      // },
+
+      // test site
+
+      {
+        id: '2',
+        name: 'New User',
+        route: 'general-info/users-info',
+        icon: 'SubUser'
+      },
+
+
       {
         id: '3',
         name: 'Month Name',
@@ -117,18 +122,22 @@ export const menuData = [
         route: 'students',
         icon: 'SubUser',
       },
-      // {
-      //   id: '4',
-      //   name: 'Multiple Students Admisison',
-      //   route: 'students/class-change',
-      //   icon: 'SubBook',
-      // },
-      // {
-      //   id: '5',
-      //   name: 'Admission Lists',
-      //   route: 'students/admission-lists',
-      //   icon: 'SubUser',
-      // },
+
+      // test site
+      {
+        id: '4',
+        name: 'Multiple Students Admisison',
+        route: 'students/class-change',
+        icon: 'SubBook',
+      },
+      {
+        id: '5',
+        name: 'Admission Lists',
+        route: 'students/admission-lists',
+        icon: 'SubUser',
+      },
+
+
       {
         id: '6',
         name: 'English & Arobi Name',
@@ -271,11 +280,12 @@ export const menuData = [
         route: 'parent-panel/complaint-box-terms-and-conditions',
         icon: 'SubRules',
       },
-      // {
-      //   id: '7',
-      //   name: 'Online Admission',
-      //   route: '/parent-panel/online-admission',
-      // },
+      // test site
+      {
+        id: '7',
+        name: 'Online Admission',
+        route: '/parent-panel/online-admission',
+      },
       {
         id: '8',
         name: 'User Notice',
@@ -315,36 +325,45 @@ export const menuData = [
         route: "/teacherinfo/designation",
         icon: "SubUser",
       },
-      // {
-      //   id: "3",
-      //   name: "Salary Head Management",
-      //   route: "/teacherinfo/payRole",
-      //   icon: "LuWallet",
-      // },
-      // {
-      //   id: "4",
-      //   name: "Salary Structure Management",
-      //   route: "/teacherinfo/payStructure",
-      //   icon: "LuLayers",
-      // },
-      // {
-      //   id: "5",
-      //   name: "Monthly Salary Generation",
-      //   route: "/teacherinfo/monthlySalary",
-      //   icon: "LuCalculator",
-      // },
-      // {
-      //   id: "6",
-      //   name: "Salary Payment Management",
-      //   route: "/teacherinfo/salaryPayment",
-      //   icon: "LuBanknote",
-      // },
-      // {
-      //   id: "7",
-      //   name: "Salary Reports",
-      //   route: "/teacherinfo/salaryReport",
-      //   icon: "FaChartLine",
-      // },
+      // test site
+
+      {
+        id: "3",
+        name: "Salary Head Management",
+        route: "/teacherinfo/payRole",
+        icon: "LuWallet",
+      },
+      {
+        id: "4",
+        name: "Salary Structure Management",
+        route: "/teacherinfo/payStructure",
+        icon: "LuLayers",
+      },
+      {
+        id: "5",
+        name: "Monthly Salary Generation",
+        route: "/teacherinfo/monthlySalary",
+        icon: "LuCalculator",
+      },
+      {
+        id: "6",
+        name: "Salary Payment Management",
+        route: "/teacherinfo/salaryPayment",
+        icon: "LuBanknote",
+      },
+      {
+        id: "7",
+        name: "Salary Reports",
+        route: "/teacherinfo/salaryReport",
+        icon: "FaChartLine",
+      },
+      {
+        id: '9',
+        name: 'Teacher ID Card',
+        route: 'teacherinfo/teacher-id-card',
+        icon: 'SubIdCard',
+      },
+
       {
         id: '8',
         name: 'All Tutorials Teacher',

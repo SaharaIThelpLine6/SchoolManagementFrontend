@@ -92,6 +92,10 @@ const SideBar = () => {
             if (subItem.name === 'Permission Management') {
               return import.meta.env.DEV || (typeof permissionType === 'number' && permissionType <= 4);
             }
+            // শিক্ষকের আইডি কার্ড: শুধু অ্যাডমিন (১-৫), সাধারণ Users পাবে না
+            if (subItem.name === 'Teacher ID Card') {
+              return typeof permissionType === 'number' && permissionType <= 5;
+            }
             if (subItem.name === 'RFID Card') {
               return typeof permissionType === 'number' && permissionType <= 4;
             }
