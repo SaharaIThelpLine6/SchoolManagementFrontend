@@ -332,6 +332,7 @@ const AdmissionForm = ({ pageTitle }) => {
     // প্রিন্ট চাপলে: তালিকা লোড থাকলে সরাসরি ছাপা। না থাকলে ১ নম্বর ধাপের
     // ঘরগুলো যাচাই করে নিজেই লোড করে, তারপর ছাপা — আলাদা করে "প্রিভিউ দেখুন"
     // চাপতে হয় না।
+
     const [pendingPrint, setPendingPrint] = useState(false);
 
     const handlePrint = () => {

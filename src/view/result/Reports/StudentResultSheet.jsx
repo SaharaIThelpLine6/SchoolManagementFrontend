@@ -3828,6 +3828,17 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
 
     const isPointBased = Number(conditionAverage?.ExamType) === 4;
 
+    // গড়/জিপিএ কলামের হেডিং পরীক্ষার ধরন দেখে নিজে থেকেই বাছাই হয়:
+    // ExamType 4 → জিপিএ, বাকি সব → গড়। প্রতিবার নতুন পরীক্ষা লোড হলে
+    // একবার বসে; তারপর সেটিংস থেকে হাতে বদলালে সেটাই থাকে।
+    const examTypeKey = conditionAverage?.ExamType != null
+        ? `${conditionAverage?.SessionID}-${conditionAverage?.ExamID}-${conditionAverage?.SubClassID}-${conditionAverage?.ExamType}`
+        : null;
+    useEffect(() => {
+        if (!examTypeKey) return;
+        setGpaLabelMode(isPointBased ? "gpa" : "avg");
+    }, [examTypeKey, isPointBased]);
+
     const summarySubjectCount = useMemo(() => {
         if (isPointBased) return subjectCount;
         const n = Number(conditionAverage?.AverageSubsonkha);

@@ -5,7 +5,7 @@ import EditButton from "./Button/EditButton";
 
 export const Table = ({ rows, deleteRow, editRow }) => {
   const fields = Object.keys(Object.values(dataJSON)[0]).filter(
-    (item: any) => !item.startsWith("delta_")
+    (item) => !item.startsWith("delta_")
   );
 
   return (
@@ -28,7 +28,7 @@ export const Table = ({ rows, deleteRow, editRow }) => {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row: any, idx: number) => {
+          {rows.map((row, idx) => {
             return (
               <tr key={idx} className="content-center">
                 <td className="border-b border-[#eee] py-5 px-4 ">{row.id}</td>

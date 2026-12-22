@@ -82,6 +82,13 @@ export const userTypeSlice = createApi({
       }),
       invalidatesTags: ['Madrasah'],
     }),
+    // অ্যাডমিন প্যানেল থেকে কোনো মাদরাসায় লগইন — ঐ মাদরাসার টোকেন ফেরত দেয়
+    adminLoginToMadrasah: builder.mutation({
+      query: (userCode) => ({
+        url: `madrasah/${encodeURIComponent(userCode)}/admin-login`,
+        method: 'POST',
+      }),
+    }),
     postLoginUser: builder.mutation({
       query: (data) => ({
         url: 'create_login_user',
@@ -305,6 +312,7 @@ export const {
   useGetAllMadrasahQuery,
   useGetMadrasahStatsQuery,
   useToggleMadrasahActionMutation,
+  useAdminLoginToMadrasahMutation,
   useGetLoginUsersQuery,
   usePostLoginUserMutation,
   useUpdateLoginUserNameChangeMutation,

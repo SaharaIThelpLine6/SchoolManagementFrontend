@@ -14,9 +14,16 @@ import {
   useGetAllMadrasahQuery,
   useGetMadrasahStatsQuery,
   useToggleMadrasahActionMutation,
+  useAdminLoginToMadrasahMutation,
 } from "../../features/userType/userTypeSlice";
 import { useUpdateRedirectMutation } from "../../features/Admin/redirectSlice"; // <-- নতুন API
 import useTranslate from "../../utils/Translate";
+
+// Swal এর html এ বসানোর আগে লেখা নিরাপদ করা
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
 
 const AdminAllMadrasah = ({ pageTitle }) => {
   const location = useLocation();
@@ -163,6 +170,44 @@ const AdminAllMadrasah = ({ pageTitle }) => {
     setActiveFilter("all");
     setSearchTerm("");
   };
+
+  // 🔑 মাদরাসায় লগইন — টোকেন বদলে মাদরাসার ড্যাশবোর্ডে যায়।
+  // অ্যাডমিন টোকেনটা adminReturnToken এ রাখা হয়, যাতে পরে ফেরা যায়।
+  const [adminLoginToMadrasah, { isLoading: isLoggingIn }] =
+    useAdminLoginToMadrasahMutation();
+
+  const handleLoginToMadrasah = useCallback(
+    async (row) => {
+      const result = await Swal.fire({
+        title: "এই মাদরাসায় লগইন করবেন?",
+        html: `<b>${escapeHtml(row.InstituteName)}</b> (${escapeHtml(row.UserCode)})<br/>অ্যাডমিন প্যানেল থেকে বের হয়ে ঐ মাদরাসার ড্যাশবোর্ড খুলবে।`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "লগইন",
+        cancelButtonText: "বাতিল",
+      });
+      if (!result.isConfirmed) return;
+
+      try {
+        const response = await adminLoginToMadrasah(row.UserCode).unwrap();
+        if (!response?.token) throw new Error("No token");
+
+        const adminToken = localStorage.getItem("token");
+        if (adminToken) localStorage.setItem("adminReturnToken", adminToken);
+        localStorage.setItem("token", response.token);
+
+        // পুরো পেজ রিলোড — অ্যাডমিনের ক্যাশ করা ডাটা যেন মাদরাসায় না দেখায়
+        window.location.assign("/dashboard");
+      } catch (error) {
+        Swal.fire({
+          icon: "error",
+          title: "লগইন করা যায়নি",
+          text: error?.data?.error || "আবার চেষ্টা করুন।",
+        });
+      }
+    },
+    [adminLoginToMadrasah]
+  );
 
   const handleToggleAction = useCallback(
     async (id) => {
@@ -441,7 +486,7 @@ const AdminAllMadrasah = ({ pageTitle }) => {
       title: translate('Action'),
       field: 'actions',
       hozAlign: 'center',
-      width: 150,
+      width: 210,
       headerSort: false,
       render: (row) => (
         <div className="flex items-center justify-center space-x-2">
@@ -455,6 +500,16 @@ const AdminAllMadrasah = ({ pageTitle }) => {
             />
             <div className="w-11 h-6 bg-gray-200 rounded-full peer-checked:bg-green-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
           </label>
+
+          {/* মাদরাসায় লগইন */}
+          {/* <button
+            onClick={() => handleLoginToMadrasah(row)}
+            disabled={isLoggingIn}
+            className="px-2 py-1 text-xs font-semibold rounded-md border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors disabled:opacity-50"
+            title="এই মাদরাসায় লগইন করুন"
+          >
+            Login
+          </button> */}
 
           {/* Three-dot button for other actions */}
           <button

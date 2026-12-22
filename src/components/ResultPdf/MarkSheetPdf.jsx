@@ -546,12 +546,21 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
   const rollNumber = pick(student?.AdmissionSerial);
   const registration = pick(student?.UserCode);
   const divisionName = pick(getLangValue(student, 'DivisionNames', lang));
-  const averageMark =
+  // ExamType 4 → the box is জিপিএ, every other type → গড়.
+  // The API works the value out (AverageMark), joint exams included;
+  // the local sum is only a fallback for an older API, and has no GPA.
+  const averageKey = isPointBasedExam ? 'gpa' : 'average';
+  let averageMark = '-';
+  if (student?.AverageMark !== undefined && student?.AverageMark !== null) {
+    averageMark = student.AverageMark;
+  } else if (
+    !isPointBasedExam &&
     examConfig?.AverageSubsonkha > 0 && student?.Total !== undefined && student?.Total !== null
-      ? (Number(student.Total) / examConfig.AverageSubsonkha).toFixed(2)
-      : '-';
+  ) {
+    averageMark = (Number(student.Total) / examConfig.AverageSubsonkha).toFixed(2);
+  }
 
-  return { subjects, totalSubjects, divisionRows, rowPad, rowText, studentName, fatherName, motherName, birthDate, rollNumber, registration, divisionName, averageMark };
+  return { subjects, totalSubjects, divisionRows, rowPad, rowText, studentName, fatherName, motherName, birthDate, rollNumber, registration, divisionName, averageMark, averageKey };
 };
 
 // The sheet is designed at A4 portrait width (794px). For the other
@@ -719,13 +728,13 @@ const subjectPercent = (obtained, full) => {
 };
 
 /** The four summary values report 1 shows, reused by every template. */
-const buildSummaryItems = ({ divisionName, student, averageMark, lang }) => {
+const buildSummaryItems = ({ divisionName, student, averageMark, averageKey = 'average', lang }) => {
   const ms = (key) => getMarkSheetText(key, lang);
 
   return [
     { key: 'division', label: ms('division'), enLabel: 'DIVISION', value: divisionName },
     { key: 'position', label: ms('meritPosition'), enLabel: 'POSITION', value: student?.Positions ?? '-' },
-    { key: 'average', label: ms('average'), enLabel: 'AVERAGE', value: averageMark },
+    { key: 'average', label: ms(averageKey), enLabel: averageKey === 'gpa' ? 'GPA' : 'AVERAGE', value: averageMark },
     { key: 'total', label: ms('totalMark'), enLabel: 'TOTAL', value: student?.Total ?? '-' },
   ];
 };
@@ -800,7 +809,7 @@ const SingleMarkSheet = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -961,7 +970,7 @@ const SingleMarkSheet = ({
               <p className="text-[20px] ms-fs-20 print:text-[16px] ms-pfs-16 font-bold text-blue-800 leading-tight">{toBn(student?.Positions ?? '-')}</p>
             </div>
             <div className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-purple-200 bg-purple-50 p-2.5 print:p-1 shadow-sm">
-              <p className="text-[14px] ms-fs-14 print:text-[12.5px] ms-pfs-12_5 font-bold text-purple-600">{ms('average')}</p>
+              <p className="text-[14px] ms-fs-14 print:text-[12.5px] ms-pfs-12_5 font-bold text-purple-600">{ms(averageKey)}</p>
               <p className="text-[20px] ms-fs-20 print:text-[16px] ms-pfs-16 font-bold text-purple-800 leading-tight">{toBn(averageMark)}</p>
             </div>
             <div className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 print:p-1 shadow-sm">
@@ -1058,7 +1067,7 @@ const SingleMarkSheetModern = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1085,7 +1094,7 @@ const SingleMarkSheetModern = ({
   const summaryItems = [
     { label: ms('division'), value: divisionName, from: 'from-violet-500', to: 'to-indigo-500', icon: '🏅' },
     { label: ms('meritPosition'), value: student?.Positions ?? '-', from: 'from-indigo-500', to: 'to-blue-500', icon: '🎯' },
-    { label: ms('average'), value: averageMark, from: 'from-fuchsia-500', to: 'to-pink-500', icon: '📈' },
+    { label: ms(averageKey), value: averageMark, from: 'from-fuchsia-500', to: 'to-pink-500', icon: '📈' },
     { label: ms('totalMark'), value: student?.Total ?? '-', from: 'from-purple-500', to: 'to-violet-500', icon: '⭐' },
   ];
 
@@ -1314,7 +1323,7 @@ const SingleMarkSheetElegant = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1341,7 +1350,7 @@ const SingleMarkSheetElegant = ({
   const summaryItems = [
     { label: ms('division'), value: divisionName },
     { label: ms('meritPosition'), value: student?.Positions ?? '-' },
-    { label: ms('average'), value: averageMark },
+    { label: ms(averageKey), value: averageMark },
     { label: ms('totalMark'), value: student?.Total ?? '-' },
   ];
 
@@ -1567,7 +1576,7 @@ const SingleMarkSheetMinimal = ({
 }) => {
   const {
     subjects, rowPad, studentName, fatherName, motherName, birthDate,
-    rollNumber, registration, divisionName, averageMark, divisionRows, totalSubjects,
+    rollNumber, registration, divisionName, averageMark, averageKey, divisionRows, totalSubjects,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1696,7 +1705,7 @@ const SingleMarkSheetMinimal = ({
           {[
             ['DIVISION', divisionName],
             ['POSITION', student?.Positions ?? '-'],
-            ['AVERAGE', averageMark],
+            [averageKey === 'gpa' ? 'GPA' : 'AVERAGE', averageMark],
             ['TOTAL', student?.Total ?? '-'],
           ].map(([label, val], i) => (
             <div key={i} className="flex items-baseline gap-2">
@@ -1790,7 +1799,7 @@ const SingleMarkSheetSidebar = ({
 }) => {
   const {
     subjects, rowPad, studentName, fatherName, motherName, birthDate,
-    rollNumber, registration, divisionName, averageMark, divisionRows,
+    rollNumber, registration, divisionName, averageMark, averageKey, divisionRows,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1817,7 +1826,7 @@ const SingleMarkSheetSidebar = ({
   const summaryItems = [
     { label: ms('divisionShort'), value: divisionName, tone: 'from-cyan-500 to-teal-500' },
     { label: ms('meritPositionShort'), value: student?.Positions ?? '-', tone: 'from-teal-500 to-emerald-500' },
-    { label: ms('average'), value: averageMark, tone: 'from-sky-500 to-cyan-500' },
+    { label: ms(averageKey), value: averageMark, tone: 'from-sky-500 to-cyan-500' },
     { label: ms('total'), value: student?.Total ?? '-', tone: 'from-cyan-600 to-teal-600' },
   ];
 
@@ -2029,7 +2038,7 @@ const SingleMarkSheetGazette = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2193,7 +2202,7 @@ const SingleMarkSheetGazette = ({
             </div>
             <span className="text-stone-400">|</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-[9px] ms-fs-9 tracking-wide text-stone-500 font-bold">{ms('average')}:</span>
+              <span className="text-[9px] ms-fs-9 tracking-wide text-stone-500 font-bold">{ms(averageKey)}:</span>
               <span className="text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-black italic">{toBn(averageMark)}</span>
             </div>
             <span className="text-stone-400">|</span>
@@ -2289,7 +2298,7 @@ const SingleMarkSheetBauhaus = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2316,7 +2325,7 @@ const SingleMarkSheetBauhaus = ({
   const summaryItems = [
     { label: 'DIVISION', value: divisionName, bg: 'bg-red-600', border: 'border-red-800' },
     { label: 'POSITION', value: student?.Positions ?? '-', bg: 'bg-blue-600', border: 'border-blue-800' },
-    { label: 'AVERAGE', value: averageMark, bg: 'bg-yellow-400', border: 'border-yellow-600', text: 'text-black' },
+    { label: averageKey === 'gpa' ? 'GPA' : 'AVERAGE', value: averageMark, bg: 'bg-yellow-400', border: 'border-yellow-600', text: 'text-black' },
     { label: 'TOTAL', value: student?.Total ?? '-', bg: 'bg-black', border: 'border-black' },
   ];
 
@@ -2520,7 +2529,7 @@ const SingleMarkSheetBauhaus = ({
 //   const {
 //     subjects, totalSubjects, divisionRows,
 //     studentName, fatherName, motherName, birthDate,
-//     rollNumber, registration, divisionName, averageMark,
+//     rollNumber, registration, divisionName, averageMark, averageKey,
 //   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions });
 
 //   const { data } = useGetLabelNameListsQuery();
@@ -2622,7 +2631,7 @@ const SingleMarkSheetBauhaus = ({
 //         <div className="mt-3 print:mt-2 border-[1.5px] border-black flex flex-wrap text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-bold shrink-0">
 //           <div className="flex-1 border-r border-black px-2 py-1 print:py-0.5 break-words">{ms('division')} : {toBn(divisionName)}</div>
 //           <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms('meritPosition')} : {toBn(student?.Positions ?? '-')}</div>
-//           <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms('average')} : {toBn(averageMark)}</div>
+//           <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms(averageKey)} : {toBn(averageMark)}</div>
 //           <div className="px-3 py-1 print:py-0.5 break-words">{ms('totalMark')} : {toBn(student?.Total ?? '-')}</div>
 //         </div>
 
@@ -2683,7 +2692,7 @@ const SingleMarkSheetClassic = ({
   const {
     subjects, totalSubjects, divisionRows,
     studentName, fatherName, motherName, birthDate,
-    rollNumber, registration, divisionName, averageMark,
+    rollNumber, registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2883,7 +2892,7 @@ const SingleMarkSheetClassic = ({
         <div className="mt-3 print:mt-2 border-[1.5px] border-black flex flex-wrap text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-bold shrink-0">
           <div className="flex-1 border-r border-black px-2 py-1 print:py-0.5 break-words">{ms('division')} : {toBn(divisionName)}</div>
           <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms('meritPosition')} : {toBn(student?.Positions ?? '-')}</div>
-          <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms('average')} : {toBn(averageMark)}</div>
+          <div className="border-r border-black px-3 py-1 print:py-0.5 break-words">{ms(averageKey)} : {toBn(averageMark)}</div>
           <div className="px-3 py-1 print:py-0.5 break-words">{ms('totalMark')} : {toBn(student?.Total ?? '-')}</div>
         </div>
 
@@ -2988,7 +2997,7 @@ const SingleMarkSheetTraditional = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3146,7 +3155,7 @@ const SingleMarkSheetTraditional = ({
             <div className="border border-[#C9A227] bg-white/70 p-2 print:p-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[13.5px] ms-fs-13_5 print:text-[11.5px] ms-pfs-11_5 font-bold">
               <DottedValue label={`${ms('division')} -`} value={divisionName} width="w-20" lang={lang} />
               <DottedValue label={`${ms('meritPosition')} -`} value={student?.Positions ?? '-'} width="w-20" lang={lang} />
-              <DottedValue label={`${ms('average')} -`} value={averageMark} width="w-20" lang={lang} />
+              <DottedValue label={`${ms(averageKey)} -`} value={averageMark} width="w-20" lang={lang} />
               <DottedValue label={`${ms('totalMark')} -`} value={student?.Total ?? '-'} width="w-20" lang={lang} />
             </div>
           </div>
@@ -3284,7 +3293,7 @@ const SingleMarkSheetTranscript = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3307,7 +3316,7 @@ const SingleMarkSheetTranscript = ({
     studentInfoFields, labels, studentName, fatherName, motherName,
     birthDate, registration, rollNumber, totalStudents,
   });
-  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, lang });
+  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, averageKey, lang });
   const totals = sumSubjectMarks(subjects);
 
   return (
@@ -3542,7 +3551,7 @@ const SingleMarkSheetOrnate = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3565,7 +3574,7 @@ const SingleMarkSheetOrnate = ({
     studentInfoFields, labels, studentName, fatherName, motherName,
     birthDate, registration, rollNumber, totalStudents,
   });
-  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, lang });
+  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, averageKey, lang });
   const totals = sumSubjectMarks(subjects);
 
   return (
@@ -3774,7 +3783,7 @@ const SingleMarkSheetRoyal = ({
   const {
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
-    registration, divisionName, averageMark,
+    registration, divisionName, averageMark, averageKey,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3797,7 +3806,7 @@ const SingleMarkSheetRoyal = ({
     studentInfoFields, labels, studentName, fatherName, motherName,
     birthDate, registration, rollNumber, totalStudents,
   });
-  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, lang });
+  const summaryItems = buildSummaryItems({ divisionName, student, averageMark, averageKey, lang });
 
   return (
     <div dir={dir} className={`marksheet-page ${isLast ? '' : 'not-last'} ${previewWidth} relative mx-auto w-full overflow-hidden shadow-2xl mb-10 print:mb-0 print:shadow-none flex flex-col border-[3px] border-[#0b3d26] p-1.5 print:p-1`}
