@@ -168,6 +168,54 @@ export const rowHeightMm = (settings) => {
 export const langCode = (languageId) => (Number(languageId) === 2 ? 'ar' : 'bn');
 
 /* ───────────────────────────────────────────────────────────────────────────
+   Exam date of the selected kitab, taken from the routine.
+
+   Exam_Routine.ExamDate is a STRING(20), so a madrasa may have written it
+   either as '15/10/2026' or as '2026-10-15'. BnExamDate is the madrasa's own
+   Bengali text and wins whenever it is filled in; otherwise the date is
+   rebuilt in ১৫/১০/২০২৬ form — the same rule the routine paper follows.
+   ─────────────────────────────────────────────────────────────────────────── */
+export const EXAM_DATE_LABEL = 'পরীক্ষার তারিখ';
+
+const padTwo = (n) => String(n).padStart(2, '0');
+
+export const examDateParts = (value) => {
+  if (value === null || value === undefined) return null;
+
+  /* Read as UTC, not local time. Sequelize turns the column into a Date at
+     UTC midnight, so local getters would push every date one day forward. */
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return { y: value.getUTCFullYear(), m: value.getUTCMonth() + 1, d: value.getUTCDate() };
+  }
+
+  const text = String(value).trim();
+  if (!text) return null;
+
+  // 2026-10-15
+  let hit = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (hit) return { y: Number(hit[1]), m: Number(hit[2]), d: Number(hit[3]) };
+
+  // 15/10/2026 (day first — the local habit)
+  hit = text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (hit) return { y: Number(hit[3]), m: Number(hit[2]), d: Number(hit[1]) };
+
+  return null;
+};
+
+/** Printable date of one routine row: { ExamDate, BnExamDate }. */
+export const examDateText = (subject) => {
+  if (!subject) return '';
+
+  const bn = String(subject.BnExamDate ?? '').trim();
+  if (bn) return bn;
+
+  const parts = examDateParts(subject.ExamDate);
+  if (parts) return toBn(`${padTwo(parts.d)}/${padTwo(parts.m)}/${parts.y}`);
+
+  return toBn(String(subject.ExamDate ?? '').trim());
+};
+
+/* ───────────────────────────────────────────────────────────────────────────
    Submission date label — the user types the leading words, the word
    "তারিখ" is fixed and always printed after them.
    ─────────────────────────────────────────────────────────────────────────── */
@@ -212,7 +260,11 @@ export const defaultNumberSheetSettings = () => ({
   // The examiner name and the print date used to share one switch
   // ("showExaminer"); they are separate switches now.
   showExaminerName: true,
-  showPrintDate: false,
+
+  /* ⭐ The print date is gone. Where it used to sit, the paper now prints the
+     routine date of the kitab chosen in the toolbar — on by default, because
+     that date is what the sheet is actually about. */
+  showExamDate: true,
 
   // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
   showSubmissionDate: false,
@@ -263,9 +315,14 @@ export const normalizeNumberSheetSettings = (saved) => {
 
   const visible = (Array.isArray(saved.visible) ? saved.visible : []).filter((k) => fieldByKey(k));
 
+  /* The old print-date switch is dropped on read, so a value saved earlier
+     cannot linger in storage under a key nothing looks at any more. */
+  const rest = { ...saved };
+  delete rest.showPrintDate;
+
   return {
     ...fallback,
-    ...saved,
+    ...rest,
     visible: visible.length ? visible : fallback.visible,
     labels: saved.labels && typeof saved.labels === 'object' ? saved.labels : {},
     widths: saved.widths && typeof saved.widths === 'object' ? saved.widths : {},
@@ -285,9 +342,9 @@ export const normalizeNumberSheetSettings = (saved) => {
       typeof saved.totalStudentText === 'string' ? saved.totalStudentText : '',
 
     showExaminerName: saved.showExaminerName !== false,
-    // Off unless asked for, so an older setting that only knew
-    // "showExaminer" does not silently bring the date back.
-    showPrintDate: saved.showPrintDate === true,
+
+    // ⭐ On unless it was turned off by hand.
+    showExamDate: saved.showExamDate !== false,
 
     // ⭐ নতুন যোগ করা হলো
     showSubmissionDate: saved.showSubmissionDate === true,

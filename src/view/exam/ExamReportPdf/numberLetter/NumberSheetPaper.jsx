@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  EXAM_DATE_LABEL,
   cellValue,
   clampBlankRows,
   clampFont,
@@ -8,6 +9,7 @@ import {
   clampWatermark,
   columnCount,
   defaultNumberSheetSettings,
+  examDateText,
   fieldPercents,
   paperSize,
   resolveFields,
@@ -31,17 +33,20 @@ const HEAD_BG = '#f1f5f9';
 const sameName = (a, b) =>
   String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 
-const findSubjectTeacher = (subjects, kitabName) => {
-  if (!Array.isArray(subjects) || !String(kitabName ?? '').trim()) return '';
+/* The routine row of the kitab chosen in the toolbar. It carries both the
+   teacher assigned to it and the date it is sat on, so one lookup serves the
+   examiner name and the exam date alike. */
+const findSubjectRow = (subjects, kitabName) => {
+  if (!Array.isArray(subjects) || !String(kitabName ?? '').trim()) return null;
 
-  const hit = subjects.find(
-    (sub) =>
-      sameName(sub?.SubjectName, kitabName) ||
-      sameName(sub?.SubjectNameAra, kitabName) ||
-      sameName(sub?.SubjectNameEng, kitabName)
+  return (
+    subjects.find(
+      (sub) =>
+        sameName(sub?.SubjectName, kitabName) ||
+        sameName(sub?.SubjectNameAra, kitabName) ||
+        sameName(sub?.SubjectNameEng, kitabName)
+    ) || null
   );
-
-  return String(hit?.TeacherName ?? '').trim();
 };
 
 const NumberSheetPaper = ({
@@ -51,6 +56,7 @@ const NumberSheetPaper = ({
   subClassName = '',
   kitabName = '',
   examinerName = '',
+  examDate = '',
   instituteLogo = '',
   watermarkLogo = '',
   onTitleChange = null,
@@ -80,6 +86,10 @@ const NumberSheetPaper = ({
 
   const info = useMemo(() => {
     const contactRaw = header?.ContactNumber || first.ContactNumber || '';
+
+    /* One row for both the teacher and the date, matched on the kitab name. */
+    const subjectRow = findSubjectRow(header?.Subjects, kitabName);
+
     return {
       institutionName: header?.InstitutionName || first.InstitutionName || '',
       address: header?.Address || first.Address || '',
@@ -91,8 +101,13 @@ const NumberSheetPaper = ({
         subClassName || header?.SubClass || first.SubClassName || first.SubClass || '',
       kitabName,
       examinerName:
-        String(examinerName ?? '').trim() ||
-        findSubjectTeacher(header?.Subjects, kitabName),
+        String(examinerName ?? '').trim() || String(subjectRow?.TeacherName ?? '').trim(),
+
+      /* The exam date comes from the routine of this very kitab, so changing
+         the kitab in the toolbar changes the date printed here. With no kitab
+         chosen the line stays blank, ready to be written by hand. */
+      examDate: String(examDate ?? '').trim() || examDateText(subjectRow),
+
       logo:
         toLogoSrc(header?.InstitutionLogo) ||
         toLogoSrc(header?.Logo) ||
@@ -100,10 +115,9 @@ const NumberSheetPaper = ({
         toLogoSrc(first.InstitutionLogo) ||
         toLogoSrc(first.Logo),
       stamp: toLogoSrc(watermarkLogo),
-      printDate: new Date().toLocaleDateString('bn-BD').replace(/\//g, '-'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [header, first, subClassName, kitabName, examinerName, instituteLogo, watermarkLogo]);
+  }, [header, first, subClassName, kitabName, examinerName, examDate, instituteLogo, watermarkLogo]);
 
   const stampSrc = info.stamp || info.logo;
   const wmAlpha = clampWatermark(cfg.watermarkOpacity) / 100;
@@ -209,10 +223,10 @@ const NumberSheetPaper = ({
     page.id, page.orientation, cols, font, rowH,
     fields.map((f) => f.key).join(','),
     cfg.showHeader, cfg.showLogo, cfg.showExamBand, cfg.showMeta,
-    cfg.showExaminerName, cfg.showPrintDate, cfg.showFooterSign,
+    cfg.showExaminerName, cfg.showExamDate, cfg.showFooterSign,
     cfg.showTotalStudent, totalStudentText(cfg),
     info.institutionName, info.address, info.examName, info.subClassName,
-    titleText(cfg), info.examinerName, info.kitabName,
+    titleText(cfg), info.examinerName, info.kitabName, info.examDate,
     cfg.showSubmissionDate, submissionDateLabel(cfg),
     printRows.length,
   ].join('|');
@@ -351,7 +365,7 @@ const NumberSheetPaper = ({
       )}
 
       {(cfg.showExaminerName === true ||
-        cfg.showPrintDate === true ||
+        cfg.showExamDate !== false ||
         cfg.showSubmissionDate) && (
         <div className="ns-examiner">
           {cfg.showExaminerName === true && (
@@ -361,9 +375,11 @@ const NumberSheetPaper = ({
             </span>
           )}
 
-          {cfg.showPrintDate === true && (
-            <span>
-              তারিখ: <span className="ns-dotted">{info.printDate}</span>
+          {/* Where the print date used to sit. The date now comes from the
+              routine of the chosen kitab, not from today's clock. */}
+          {cfg.showExamDate !== false && (
+            <span className="ns-exam-date">
+              {EXAM_DATE_LABEL}: <span className="ns-dotted">{info.examDate}</span>
             </span>
           )}
 
@@ -375,7 +391,7 @@ const NumberSheetPaper = ({
               <span className="ns-dotted" style={{ minWidth: '30mm' }}></span>
             </span>
           )}
-          
+
         </div>
       )}
     </div>
@@ -580,6 +596,7 @@ const NumberSheetPaper = ({
 
         .ns-examiner {
           display: flex; justify-content: space-between;
+          gap: 4mm;
           font-size: ${font}pt; font-weight: 600;
           margin-top: 1.6mm;
         }
@@ -591,6 +608,7 @@ const NumberSheetPaper = ({
         }
         .ns-dotted-wide { min-width: 34mm; }
 
+        .ns-exam-date { white-space: nowrap; }
         .ns-submit { white-space: nowrap; }
 
         .ns-cols {

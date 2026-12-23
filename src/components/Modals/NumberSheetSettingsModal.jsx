@@ -903,7 +903,10 @@ const NumberSheetSettingsModal = ({
                 { key: 'showExamBand', label: 'পরীক্ষার পট্টি' },
                 { key: 'showMeta', label: 'শ্রেণি / কিতাব / মোট' },
                 { key: 'showExaminerName', label: 'পরীক্ষকের নাম' },
-                { key: 'showPrintDate', label: 'তারিখ', offByDefault: true },
+                /* The print date is gone. In its place the paper prints the exam
+                   date taken from the routine of the kitab chosen in the toolbar,
+                   so it is on by default. */
+                { key: 'showExamDate', label: 'পরীক্ষার তারিখ', hint: 'রুটিন থেকে' },
                 
                 // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
                 { key: 'showSubmissionDate', label: 'জমার তারিখ (হাতে লেখার জন্য)', offByDefault: true },
