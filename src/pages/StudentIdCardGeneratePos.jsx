@@ -6,7 +6,7 @@ import React, { useEffect } from 'react';
 import { hideModal } from '../utils/ModalControlar';
 // ✅ কার্ডে QR (টিচার অ্যাপে স্ক্যান করে হাজিরা)
 import StudentCardQr, { getSchoolCode } from './StudentCardQr';
-const StudentIdCardGeneratePos = ({  pageTitle, layoutId, fields = [], data = [], inName, inAdress, showQr = true }) => {
+const StudentIdCardGeneratePos = ({  pageTitle, layoutId, fields = [], data = [], inName, inAdress, showQr = false }) => {
 
   const { state } = useLocation();
   // const { layoutId, fields = [] } = state || {};

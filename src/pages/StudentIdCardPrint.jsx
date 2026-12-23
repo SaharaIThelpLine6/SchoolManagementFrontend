@@ -30,14 +30,6 @@ const PAGE_SIZE = 10;
 
 // কার্ডে সর্বোচ্চ কয়টি এন্ট্রি — QR চালু থাকলে সেটাও একটা এন্ট্রি
 const MAX_CARD_ENTRIES = 5;
-const LS_SHOW_QR = 'studentIdCardShowQr';
-const loadShowQr = () => {
-  try {
-    const v = localStorage.getItem(LS_SHOW_QR);
-    if (v === 'false') return false;
-  } catch { /* localStorage না থাকলে আগের মতো QR দেখাবে */ }
-  return true;
-};
 
 const StudentIdCardPrint = ({ pageTitle }) => {
   const navigate = useNavigate()
@@ -60,11 +52,16 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
   const [checkboxState, setCheckboxState] = useState([]);
 
-  // QR দেখাবে কি না — আগে সবসময় দেখাত, তাই শুরুতে চালু
-  const [showQr, setShowQr] = useState(loadShowQr);
+  // QR দেখাবে কি না — শুরুতে বন্ধ, চেকবক্সে চেক করলে দেখাবে
+  // (localStorage-এ আর মনে রাখা হয় না — প্রতিবার পেজ খুললে বন্ধ থাকবে)
+  const [showQr, setShowQr] = useState(false);
   useEffect(() => {
-    try { localStorage.setItem(LS_SHOW_QR, String(showQr)); } catch { /* ignore */ }
-  }, [showQr]);
+    // আগের ভার্সনে সেভ হওয়া পুরনো মান মুছে ফেলি
+    try {
+      localStorage.removeItem('studentIdCardShowQr');
+      localStorage.removeItem('studentIdCardShowQr_v2');
+    } catch { /* ignore */ }
+  }, []);
   const schoolCode = getSchoolCode();
 
   // নির্বাচিত এন্ট্রি = ফিল্ডগুলো + QR (চালু থাকলে)
