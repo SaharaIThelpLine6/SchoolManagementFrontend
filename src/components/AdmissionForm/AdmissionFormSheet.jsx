@@ -118,6 +118,22 @@ export const AdmissionFormBody = ({
   };
   const tableStyle = { borderCollapse: 'collapse', '--afm-line': t.accent };
 
+  // শিক্ষার্থীর তথ্য/ঠিকানার টেবিল — ব্যাকগ্রাউন্ড স্বচ্ছ, যাতে কাস্টম ছবি/প্যাডের
+  // ডিজাইন টেবিলের নিচ দিয়ে দেখা যায়। শুধু বর্ডার আর বোল্ড লেবেল।
+  const infoTint = 'transparent';
+  const infoHeadTint = 'transparent';
+  const infoTableStyle = { ...tableStyle, border: `1.5px solid ${t.accent}` };
+  const infoCell = {
+    ...cell,
+    padding: '4px 10px',
+    fontSize: 'var(--afm-info-sm)',
+    lineHeight: 1.3,
+    verticalAlign: 'middle',
+  };
+  const infoLabel = { ...infoCell, textAlign: 'left', background: infoTint, '--afm-th-bg': infoTint, color: t.text };
+  const infoHead = { ...infoCell, textAlign: 'center', background: infoHeadTint, '--afm-th-bg': infoHeadTint, color: t.text };
+  const infoValue = { ...infoCell, fontWeight: 500 };
+
   const subjectRow = (i) => (
     <tr key={i}>
       <td className="text-center text-[length:var(--afm-table)] px-1" style={cell}>{i + 1}</td>
@@ -280,50 +296,64 @@ export const AdmissionFormBody = ({
 
         {/* ---------------------------------------------- শিক্ষার্থীর তথ্য */}
         <Gap v={setup.gapStudent} />
-        <div className="flex gap-3 flex-nowrap font-bold">
-          <div className="w-[45%] px-4 py-2" style={box}>
-            {[
-              ['নাম', student.UserName],
-              ['পিতার নাম', student.FatherName],
-              ['মাতার নাম', student.MotherName],
-              ['জন্ম তারিখ', student.DateOfBirth],
-              ['জন্ম নিবন্ধন নং', student.NIDNO],
-              ['অভিভাবকের মোবাইল', student.Mobile1],
-            ].map(([k, v]) => (
-              <p key={k} className="text-[length:var(--afm-info)] leading-[1.18] whitespace-nowrap mb-3">
-                {k}: {v ?? ''}
-              </p>
-            ))}
+        {/* বাঁয়ে তথ্যের টেবিল, ডানে স্থায়ী/অস্থায়ী ঠিকানার টেবিল — দুই টেবিল সমান উঁচু।
+            লেবেলের ঘর <th>: SHEET_CSS এ td এর রঙ মুছে যায়, th এর রঙ --afm-th-bg থেকে আসে। */}
+        <div className="flex gap-4 flex-nowrap items-stretch">
+          <div className="w-[56%]">
+            <table className="w-full h-full" style={infoTableStyle}>
+              <tbody>
+                {[
+                  ['নাম', student.UserName],
+                  ['পিতার নাম', student.FatherName],
+                  ['মাতার নাম', student.MotherName],
+                  ['জন্ম তারিখ', student.DateOfBirth],
+                  ['NID/জন্ম নিবন্ধন', student.NIDNO],
+                  ['অভিভাবকের মোবাইল', student.Mobile1],
+                ].map(([k, v]) => (
+                  <tr key={k}>
+                    <th scope="row" className="w-[40%] font-bold whitespace-nowrap" style={infoLabel}>{k}</th>
+                    <td style={infoValue}>{v ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="w-[55%] px-4 py-2" style={box}>
-            {[
-              {
-                head: 'স্থায়ী ঠিকানা',
-                vill: student.permanentVill,
-                post: student.permanentPost,
-                thana: student.permanentThana,
-                district: student.permanentDistrict,
-              },
-              {
-                head: 'অস্থায়ী ঠিকানা',
-                vill: student.TransientVill,
-                post: student.TransientPost,
-                thana: student.transientThana,
-                district: student.transientDistrict,
-              },
-            ].map((a, idx) => (
-              <div key={a.head}>
-                <div className={`text-center mb-2 ${idx ? 'mt-1' : ''}`} style={{ borderBottom: `2px solid ${t.accent}` }}>
-                  <p className="text-[length:var(--afm-info)] mb-1" style={{ color: t.accent }}>{a.head}</p>
-                </div>
-                <div className="grid grid-cols-2">
-                  <p className="text-[length:var(--afm-info)] mb-2">গ্রাম/মহল্লা: {a.vill ?? ''}</p>
-                  <p className="text-[length:var(--afm-info)] mb-2">ডাক: {a.post ?? ''}</p>
-                  <p className="text-[length:var(--afm-info)] mb-2">থানা: {a.thana ?? ''}</p>
-                  <p className="text-[length:var(--afm-info)] mb-2">জেলা: {a.district ?? ''}</p>
-                </div>
-              </div>
-            ))}
+          <div className="w-[44%]">
+            <table className="w-full h-full" style={infoTableStyle}>
+              <tbody>
+                {[
+                  {
+                    head: 'স্থায়ী ঠিকানা',
+                    vill: student.permanentVill,
+                    post: student.permanentPost,
+                    thana: student.permanentThana,
+                    district: student.permanentDistrict,
+                  },
+                  {
+                    head: 'অস্থায়ী ঠিকানা',
+                    vill: student.TransientVill,
+                    post: student.TransientPost,
+                    thana: student.transientThana,
+                    district: student.transientDistrict,
+                  },
+                ].flatMap((a) => [
+                  <tr key={a.head}>
+                    <th colSpan={2} className="font-bold text-center" style={infoHead}>{a.head}</th>
+                  </tr>,
+                  ...[
+                    ['গ্রাম/মহল্লা', a.vill],
+                    ['ডাক', a.post],
+                    ['থানা', a.thana],
+                    ['জেলা', a.district],
+                  ].map(([k, v]) => (
+                    <tr key={`${a.head}-${k}`}>
+                      <th scope="row" className="w-[36%] font-bold whitespace-nowrap" style={infoLabel}>{k}</th>
+                      <td style={infoValue}>{v ?? ''}</td>
+                    </tr>
+                  )),
+                ])}
+              </tbody>
+            </table>
           </div>
         </div>
 
