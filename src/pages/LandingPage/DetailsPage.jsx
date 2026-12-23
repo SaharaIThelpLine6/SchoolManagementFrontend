@@ -117,7 +117,7 @@ const DetailsPage = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#f8faf9] flex items-center justify-center">
-        <p className="text-slate-500 text-[15px] font-semibold">লোড হচ্ছে...</p>
+        <p className="text-slate-500 text-[22px] font-semibold">লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -125,12 +125,12 @@ const DetailsPage = () => {
   if (isError || !selected) {
     return (
       <div className="min-h-screen bg-[#f8faf9] flex flex-col items-center justify-center gap-5 px-5">
-        <p className="text-slate-600 text-[15px] font-semibold text-center">
+        <p className="text-slate-600 text-[22px] font-semibold text-center">
           {isError ? 'তথ্য লোড করা যায়নি, আবার চেষ্টা করুন।' : 'কোনো তথ্য পাওয়া যায়নি।'}
         </p>
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[14px] font-bold shadow-md transition-all"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md transition-all"
         >
           ← পেছনে ফিরে যান
         </button>
@@ -145,33 +145,37 @@ const DetailsPage = () => {
         <div className="absolute -top-24 left-1/4 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 right-10 w-80 h-80 bg-cyan-300/20 rounded-full blur-3xl pointer-events-none" />
 
+        {/* Badge keeps the original narrow column */}
         <div className="relative z-10 max-w-4xl mx-auto text-center text-white">
-          <div className="mb-5 inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[12.5px] font-bold text-teal-100 ring-1 ring-inset ring-white/20">
+          <div className="mb-5 inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[17.5px] font-bold text-teal-100 ring-1 ring-inset ring-white/20">
             {iconKind === 'image' && (
               <img src={getImageUrl(selected.Icon)} alt="" className="w-5 h-5 object-contain" />
             )}
             {iconKind === 'class' && <i className={`${selected.Icon} text-[16px] text-white`} />}
-            {iconKind === 'text' && <span className="text-[15px] leading-none">{selected.Icon}</span>}
+            {iconKind === 'text' && <span className="text-[22px] leading-none">{selected.Icon}</span>}
             <span>নির্বাচিত সুবিধা:</span>
             <span className="text-white">{selected.Title}</span>
           </div>
-
-          {imageUrl && (
-            <div className="mt-4 md:mt-6 mx-auto max-w-3xl">
-              <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-slate-900/40">
-                <img
-                  src={imageUrl}
-                  alt={selected.Title}
-                  className="w-full h-auto max-h-[380px] object-contain bg-slate-900/20"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.parentElement.style.display = 'none';
-                  }}
-                />
-              </div>
-            </div>
-          )}
         </div>
+
+        {/* The image box always keeps this fixed size. The picture is fitted
+            inside it, so an image made for this ratio fills it exactly and any
+            other image is simply scaled down to fit without being cropped */}
+        {imageUrl && (
+          <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1340px]">
+            <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-slate-900/40">
+              <img
+                src={imageUrl}
+                alt={selected.Title}
+                className="block w-full h-[300px] md:h-[480px] object-contain"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.parentElement.style.display = 'none';
+                }}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ================= CONTENT SECTION ================= */}
@@ -179,7 +183,7 @@ const DetailsPage = () => {
         <div className="max-w-6xl mx-auto">
           <div className="bg-white rounded-2xl md:rounded-3xl p-6 md:p-10 ring-1 ring-inset ring-slate-200/80 shadow-[0_4px_24px_-10px_rgba(15,23,42,0.08)]">
             <div className="mb-6 md:mb-8">
-              <h1 className="text-[22px] md:text-[28px] font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-[22px] md:text-[42px] font-extrabold text-slate-900 tracking-tight">
                 {selected.Title}
               </h1>
             </div>
@@ -219,7 +223,7 @@ const DetailsPage = () => {
                             <span className="mt-0.5 shrink-0 w-5 h-5 rounded-md bg-[#e6f4f4] text-[#0d6e6e] flex items-center justify-center">
                               <CheckIcon className="w-3.5 h-3.5" />
                             </span>
-                            <span className="text-[13.5px] md:text-[14.5px] text-slate-700 leading-relaxed">
+                            <span className="text-[13.5px] md:text-[21.5px] text-slate-700 leading-relaxed">
                               {text}
                             </span>
                           </div>
@@ -231,7 +235,7 @@ const DetailsPage = () => {
                   return (
                     <p
                       key={idx}
-                      className="text-[14px] md:text-[15px] text-slate-600 leading-relaxed"
+                      className="text-[19px] md:text-[22px] text-slate-600 leading-relaxed"
                     >
                       {group.text}
                     </p>
@@ -239,42 +243,15 @@ const DetailsPage = () => {
                 })}
               </div>
             ) : (
-              <p className="text-[14px] text-slate-400">বিস্তারিত তথ্য যোগ করা হয়নি।</p>
+              <p className="text-[18px] text-slate-400">বিস্তারিত তথ্য যোগ করা হয়নি।</p>
             )}
           </div>
 
-          {/* Other features */}
-          {otherFeatures.length > 0 && (
-            <div className="mt-10">
-              <p className="text-[13px] font-bold uppercase tracking-wider text-slate-400 mb-4 text-center">
-                অন্যান্য সুবিধা
-              </p>
-              <div className="flex flex-wrap justify-center gap-2.5">
-                {otherFeatures.map((item) => {
-                  const kind = getIconKind(item.Icon);
-                  return (
-                    <Link
-                      key={item.ID}
-                      to={`/details?id=${item.ID}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-slate-700 text-[13px] font-bold ring-1 ring-inset ring-slate-200 hover:ring-[#0d6e6e]/40 hover:text-[#0d6e6e] shadow-sm transition-all no-underline"
-                    >
-                      {kind === 'image' && (
-                        <img src={getImageUrl(item.Icon)} alt="" className="w-4 h-4 object-contain" />
-                      )}
-                      {kind === 'class' && <i className={`${item.Icon} text-[15px]`} />}
-                      {kind === 'text' && <span className="text-[14px] leading-none">{item.Icon}</span>}
-                      {item.Title}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           <div className="mt-10 text-center">
             <button
               onClick={() => navigate(-1)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[14px] font-bold shadow-md hover:shadow-lg transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md hover:shadow-lg transition-all"
             >
               ← পেছনে ফিরে যান
             </button>

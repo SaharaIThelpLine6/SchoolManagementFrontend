@@ -1087,16 +1087,6 @@ const Router = createBrowserRouter([
                   // </RequirePermission>
                 ),
               },
-              // {
-              //   path: 'report-demo',
-              //   element: (
-              //     <RequirePermission
-              //       permissionId={permissionsDataList.exam_report}
-              //     >
-              //       <ExamReport pageTitle="Exam Report Demo" />
-              //     </RequirePermission>
-              //   ),
-              // },F
               {
                 path: 'report',
                 element: (

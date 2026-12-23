@@ -87,7 +87,7 @@ const SectionHeading = ({ eyebrow, title, subtitle, light = false, center = true
         >
             {eyebrow && (
                 <span
-                    className={`inline-flex items-center gap-2 text-[11px] md:text-xs font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full mb-5 ${
+                    className={`inline-flex items-center gap-2 text-[17px] md:text-[18px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full mb-5 ${
                         light
                             ? 'bg-white/10 text-white/90 ring-1 ring-inset ring-white/20'
                             : 'bg-primary/10 text-primary-dark ring-1 ring-inset ring-primary/20'
@@ -98,14 +98,14 @@ const SectionHeading = ({ eyebrow, title, subtitle, light = false, center = true
                 </span>
             )}
             <h2
-                className={`text-[26px] leading-tight md:text-[40px] md:leading-[1.15] font-extrabold tracking-tight ${
+                className={`text-[23px] leading-tight md:text-[40px] md:leading-[1.15] font-extrabold tracking-tight ${
                     light ? 'text-white' : 'text-slate-900'
                 }`}
             >
                 {title}
             </h2>
             {subtitle && (
-                <p className={`mt-4 text-[15px] md:text-lg leading-relaxed ${light ? 'text-white/70' : 'text-slate-500'}`}>
+                <p className={`mt-4 text-[20px] md:text-[26px] leading-relaxed ${light ? 'text-white/70' : 'text-slate-500'}`}>
                     {subtitle}
                 </p>
             )}
@@ -123,7 +123,7 @@ const FeatureLine = ({ children, tone = 'light' }) => (
         >
             <CheckIcon />
         </span>
-        <span className={`text-[14px] md:text-[15px] leading-relaxed ${tone === 'dark' ? 'text-white/75' : 'text-slate-600'}`}>
+        <span className={`text-[20px] md:text-[23px] leading-relaxed ${tone === 'dark' ? 'text-white/75' : 'text-slate-600'}`}>
             {children}
         </span>
     </li>
@@ -133,7 +133,7 @@ const FeatureLine = ({ children, tone = 'light' }) => (
 const MoreButton = ({ expanded, onClick, moreCount }) => (
     <button
         onClick={onClick}
-        className="mt-7 inline-flex items-center gap-2 pl-5 pr-4 py-2.5 rounded-full bg-white text-primary-dark text-[13px] font-bold ring-1 ring-inset ring-slate-200 shadow-sm hover:ring-primary/40 hover:shadow-md hover:-translate-y-0.5 transition-all"
+        className="mt-7 inline-flex items-center gap-2 pl-5 pr-4 py-2.5 rounded-full bg-white text-primary-dark text-[17px] md:text-[19px] font-bold ring-1 ring-inset ring-slate-200 shadow-sm hover:ring-primary/40 hover:shadow-md hover:-translate-y-0.5 transition-all"
     >
         {expanded ? 'কম দেখুন' : `আরও দেখুন (${bn(moreCount)} টি)`}
         <span className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}>
@@ -174,16 +174,16 @@ const PlatformCard = ({ icon, title, desc, cta, href, index, scale = false }) =>
                         />
                     </div>
 
-                    <h3 className="text-[17px] md:text-[18px] font-extrabold text-slate-900 mb-1.5 text-center">
+                    <h3 className="text-[21px] md:text-[24px] font-extrabold text-slate-900 mb-1.5 text-center">
                         {title}
                     </h3>
 
-                    <p className="text-[13px] leading-relaxed text-slate-600 mb-5 min-h-[38px] text-center">
+                    <p className="text-[19px] md:text-[21px] leading-relaxed text-slate-600 mb-5 min-h-[38px] text-center">
                         {desc}
                     </p>
                 </div>
 
-                <div className="w-full py-2.5 px-4 rounded-lg bg-[#0d4f4a] group-hover:bg-[#093a36] text-white text-center text-[14px] font-bold shadow-sm group-hover:shadow-md transition-all duration-300">
+                <div className="w-full py-2.5 px-4 rounded-lg bg-[#0d4f4a] group-hover:bg-[#093a36] text-white text-center text-[18px] md:text-[20px] font-bold shadow-sm group-hover:shadow-md transition-all duration-300">
                     {cta}
                 </div>
             </a>
@@ -204,8 +204,8 @@ const ClientCard = ({ c, index }) => {
             <div className="w-full aspect-[4/3] rounded-xl overflow-hidden mb-4 bg-slate-100">
                 <img src={c.img} alt={c.name} className="w-full h-full object-cover" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">{c.name}</h3>
-            <p className="text-sm text-slate-500 font-medium">{c.location}</p>
+            <h3 className="text-[21px] md:text-[24px] font-bold text-slate-900 mb-1">{c.name}</h3>
+            <p className="text-[20px] md:text-[22px] text-slate-500 font-medium">{c.location}</p>
         </div>
     );
 };
@@ -225,28 +225,28 @@ const PricingCard = ({ pkg, index }) => {
             style={{ animationDelay: `${index * 110}ms` }}
         >
             {featured && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-900 text-[11px] font-extrabold tracking-wide px-4 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-900 text-[17px] font-extrabold tracking-wide px-4 py-1.5 rounded-full shadow-lg whitespace-nowrap">
                     সবচেয়ে জনপ্রিয়
                 </span>
             )}
 
             <div className="mb-6">
-                <p className={`text-[13px] font-bold tracking-wide ${featured ? 'text-white/70' : 'text-slate-400'}`}>
+                <p className={`text-[17px] md:text-[19px] font-bold tracking-wide ${featured ? 'text-white/70' : 'text-slate-400'}`}>
                     {pkg.name}
                 </p>
                 <div className="mt-5 flex items-end gap-1.5">
-                    <span className={`text-2xl font-bold ${featured ? 'text-white/80' : 'text-slate-400'}`}>৳</span>
-                    <span className={`text-[42px] leading-none font-extrabold tracking-tight ${featured ? 'text-white' : 'text-slate-900'}`}>
+                    <span className={`text-[27px] md:text-[30px] font-bold ${featured ? 'text-white/80' : 'text-slate-400'}`}>৳</span>
+                    <span className={`text-[45px] md:text-[48px] leading-none font-extrabold tracking-tight ${featured ? 'text-white' : 'text-slate-900'}`}>
                         {pkg.price}
                     </span>
                 </div>
-                <p className={`mt-2 text-[12px] ${featured ? 'text-white/60' : 'text-slate-400'}`}>এককালীন পেমেন্ট</p>
+                <p className={`mt-2 text-[16px] md:text-[18px] ${featured ? 'text-white/60' : 'text-slate-400'}`}>এককালীন পেমেন্ট</p>
             </div>
 
             <div className={`h-px w-full ${featured ? 'bg-white/15' : 'bg-slate-100'}`} />
 
             <ul className="flex flex-col gap-3.5 py-6 flex-1">
-                <p className={`mt-1 text-[15px] font-semibold ${featured ? 'text-white' : 'text-slate-700'}`}>
+                <p className={`mt-1 text-[19px] md:text-[21px] font-semibold ${featured ? 'text-white' : 'text-slate-700'}`}>
                     শিক্ষার্থী লিমিট {pkg.limit}
                 </p>
                 {pkg.features.map((f, i) => (
@@ -258,7 +258,7 @@ const PricingCard = ({ pkg, index }) => {
                         >
                             <CheckIcon className="w-3 h-3" />
                         </span>
-                        <span className={`text-[13.5px] leading-snug ${featured ? 'text-white/85' : 'text-slate-600'}`}>{f}</span>
+                        <span className={`text-[20px] md:text-[22px] leading-snug ${featured ? 'text-white/85' : 'text-slate-600'}`}>{f}</span>
                     </li>
                 ))}
             </ul>
@@ -267,7 +267,7 @@ const PricingCard = ({ pkg, index }) => {
                 href={`${WHATSAPP}?text=${encodeURIComponent(`আমি ${pkg.name} কিনতে চাই`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`block text-center w-full py-3.5 rounded-xl text-[14px] font-bold transition-all active:scale-[0.98] ${
+                className={`block text-center w-full py-3.5 rounded-xl text-[18px] md:text-[20px] font-bold transition-all active:scale-[0.98] ${
                     featured
                         ? 'bg-white text-primary-dark hover:shadow-xl'
                         : 'bg-slate-50 text-primary-dark ring-1 ring-inset ring-slate-200 hover:bg-primary hover:text-white hover:ring-primary'
@@ -292,7 +292,7 @@ const GuideItem = ({ item, idx, openGuideIndex, setOpenGuideIndex }) => {
         >
             <button
                 onClick={() => setOpenGuideIndex(open ? null : idx)}
-                className="w-full flex items-center justify-between gap-4 p-5 text-left font-bold text-slate-800 text-[15px] cursor-pointer"
+                className="w-full flex items-center justify-between gap-4 p-5 text-left font-bold text-slate-800 text-[19px] md:text-[21px] cursor-pointer"
             >
                 <span>{item.q}</span>
                 <span
@@ -311,7 +311,7 @@ const GuideItem = ({ item, idx, openGuideIndex, setOpenGuideIndex }) => {
             </button>
             <div className={`overflow-hidden transition-all duration-300 ${open ? 'max-h-60 pb-5' : 'max-h-0'}`}>
                 <div className="px-5">
-                    <p className="text-[14px] text-slate-600 leading-relaxed border-t border-slate-100 pt-4">{item.a}</p>
+                    <p className="text-[20px] md:text-[22px] text-slate-600 leading-relaxed border-t border-slate-100 pt-4">{item.a}</p>
                 </div>
             </div>
         </div>
@@ -617,13 +617,13 @@ const ModuleExplorer = () => {
                                 key={i}
                                 ref={(el) => (chipRefs.current[i] = el)}
                                 onClick={() => goTo(i)}
-                                className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-[12.5px] font-bold transition-all ${
+                                className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-[16.5px] md:text-[18.5px] font-bold transition-all ${
                                     active === i
                                         ? 'bg-gradient-to-r from-primary-navy to-primary text-white shadow-md'
                                         : 'bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200'
                                 }`}
                             >
-                                <span className={`text-[11px] ${active === i ? 'text-white/70' : 'text-slate-400'}`}>
+                                <span className={`text-[17px] ${active === i ? 'text-white/70' : 'text-slate-400'}`}>
                                     {bn(i + 1)}
                                 </span>
                                 {m.title}
@@ -648,7 +648,7 @@ const ModuleExplorer = () => {
                         >
                             <div className="relative bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-7">
                                 <div className="absolute top-4 left-4 md:top-7 md:left-7 z-10">
-                                    <span className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-primary-dark text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm ring-1 ring-inset ring-slate-200">
+                                    <span className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-primary-dark text-[17px] font-bold px-3 py-1.5 rounded-full shadow-sm ring-1 ring-inset ring-slate-200">
                                         মডিউল {bn(i + 1)}
                                     </span>
                                 </div>
@@ -661,10 +661,10 @@ const ModuleExplorer = () => {
                             </div>
 
                             <div className="p-5 md:p-8 border-t border-slate-100">
-                                <h3 className="text-[20px] md:text-[26px] font-extrabold text-slate-900 tracking-tight">
+                                <h3 className="text-[23px] md:text-[32px] font-extrabold text-slate-900 tracking-tight">
                                     {mod.title}
                                 </h3>
-                                <p className="mt-1.5 text-[13.5px] text-primary-dark font-semibold">{mod.short}</p>
+                                <p className="mt-1.5 text-[18px] md:text-[20px] text-primary-dark font-semibold">{mod.short}</p>
 
                                 <div className="mt-6 grid sm:grid-cols-2 gap-x-7 gap-y-4">
                                     {mod.items.map((item, k) => (
@@ -672,7 +672,7 @@ const ModuleExplorer = () => {
                                             <span className="mt-0.5 shrink-0 w-[18px] h-[18px] rounded-md bg-primary/10 text-primary-dark flex items-center justify-center">
                                                 <CheckIcon className="w-3 h-3" />
                                             </span>
-                                            <span className="text-[13.5px] md:text-[14px] text-slate-600 leading-relaxed">
+                                            <span className="text-[20px] md:text-[22px] text-slate-600 leading-relaxed">
                                                 {item}
                                             </span>
                                         </div>
@@ -683,17 +683,17 @@ const ModuleExplorer = () => {
                     ))}
 
                     <div className="bg-gradient-to-br from-primary-navy via-primary-dark to-primary rounded-3xl p-7 md:p-9 text-center">
-                        <h3 className="text-[20px] md:text-[26px] font-extrabold text-white tracking-tight">
+                        <h3 className="text-[23px] md:text-[32px] font-extrabold text-white tracking-tight">
                             সব মডিউল একসাথে — একটি প্যাকেজে
                         </h3>
-                        <p className="mt-3 text-[14px] text-white/70 max-w-lg mx-auto leading-relaxed">
+                        <p className="mt-3 text-[20px] md:text-[22px] text-white/70 max-w-lg mx-auto leading-relaxed">
                             কোন মডিউল আপনার প্রতিষ্ঠানের জন্য সবচেয়ে উপযোগী, তা জানতে সরাসরি কথা বলুন।
                         </p>
                         <a
                             href={WHATSAPP}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-6 inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white text-primary-navy text-[14px] font-bold shadow-xl hover:-translate-y-0.5 hover:shadow-2xl transition-all"
+                            className="mt-6 inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white text-primary-navy text-[18px] md:text-[20px] font-bold shadow-xl hover:-translate-y-0.5 hover:shadow-2xl transition-all"
                         >
                             <WhatsAppIcon className="w-[18px] h-[18px]" />
                             এখনই যোগাযোগ করুন
@@ -704,10 +704,10 @@ const ModuleExplorer = () => {
                 <aside className="hidden lg:block">
                     <div className="sticky top-24 max-h-[calc(100vh-7rem)] flex flex-col bg-white rounded-2xl ring-1 ring-inset ring-slate-200 p-2.5 shadow-sm">
                         <div className="shrink-0 flex items-center justify-between px-3 pt-2 pb-3">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <p className="text-[17px] font-bold uppercase tracking-wider text-slate-400">
                                 মোট {bn(MODULES.length)} টি মডিউল
                             </p>
-                            <span className="text-[11px] font-bold text-primary-dark">
+                            <span className="text-[17px] font-bold text-primary-dark">
                                 {bn(active + 1)}/{bn(MODULES.length)}
                             </span>
                         </div>
@@ -732,16 +732,16 @@ const ModuleExplorer = () => {
                                     }`}
                                 >
                                     <span
-                                        className={`shrink-0 w-7 h-7 rounded-lg text-[12px] font-bold flex items-center justify-center ${
+                                        className={`shrink-0 w-7 h-7 rounded-lg text-[16px] md:text-[18px] font-bold flex items-center justify-center ${
                                             active === i ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
                                         }`}
                                     >
                                         {bn(i + 1)}
                                     </span>
                                     <span className="min-w-0">
-                                        <span className="block text-[13.5px] font-bold leading-tight truncate">{m.title}</span>
+                                        <span className="block text-[18px] md:text-[20px] font-bold leading-tight truncate">{m.title}</span>
                                         <span
-                                            className={`block text-[11.5px] mt-0.5 truncate ${
+                                            className={`block text-[17.5px] mt-0.5 truncate ${
                                                 active === i ? 'text-white/70' : 'text-slate-400'
                                             }`}
                                         >
@@ -919,9 +919,9 @@ const Home = () => {
 
       {/* ========== HERO ========== */}
       <section className="relative bg-gradient-to-br from-primary-navy via-primary-dark to-primary pt-28 pb-30 sm:pb-64 overflow-hidden">
-        <div className="max-w-7xl mx-auto flex flex-col-reverse md:flex-row items-center justify-between px-5 md:px-12 gap-8 md:gap-12 lg:gap-20 relative z-10">
-          <div className="flex-1 min-w-0 flex justify-center md:justify-end">
-            <div className="w-full max-w-full md:max-w-[560px] aspect-video rounded-xl overflow-hidden border-2 border-white/20 shadow-2xl bg-black">
+        <div className="max-w-[1400px] mx-auto flex flex-col-reverse md:flex-row items-center justify-between px-5 md:px-10 lg:px-12 gap-8 md:gap-10 lg:gap-14 relative z-10">
+          <div className="w-full md:flex-[1.25] min-w-0 flex justify-center md:justify-end">
+            <div className="w-full max-w-full md:max-w-[780px] lg:max-w-[860px] aspect-video rounded-xl overflow-hidden border-2 border-white/20 shadow-2xl bg-black">
               <iframe
                 className="w-full h-full"
                 src="https://www.youtube.com/embed/tswcAxCoEB0?si=MKRtYN1EkU68oOia"
@@ -934,18 +934,18 @@ const Home = () => {
             </div>
           </div>
 
-          <div className="flex-1 min-w-0 text-white text-center md:text-left">
-            <h1 className="text-[27px] md:text-[50px] text-justify sm:text-left font-bold mb-1 leading-tight">
+          <div className="w-full md:flex-1 min-w-0 text-white text-center md:text-left">
+            <h1 className="text-[24px] md:text-[46px] lg:text-[50px] text-justify sm:text-left font-bold mb-1 leading-tight">
               বাংলাদেশের সর্বোচ্চ ব্যবহৃত মাদ্রাসা ম্যানেজমেন্ট সফটওয়্যার
             </h1>
 
-            <ul className="grid grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-4 mt-4">
+            <ul className="grid grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-4 mt-4">
               {HERO_FEATURES.map((f, i) => (
                 <li key={i} className="flex items-center justify-start gap-2">
-                  <span className="shrink-0 inline-flex items-center justify-center w-5 h-5 border-2 border-white rounded-full text-xs">
+                  <span className="shrink-0 inline-flex items-center justify-center w-5 h-5 border-2 border-white rounded-full text-[16px]">
                     ✓
                   </span>
-                  <span className="text-[14px] md:text-base whitespace-nowrap">{f}</span>
+                  <span className="text-[16px] md:text-[20px] whitespace-nowrap">{f}</span>
                 </li>
               ))}
             </ul>
@@ -1016,10 +1016,10 @@ const Home = () => {
                 quickFeaturesInView ? 'animate-fade-in-up' : 'opacity-0'
               }`}
             >
-              <h2 className="text-[26px] md:text-[34px] font-extrabold tracking-tight text-slate-900">
+              <h2 className="text-[23px] md:text-[34px] font-extrabold tracking-tight text-slate-900">
                 সংক্ষিপ্ত সুবিধাসমূহ
               </h2>
-              <p className="mt-2.5 text-[14px] md:text-[15px] text-slate-500">
+              <p className="mt-2.5 text-[20px] md:text-[23px] text-slate-500">
                 এক নজরে দেখে নিন প্রধান ফিচারগুলো এবং বিস্তারিত জানতে ক্লিক করুন
               </p>
             </div>
@@ -1064,9 +1064,9 @@ const Home = () => {
                         style={{ background: `linear-gradient(135deg, ${color.from}, ${color.to})` }}
                       >
                         {iconKind === 'class' ? (
-                          <i className={`${item.Icon} text-[22px] leading-none`} />
+                          <i className={`${item.Icon} text-[25px] md:text-[28px] leading-none`} />
                         ) : iconKind === 'text' ? (
-                          <span className="text-[20px] leading-none">{item.Icon}</span>
+                          <span className="text-[23px] md:text-[26px] leading-none">{item.Icon}</span>
                         ) : (
                           <svg
                             viewBox="0 0 24 24"
@@ -1082,7 +1082,7 @@ const Home = () => {
                     )}
 
                     {/* টাইটেল */}
-                    <span className="text-[13px] md:text-[14px] font-bold text-slate-900 leading-snug text-center">
+                    <span className="text-[19px] md:text-[22px] font-bold text-slate-900 leading-snug text-center">
                       {item.Title}
                     </span>
                   </Link>
@@ -1108,16 +1108,16 @@ const Home = () => {
             </div>
 
             <div ref={aboutTextRef} className={aboutTextInView ? 'animate-fade-in-up' : 'opacity-0'}>
-              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[11px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
+              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[17px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 কেন ব্যবহার করবেন
               </span>
 
-              <h2 className="mt-5 text-[26px] leading-tight md:text-[38px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
+              <h2 className="mt-5 text-[23px] leading-tight md:text-[38px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
                 মাদ্রাসার যাবতীয় কাজ <span className="text-primary">এক প্ল্যাটফর্মে</span>
               </h2>
 
-              <p className="mt-4 text-[15px] md:text-[16px] leading-relaxed text-slate-500">
+              <p className="mt-4 text-[21px] md:text-[24px] leading-relaxed text-slate-500">
                 ভর্তি থেকে ফলাফল, হিসাব-নিকাশ থেকে বোর্ডিং, লাইব্রেরি থেকে এসএমএস নোটিফিকেশন —
                 মাদ্রাসার প্রতিটি কাজ এক জায়গা থেকে সহজ ও স্বয়ংক্রিয়ভাবে পরিচালনা করুন।
               </p>
@@ -1143,19 +1143,19 @@ const Home = () => {
         <div className="max-w-6xl mx-auto">
           <div className="grid lg:grid-cols-2 items-start gap-10 lg:gap-16">
             <div className={`order-2 lg:order-1 ${techInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
-              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[11px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
+              <span className="inline-flex items-center gap-2 bg-primary/10 text-primary-dark text-[17px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-primary/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 প্রযুক্তিগত দিক
               </span>
 
-              <h2 className="mt-5 text-[26px] leading-tight md:text-[38px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
+              <h2 className="mt-5 text-[23px] leading-tight md:text-[38px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
                 ব্যবহার করতে যা যা প্রয়োজন
               </h2>
 
               <div className="mt-7 bg-white rounded-2xl p-6 ring-1 ring-inset ring-slate-200 shadow-sm">
                 <p className="flex items-center gap-2 text-[14px] font-bold text-slate-900 mb-4">
                   <span className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-[14px]">🖥️</span>
-                  ব্যবহার করতে যা প্রয়োজন
+                  ব্যবহার করতে যা যা প্রয়োজন
                 </p>
                 <ul className="flex flex-col gap-3.5">
                   {TECH_NEEDS.map((item, i) => (
@@ -1165,8 +1165,8 @@ const Home = () => {
               </div>
 
               <div className="mt-5 bg-white rounded-2xl p-6 ring-1 ring-inset ring-slate-200 shadow-sm">
-                <p className="flex items-center gap-2 text-[14px] font-bold text-slate-900 mb-4">
-                  <span className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-[14px]">⚙️</span>
+                <p className="flex items-center gap-2 text-[18px] md:text-[20px] font-bold text-slate-900 mb-4">
+                  <span className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-[18px] md:text-[20px]">⚙️</span>
                   সফটওয়্যারের বৈশিষ্ট্য
                 </p>
                 <ul className="flex flex-col gap-3.5">
@@ -1227,20 +1227,20 @@ const Home = () => {
           <div className={`grid lg:grid-cols-2 gap-6 lg:gap-10 items-start ${securityInView ? 'animate-fade-in-up' : 'opacity-0'}`}>
             <div className="flex flex-col gap-4">
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 ring-1 ring-inset ring-white/15">
-                <p className="text-[15px] font-bold text-white mb-2.5">
+                <p className="text-[19px] md:text-[21px] font-bold text-white mb-2.5">
                   কম্পিউটার নষ্ট হয়ে গেলে কি ডাটা হারিয়ে যাওয়ার ভয় আছে?
                 </p>
-                <p className="text-[14px] leading-relaxed text-white/70">
+                <p className="text-[20px] md:text-[22px] leading-relaxed text-white/70">
                   সফটওয়্যার নষ্ট হওয়া বা তথ্য কম্পিউটার থেকে চলে যাওয়ার কোন ভয় বা সম্ভাবনা নেই,
                   কারণ এর সকল তথ্য সার্ভারে জমা হয়।
                 </p>
               </div>
 
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 ring-1 ring-inset ring-white/15">
-                <p className="text-[15px] font-bold text-white mb-2.5">
+                <p className="text-[19px] md:text-[21px] font-bold text-white mb-2.5">
                   সার্ভার নষ্ট হয়ে গেলে বা ডাটা হারিয়ে যাওয়ার সম্ভাবনা কতটুকু?
                 </p>
-                <p className="text-[14px] leading-relaxed text-white/70">
+                <p className="text-[20px] md:text-[22px] leading-relaxed text-white/70">
                   আমাদের ৩টি সার্ভার ইন্টিগ্রেড করা আছে — একটি সার্ভার মালয়েশিয়াতে, আরেকটি বাংলাদেশে
                   (BDIX-এর জন্য); দুটির মধ্যে Load Balancer ও Failover Cluster করা রয়েছে, একটি সার্ভার ডাউন
                   হলে আরেকটি আপ হয়ে যাবে। ৩য় আরেকটি সার্ভার ওয়েবসাইটে রাখা হয়েছে, যেটা ব্যাকআপের জন্য।
@@ -1249,8 +1249,8 @@ const Home = () => {
               </div>
 
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 ring-1 ring-inset ring-white/15">
-                <p className="flex items-center gap-2 text-[15px] font-bold text-white mb-2.5">
-                  <span className="text-base">💎</span> দীর্ঘমেয়াদী বিনিয়োগ
+                <p className="flex items-center gap-2 text-[19px] md:text-[21px] font-bold text-white mb-2.5">
+                  <span className="text-[20px] md:text-[22px]">💎</span> দীর্ঘমেয়াদী বিনিয়োগ
                 </p>
                 <ul className="flex flex-col gap-3">
                   <FeatureLine tone="dark">
@@ -1265,10 +1265,10 @@ const Home = () => {
             <div className="flex flex-col gap-5">
               <div className="bg-white/10 backdrop-blur-sm rounded-3xl p-6 md:p-7 ring-1 ring-inset ring-white/15">
                 <div className="flex items-center justify-between mb-5">
-                  <p className="flex items-center gap-2 text-[14px] font-bold text-white">
-                    <span className="text-base">🛡️</span> সার্ভার ও ডাটা নিরাপত্তা
+                  <p className="flex items-center gap-2 text-[18px] md:text-[20px] font-bold text-white">
+                    <span className="text-[20px] md:text-[22px]">🛡️</span> সার্ভার ও ডাটা নিরাপত্তা
                   </p>
-                  <span className="inline-flex items-center gap-1.5 bg-emerald-400/15 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-full ring-1 ring-inset ring-emerald-400/30">
+                  <span className="inline-flex items-center gap-1.5 bg-emerald-400/15 text-emerald-300 text-[17px] font-bold px-2.5 py-1 rounded-full ring-1 ring-inset ring-emerald-400/30">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 qmm-pulse-ring" />
                     {bn(99)}% সুরক্ষিত
                   </span>
@@ -1280,23 +1280,23 @@ const Home = () => {
                       key={i}
                       className="flex items-start gap-3.5 bg-white/5 rounded-xl p-4 ring-1 ring-inset ring-white/10"
                     >
-                      <span className="shrink-0 w-9 h-9 rounded-lg bg-white/10 text-white flex items-center justify-center text-[13px] font-bold">
+                      <span className="shrink-0 w-9 h-9 rounded-lg bg-white/10 text-white flex items-center justify-center text-[17px] md:text-[19px] font-bold">
                         {bn(i + 1)}
                       </span>
                       <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-white">
+                        <p className="flex flex-wrap items-center gap-2 text-[18px] md:text-[20px] font-bold text-white">
                           {s.name}
-                          <span className="text-[10.5px] font-bold uppercase tracking-wide bg-white/10 text-white/75 px-2 py-0.5 rounded">
+                          <span className="text-[16px] font-bold uppercase tracking-wide bg-white/10 text-white/75 px-2 py-0.5 rounded">
                             {s.tag}
                           </span>
                         </p>
-                        <p className="mt-1 text-[12.5px] text-white/60 leading-relaxed">{s.desc}</p>
+                        <p className="mt-1 text-[18px] md:text-[20px] text-white/60 leading-relaxed">{s.desc}</p>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <p className="mt-4 text-[12px] text-white/50 leading-relaxed">
+                <p className="mt-4 text-[18px] md:text-[20px] text-white/50 leading-relaxed">
                   * ১ম ও ২য় সার্ভারের মধ্যে Load Balancer ও Failover Cluster সক্রিয় রয়েছে।
                 </p>
               </div>
@@ -1328,7 +1328,7 @@ const Home = () => {
             ))}
           </div>
 
-          <p className="mt-10 text-center text-[13px] text-slate-400">
+          <p className="mt-10 text-center text-[19px] md:text-[21px] text-slate-400">
             সব প্যাকেজে সম্পূর্ণ মডিউল অ্যাক্সেস অন্তর্ভুক্ত। বিস্তারিত জানতে সরাসরি যোগাযোগ করুন।
           </p>
         </div>
@@ -1345,34 +1345,34 @@ const Home = () => {
         <div className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[520px] h-[320px] rounded-full bg-sky-400/20 blur-[120px]" />
 
         <div className="relative z-10 max-w-2xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white/90 text-[11px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-white/20">
+          <span className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white/90 text-[17px] font-bold tracking-wide uppercase px-3.5 py-1.5 rounded-full ring-1 ring-inset ring-white/20">
             <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
             নিউজলেটার
           </span>
 
-          <h2 className="mt-5 text-[26px] md:text-[38px] leading-tight font-extrabold tracking-tight text-white">
+          <h2 className="mt-5 text-[29px] md:text-[44px] leading-tight font-extrabold tracking-tight text-white">
             আমাদের সাথে যুক্ত থাকুন
           </h2>
 
-          <p className="mt-4 text-[14px] md:text-[16px] text-white/70 leading-relaxed max-w-lg mx-auto">
+          <p className="mt-4 text-[20px] md:text-[24px] text-white/70 leading-relaxed max-w-lg mx-auto">
             নতুন ফিচার, অফার ও শিক্ষা প্রতিষ্ঠান ব্যবস্থাপনার টিপস সবার আগে পেতে সাবস্ক্রাইব করুন।
           </p>
 
           <form className="mt-8 flex flex-col sm:flex-row gap-2.5 bg-white/10 backdrop-blur-md p-2.5 rounded-2xl sm:rounded-full ring-1 ring-inset ring-white/20 max-w-md mx-auto">
             <input
               type="phone"
-              className="flex-1 min-w-0 bg-transparent border-none outline-none px-5 py-3 text-[14px] text-white placeholder-white/50 text-center sm:text-left"
+              className="flex-1 min-w-0 bg-transparent border-none outline-none px-5 py-3 text-[18px] md:text-[20px] text-white placeholder-white/50 text-center sm:text-left"
               placeholder="আপনার মোবাইল নাম্বার দিন"
             />
             <button
               type="submit"
-              className="shrink-0 bg-white text-primary-navy font-bold text-[14px] px-6 py-3 rounded-xl sm:rounded-full hover:shadow-xl active:scale-[0.98] transition-all"
+              className="shrink-0 bg-white text-primary-navy font-bold text-[18px] md:text-[20px] px-6 py-3 rounded-xl sm:rounded-full hover:shadow-xl active:scale-[0.98] transition-all"
             >
               সাবস্ক্রাইব করুন
             </button>
           </form>
 
-          <p className="mt-4 text-[12px] text-white/45">আমরা কখনো আপনার নাম্বার শেয়ার করি না।</p>
+          <p className="mt-4 text-[18px] md:text-[20px] text-white/45">আমরা কখনো আপনার নাম্বার শেয়ার করি না।</p>
         </div>
       </section>
 

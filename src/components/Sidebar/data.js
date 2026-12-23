@@ -457,19 +457,14 @@ export const menuData = [
         route: 'exam/routing',
         icon: 'SubRoutine',
       },
-      // {
-      //   id: '11',
-      //   name: 'Exam Report Demo',
-      //   route: 'exam/report-demo',
-      // },
       {
-        id: '12',
+        id: '11',
         name: 'Exam Report',
         route: 'exam/report',
         icon: 'SubReport',
       },
       {
-        id: '13',
+        id: '12',
         name: 'All Tutorials Exam',
         route: 'exam/all-tutorials-exam',
         icon: 'SubVideo',
