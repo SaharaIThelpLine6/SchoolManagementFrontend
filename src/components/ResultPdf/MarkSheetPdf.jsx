@@ -3689,7 +3689,7 @@ const SingleMarkSheetOrnate = ({
             {divisionRows.length === 0
               ? <span className="text-slate-400">{ms('noDivision')}</span>
               : divisionRows.map((item, i) => (
-                <span key={i} className="mr-3 whitespace-nowrap">
+                <span key={i} className="mr-3 inline-block whitespace-nowrap">
                   {item.isPointBased ? (
                     <>{item.name} = {item.pointRange}</>
                   ) : (

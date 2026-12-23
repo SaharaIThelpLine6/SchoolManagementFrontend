@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import Swal from "sweetalert2";
@@ -70,6 +70,25 @@ const buildPrintCss = (paper) => `
 }
 .afm-print-sim .${PAPER_ONLY_CLASS} { display: none !important; }
 `;
+
+// ছাপার আগে ডিজাইনের ছবি আর ফন্ট লোড হওয়া পর্যন্ত অপেক্ষা — না হলে Chrome
+// ছবি ছাড়াই পাতা ছেপে ফেলে। খুব দেরি হলে maxMs পরে যেভাবে আছে সেভাবেই ছাপা।
+const waitForPrintAssets = async (root, maxMs = 10000) => {
+    const imgs = root ? [...root.querySelectorAll("img")] : [];
+    const pending = imgs
+        .filter((img) => !img.complete)
+        .map(
+            (img) =>
+                new Promise((resolve) => {
+                    img.addEventListener("load", resolve, { once: true });
+                    img.addEventListener("error", resolve, { once: true });
+                })
+        );
+    if (document.fonts?.ready) pending.push(document.fonts.ready);
+    await Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, maxMs))]);
+    // ছবি আসার পর লেখা আবার মাপে বসে — সেটুকু সময়
+    await new Promise((r) => setTimeout(r, 300));
+};
 
 const AdmissionForm = ({ pageTitle }) => {
     const translate = useTranslate();
@@ -334,16 +353,29 @@ const AdmissionForm = ({ pageTitle }) => {
     // চাপতে হয় না।
 
     const [pendingPrint, setPendingPrint] = useState(false);
+    const [preparingPrint, setPreparingPrint] = useState(false);
+    const printAreaRef = useRef(null);
+
+    const printWhenReady = async () => {
+        setPreparingPrint(true);
+        try {
+            await waitForPrintAssets(printAreaRef.current);
+        } finally {
+            setPreparingPrint(false);
+        }
+        window.print();
+    };
 
     const handlePrint = () => {
+        if (preparingPrint) return;
         if (hasData) {
-            window.print();
+            printWhenReady();
             return;
         }
         handleSubmit((formData) => {
-                onSubmit(formData);
-                setPendingPrint(true);
-            },
+            onSubmit(formData);
+            setPendingPrint(true);
+        },
             () => {
                 Swal.fire({
                     icon: "info",
@@ -369,9 +401,11 @@ const AdmissionForm = ({ pageTitle }) => {
             showNoStudent();
             return undefined;
         }
-        // ফরমগুলো আঁকা ও ছবি লোড হওয়ার একটু সময় দিই
-        const timer = setTimeout(() => window.print(), 900);
-        return () => clearTimeout(timer);
+        // ফরমগুলো আঁকা ও ছবি লোড হওয়া পর্যন্ত অপেক্ষা করে ছাপা। টাইমার এখানে
+        // cleanup এ রাখা যায় না: setPendingPrint(false) এ effect আবার চলে আর
+        // টাইমারটা মুছে যেত, তাই নিজে থেকে প্রিন্ট কখনো শুরুই হতো না।
+        printWhenReady();
+        return undefined;
     }, [pendingPrint, isFetching, currentData, isError]);
 
     return (
@@ -410,7 +444,40 @@ const AdmissionForm = ({ pageTitle }) => {
             </div>
 
             {/* ================================================== ১. শিক্ষার্থী বাছাই */}
-            <StepCard n="১" title="শিক্ষার্থী বাছাই" hint="কাদের ভর্তি ফরম ছাপবেন">
+
+
+            {/* ================================================== ২. ডিজাইন */}
+            <StepCard
+                n="1"
+                title="ডিজাইন বাছাই"
+                hint={
+                    <>
+                        বর্তমান ডিজাইন: <b className="text-indigo-700">{template.title}</b>
+                        {customTemplates.length ? "" : " · নিজের ডিজাইনও আপলোড করতে পারেন"}
+                    </>
+                }
+                right={
+                    <button
+                        type="button"
+                        onClick={() => setShowGallery(true)}
+                        className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                    >
+                        সব ডিজাইন বড় করে দেখুন →
+                    </button>
+                }
+            >
+                <DesignRow
+                    templates={allTemplates}
+                    activeId={template.id}
+                    onPick={pickTemplate}
+                    onUpload={openUpload}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                    preview={preview}
+                />
+            </StepCard>
+
+            <StepCard n="2" title="শিক্ষার্থী বাছাই" hint="কাদের ভর্তি ফরম ছাপবেন">
                 <FormProvider {...methods}>
                     <form
                         onSubmit={handleSubmit(onSubmit)}
@@ -487,37 +554,6 @@ const AdmissionForm = ({ pageTitle }) => {
                 </FormProvider>
             </StepCard>
 
-            {/* ================================================== ২. ডিজাইন */}
-            <StepCard
-                n="২"
-                title="ডিজাইন বাছাই"
-                hint={
-                    <>
-                        বর্তমান ডিজাইন: <b className="text-indigo-700">{template.title}</b>
-                        {customTemplates.length ? "" : " · নিজের ডিজাইনও আপলোড করতে পারেন"}
-                    </>
-                }
-                right={
-                    <button
-                        type="button"
-                        onClick={() => setShowGallery(true)}
-                        className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
-                    >
-                        সব ডিজাইন বড় করে দেখুন →
-                    </button>
-                }
-            >
-                <DesignRow
-                    templates={allTemplates}
-                    activeId={template.id}
-                    onPick={pickTemplate}
-                    onUpload={openUpload}
-                    onEdit={openEdit}
-                    onDelete={handleDelete}
-                    preview={preview}
-                />
-            </StepCard>
-
             {/* ================================================== ৩. প্রিভিউ ও প্রিন্ট */}
             <StepCard
                 printBody
@@ -570,7 +606,7 @@ const AdmissionForm = ({ pageTitle }) => {
                         <button
                             type="button"
                             onClick={handlePrint}
-                            disabled={isFetching}
+                            disabled={isFetching || preparingPrint}
                             className="flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-[14px] font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:cursor-wait disabled:opacity-60"
                         >
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -578,7 +614,11 @@ const AdmissionForm = ({ pageTitle }) => {
                                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                                 <rect x="6" y="14" width="12" height="7" rx="1" />
                             </svg>
-                            {hasData ? `প্রিন্ট (${bn(studentCount)})` : "প্রিন্ট"}
+                            {preparingPrint
+                                ? "তৈরি হচ্ছে..."
+                                : hasData
+                                    ? `প্রিন্ট (${bn(studentCount)})`
+                                    : "প্রিন্ট"}
                         </button>
                     </div>
                 }
@@ -591,7 +631,20 @@ const AdmissionForm = ({ pageTitle }) => {
                         </button>
                     </p>
                 ) : null}
-                <div className={`afm-print-area rounded-xl bg-gray-100 p-4 ${simPrint ? "afm-print-sim" : ""}`}>
+                {template.overlay && !padMode ? (
+                    <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900 print:hidden">
+                        এই ডিজাইনে <b>&ldquo;ছাপা কাগজের উপর ছাপা&rdquo;</b> চালু আছে, তাই ডিজাইনের ছবিটা ছাপা হবে না, শুধু লেখাগুলো আসবে।
+                        সাদা কাগজে ডিজাইনসহ ছাপতে চাইলে{" "}
+                        <button type="button" onClick={() => openEdit(template)} className="font-bold text-indigo-700 underline">
+                            ডিজাইন এডিট করে
+                        </button>{" "}
+                        অপশনটা বন্ধ করুন।
+                    </p>
+                ) : null}
+                <div
+                    ref={printAreaRef}
+                    className={`afm-print-area rounded-xl bg-gray-100 p-4 ${simPrint ? "afm-print-sim" : ""}`}
+                >
                     {isFetching ? (
                         <p className="py-10 text-center text-[14px] text-gray-500">
                             {pendingPrint ? "শিক্ষার্থীদের ফরম তৈরি হচ্ছে, তারপর প্রিন্ট শুরু হবে..." : translate("Loading report...")}
@@ -686,9 +739,8 @@ const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮�
 /** ধাপের কার্ড — নম্বর, শিরোনাম, ছোট ব্যাখ্যা, ডানে বাড়তি কিছু */
 const StepCard = ({ n, title, hint, right, children, printBody = false }) => (
     <section
-        className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${
-            printBody ? "print:rounded-none print:border-0 print:shadow-none" : "print:hidden"
-        }`}
+        className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${printBody ? "print:rounded-none print:border-0 print:shadow-none" : "print:hidden"
+            }`}
     >
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4 print:hidden">
             <div className="flex min-w-0 items-center gap-3">
@@ -718,9 +770,8 @@ const Segmented = ({ label, value, onChange, options, title, tone = "indigo" }) 
                         key={String(o.value)}
                         type="button"
                         onClick={() => onChange(o.value)}
-                        className={`px-2.5 py-1.5 text-[12px] font-semibold transition ${
-                            value === o.value ? onCls : "text-gray-600 hover:bg-gray-100"
-                        }`}
+                        className={`px-2.5 py-1.5 text-[12px] font-semibold transition ${value === o.value ? onCls : "text-gray-600 hover:bg-gray-100"
+                            }`}
                     >
                         {o.label}
                     </button>

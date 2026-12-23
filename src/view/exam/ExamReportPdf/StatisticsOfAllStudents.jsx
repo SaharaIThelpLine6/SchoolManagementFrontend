@@ -72,18 +72,21 @@ const StatisticsOfAllStudents = ({
   queryParams,
   // রুট লোগো না পাঠালে পেজ থেকে পাঠানো লোগোটাই বসে
   instituteLogo,
+  // ⭐ প্রতিষ্ঠানের তথ্য — পেজ institution_info থেকে পাঠায়, রুট আর পাঠায় না
+  institution: institutionProp,
   language = 1,
 }) => {
   const isArabic = Number(language) === 2;
 
-  const header = reportData?.header || reportData?.institution || {};
-  const institutionInfo = reportData?.institution || header;
+  // header এ শুধু শিক্ষাবর্ষ ও পরীক্ষা
+  const header = reportData?.header || {};
+  const institutionInfo = institutionProp || reportData?.institution || {};
   const rows = useMemo(
     () => (Array.isArray(reportData?.data) ? reportData.data : []),
     [reportData]
   );
 
-  // রুটের header এ InstitutionLogo আসে; না পেলে প্রপেরটা
+  // institution_info এ লোগোটা Logo নামে; না পেলে প্রপেরটা
   const logo =
     toImageSrc(institutionInfo.InstitutionLogo || institutionInfo.Logo) ||
     instituteLogo ||
@@ -200,9 +203,9 @@ const StatisticsOfAllStudents = ({
         <div className="flex-1 min-w-0 text-center">
           <h1 className="text-2xl font-bold leading-tight">{institution}</h1>
           {address ? <p className="text-base mt-0.5 text-gray-700">{address}</p> : null}
-          {header.ContactNumber ? (
+          {institutionInfo.ContactNumber ? (
             <p className="text-xs mt-0.5 text-gray-600">
-              মোবাইল: {header.ContactNumber}
+              মোবাইল: {institutionInfo.ContactNumber}
             </p>
           ) : null}
         </div>

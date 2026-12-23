@@ -19,12 +19,12 @@ export const Table = ({ rows, deleteRow, editRow }) => {
             <th className="min-w-[150px] py-4 px-4 font-medium text-black">
               Paramter
             </th>
-            <th className="py-4 px-4 font-medium text-black ">Criterion</th>
-            <th className="py-4 px-4 font-medium text-black ">
+            <th className="py-4 px-4 font-medium text-black">Criterion</th>
+            <th className="py-4 px-4 font-medium text-black">
               Value to give alert
             </th>
-            <th className="py-4 px-4 font-medium text-black ">Alert type</th>
-            <th className="py-4 px-4 font-medium text-black ">Actions</th>
+            <th className="py-4 px-4 font-medium text-black">Alert type</th>
+            <th className="py-4 px-4 font-medium text-black">Actions</th>
           </tr>
         </thead>
         <tbody>

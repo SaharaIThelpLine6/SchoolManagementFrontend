@@ -6,6 +6,15 @@ const API_URL = import.meta.env.VITE_SERVER_URL;
 // ছাপা কাগজের উপর ছাপা হলে এই ক্লাসের অংশগুলো ছাপার সময় বাদ যায়
 export const PAPER_ONLY_CLASS = 'afm-paper-only';
 
+// App.css এর global নিয়ম (জোড় row এ #F0F0F0, ছাপায় table/td/th সাদা,
+// শেষ row এ কালো দাগ) ফরমেও বসে যেত — ডিজাইনের ছবি ঢেকে দিত আর থিমের রঙ
+// মুছে দিত। ফরমের ভিতরে টেবিলের রঙ শুধু থিম থেকে আসবে।
+const SHEET_CSS = `
+.afm-sheet table, .afm-sheet thead, .afm-sheet tbody, .afm-sheet tr, .afm-sheet td { background-color: transparent !important; }
+.afm-sheet th { background-color: var(--afm-th-bg, transparent) !important; }
+.afm-sheet tr:last-child td { border-bottom: 1px solid var(--afm-line, currentColor) !important; }
+`;
+
 /** প্রতিষ্ঠানের লোগো (Buffer JSON / base64 / ফাইলের পাথ / url) → <img src> */
 export const toLogoSrc = (logo) => {
   if (!logo) return null;
@@ -104,8 +113,10 @@ export const AdmissionFormBody = ({
   const th = {
     ...cell,
     background: t.tableHeadBg,
+    '--afm-th-bg': t.tableHeadBg,
     color: t.tableHeadColor,
   };
+  const tableStyle = { borderCollapse: 'collapse', '--afm-line': t.accent };
 
   const subjectRow = (i) => (
     <tr key={i}>
@@ -344,11 +355,11 @@ export const AdmissionFormBody = ({
           </h3>
         </div>
         <div className="grid grid-cols-2 items-start pt-3 gap-5">
-          <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+          <table className="w-full" style={tableStyle}>
             {tableHead}
             <tbody>{Array.from({ length: left }).map((_, i) => subjectRow(i))}</tbody>
           </table>
-          <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+          <table className="w-full" style={tableStyle}>
             {tableHead}
             <tbody>{Array.from({ length: right }).map((_, i) => subjectRow(i + 6))}</tbody>
           </table>
@@ -470,6 +481,7 @@ export const AdmissionFormSheet = ({
       style={{ width: FORM_W, height: FORM_H }}
       dir="ltr"
     >
+      <style>{SHEET_CSS}</style>
       {bgSrc ? (
         <img
           src={bgSrc}

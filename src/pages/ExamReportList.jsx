@@ -90,7 +90,6 @@ import {
 // ⭐ ৯ নং — পরীক্ষার রুটিন (গ্রিড)
 import ExamRoutinePaper from '../view/exam/ExamReportPdf/ExamRoutinePaper';
 import {
-  getClassText,
   getRRText,
   getSubClassText,
 } from '../Data/Examroutinereportconfig';
@@ -272,11 +271,11 @@ const ExamReportList = ({ pageTitle }) => {
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Langauge', 'SigRoutine', 'SigSeat'].includes(fieldName);
       case 4:
       case 8:
-        return ['ReportID', 'SessionID', 'RDID', 'ExamID', 'ClassID', 'SubClassID', 'Langauge'].includes(fieldName);
+        return ['ReportID', 'SessionID', 'RDID', 'ExamID', 'SubClassID', 'Langauge'].includes(fieldName);
       case 7:
         return ['ReportID', 'SessionID', 'RDID', 'ExamID', 'SubClassID', 'Langauge', 'PdfSelect'].includes(fieldName);
       case 9:
-        return ['ReportID', 'SessionID', 'RDID', 'ExamID', 'ClassID'].includes(fieldName);
+        return ['ReportID', 'SessionID', 'RDID', 'ExamID'].includes(fieldName);
       case 10:
         return ['ReportID', 'SessionID', 'ExamID', 'HallList'].includes(fieldName);
       case 11:
@@ -292,9 +291,9 @@ const ExamReportList = ({ pageTitle }) => {
   const [errorMessage, setErrorMessage] = useState(null);
 
   const [
-    ReportID, SessionID, ExamID, SubClassID, RDID, ERIsActive, sevenColor, id, PdfID, ClassID,
+    ReportID, SessionID, ExamID, SubClassID, RDID, ERIsActive, sevenColor, id, PdfID,
     SigRoutine, SigSeat,
-  ] = watch(['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'ERIsActive', 'sevenColor', 'id', 'PdfID', 'ClassID', 'SigRoutine', 'SigSeat']);
+  ] = watch(['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'ERIsActive', 'sevenColor', 'id', 'PdfID', 'SigRoutine', 'SigSeat']);
 
   /* ═══════════════════════════════════════════════════════════════════════
      ২ নং স্বাক্ষরপত্র — দুইটা ফিল্টার থেকে PdfID
@@ -370,7 +369,6 @@ const ExamReportList = ({ pageTitle }) => {
       ? {
           SessionID,
           ExamID,
-          ...(ClassID ? { ClassID } : {}),
           ...(SubClassID ? { SubClassID } : {}),
         }
       : skipToken
@@ -383,65 +381,15 @@ const ExamReportList = ({ pageTitle }) => {
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const { data: examHallList } = useGetExamHallListQuery();
 
-  const routineClassOptions = useMemo(() => routineData?.classes ?? [], [routineData]);
-
-  const numberClassOptions = useMemo(() => {
-    const seen = new Map();
-
-    for (const g of SubClassListData || []) {
-      const id = g?.ClassID;
-      if (id === null || id === undefined || String(id) === '') continue;
-
-      const key = String(id);
-      if (seen.has(key)) continue;
-
-      const label =
-        getClassText(g, routineLang) ||
-        (typeof g.Class === 'string' ? g.Class : '') ||
-        g.ClassName ||
-        g.ClassNameEng ||
-        (g.Class && typeof g.Class === 'object'
-          ? g.Class.Class || g.Class.ClassName || ''
-          : '') ||
-        key;
-
-      seen.set(key, { ClassID: id, label });
-    }
-
-    return [...seen.values()];
-  }, [SubClassListData, routineLang]);
-
-  const numberSubClassOptions = useMemo(() => {
-    const base = SubClassListData || [];
-    if (!isNumberSheet || !ClassID) return base;
-    return base.filter((g) => String(g.ClassID ?? '') === String(ClassID));
-  }, [SubClassListData, isNumberSheet, ClassID]);
-
-  useEffect(() => {
-    if (!isNumberSheet || !SubClassID) return;
-    const ok = numberSubClassOptions.some(
-      (g) => String(g.SubClassID) === String(SubClassID)
-    );
-    if (!ok) setValue('SubClassID', '');
-  }, [isNumberSheet, numberSubClassOptions, SubClassID, setValue]);
-
-  const routineSubClassOptions = useMemo(() => {
-    const base =
+  /* ⭐ জামাত (ClassID) ফিল্টার নেই — সব রিপোর্ট শুধু সাব ক্লাস ধরে ছাঁকে।
+     তাই সাব ক্লাসের তালিকাটা পুরোটাই দেখায়, জামাত ধরে কাটা হয় না। */
+  const routineSubClassOptions = useMemo(
+    () =>
       (Array.isArray(SubClassListData) && SubClassListData.length
         ? SubClassListData
-        : routineData?.subClasses) ?? [];
-
-    if (!ClassID) return base;
-    return base.filter((g) => String(g.ClassID ?? '') === String(ClassID));
-  }, [SubClassListData, routineData, ClassID]);
-
-  useEffect(() => {
-    if (!isRoutineReport || !SubClassID) return;
-    const ok = routineSubClassOptions.some(
-      (g) => String(g.SubClassID) === String(SubClassID)
-    );
-    if (!ok) setValue('SubClassID', '');
-  }, [isRoutineReport, routineSubClassOptions, SubClassID, setValue]);
+        : routineData?.subClasses) ?? [],
+    [SubClassListData, routineData]
+  );
 
   useEffect(() => {
     dispatch(setPageName(pageTitle));
@@ -774,62 +722,11 @@ const ExamReportList = ({ pageTitle }) => {
                     )}
 
                     {shouldShowFields('SubClassID') && (
-                      <DefaultSelect label={translate('SubClass')} nameField="SubClass" registerKey="SubClassID" valueField="SubClassID" options={(isNumberSheet ? numberSubClassOptions : SubClassListData) ?? []} require="This Field is required"  />
-                    )}
-
-                    {isNumberSheet && shouldShowFields('ClassID') && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          {rui('mainClass')}
-                        </label>
-                        <div className="relative">
-                          <select
-                            {...register('ClassID')}
-                            className="w-full appearance-none rounded-md border border-gray-300 bg-white py-2 pl-3 pr-9 text-sm text-gray-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                          >
-                            <option value="">{rui('allClass')}</option>
-                            {numberClassOptions.map((c) => (
-                              <option key={c.ClassID} value={c.ClassID}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </select>
-                          <svg
-                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </div>
-                      </div>
+                      <DefaultSelect label={translate('SubClass')} nameField="SubClass" registerKey="SubClassID" valueField="SubClassID" options={SubClassListData ?? []} require="This Field is required"  />
                     )}
 
                     {isRoutineReport && (
                       <>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
-                            {rui('mainClass')}
-                          </label>
-                          <div className="relative">
-                            <select
-                              {...register('ClassID')}
-                              className="w-full appearance-none rounded-md border border-gray-300 bg-white py-2 pl-3 pr-9 text-sm text-gray-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                            >
-                              <option value="">{rui('allClass')}</option>
-                              {routineClassOptions.map((c) => (
-                                <option key={c.ClassID} value={c.ClassID}>
-                                  {getClassText(c, routineLang) || c.ClassID}
-                                </option>
-                              ))}
-                            </select>
-                            <svg
-                              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                              fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </div>
-                        </div>
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1526,6 +1423,7 @@ const ExamReportList = ({ pageTitle }) => {
           {isStatistics && !isLoading && (
             <StatisticsOfAllStudents
               reportData={data}
+              institution={institutionInfo}
               queryParams={queryParams}
               instituteLogo={instituteLogo}
               language={langId}
