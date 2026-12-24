@@ -710,18 +710,18 @@ const AddTeacherFormModal = ({ userId }) => {
         await Swal.fire(
           imageFailed
             ? {
-                icon: 'warning',
-                title: 'তথ্য আপডেট হয়েছে',
-                text: 'কিন্তু ছবি আপলোড হয়নি। পরে আবার ছবি দিয়ে আপডেট করুন।',
-                confirmButtonText: 'ঠিক আছে',
-              }
+              icon: 'warning',
+              title: 'তথ্য আপডেট হয়েছে',
+              text: 'কিন্তু ছবি আপলোড হয়নি। পরে আবার ছবি দিয়ে আপডেট করুন।',
+              confirmButtonText: 'ঠিক আছে',
+            }
             : {
-                icon: 'success',
-                title: 'Success!',
-                text: 'Teacher updated successfully',
-                timer: 2000,
-                showConfirmButton: false,
-              }
+              icon: 'success',
+              title: 'Success!',
+              text: 'Teacher updated successfully',
+              timer: 2000,
+              showConfirmButton: false,
+            }
         );
       } else {
         // ✅ ছবি থাকলে শিক্ষার্থী ভর্তির মতো FormData (multipart) — তথ্য + ছবি এক request-এ।
@@ -1099,7 +1099,7 @@ const AddTeacherFormModal = ({ userId }) => {
               <DefaultSelect
                 label={<span className="text-red-500">লিঙ্গ</span>}
                 options={[
-                  { GenderID: 1, GenderName: 'ছেলে' },
+                  { GenderID: 1, GenderName: 'পুরুষ' },
                   { GenderID: 2, GenderName: 'মহিলা' },
                 ]}
                 registerKey="GenderID"

@@ -323,17 +323,18 @@ export const menuData = [
     subMenu: [
       {
         id: "1",
+        name: "Designation",
+        route: "/teacherinfo/designation",
+        icon: "SubUser",
+      },
+      {
+        id: "2",
         name: "Teacher Info",
         route: "teacherinfo",
         subMenu: false,
         icon: 'SubUser',
       },
-      {
-        id: "2",
-        name: "Designation",
-        route: "/teacherinfo/designation",
-        icon: "SubUser",
-      },
+
       // test site
 
       // {
@@ -349,6 +350,18 @@ export const menuData = [
       //   icon: "LuLayers",
       // },
       // {
+      //   id: "12",
+      //   name: "Salary Increment",
+      //   route: "/teacherinfo/salaryIncrement",
+      //   icon: "LuTrendingUp",
+      // },
+      // {
+      //   id: "11",
+      //   name: "Teacher Loan",
+      //   route: "/teacherinfo/teacherLoan",
+      //   icon: "LuWallet",
+      // },
+      // {
       //   id: "5",
       //   name: "Monthly Salary Generation",
       //   route: "/teacherinfo/monthlySalary",
@@ -359,6 +372,12 @@ export const menuData = [
       //   name: "Salary Payment Management",
       //   route: "/teacherinfo/salaryPayment",
       //   icon: "LuBanknote",
+      // },
+      // {
+      //   id: "10",
+      //   name: "Provident Fund",
+      //   route: "/teacherinfo/providentFund",
+      //   icon: "LuPiggyBank",
       // },
       // {
       //   id: "7",
@@ -825,12 +844,12 @@ export const menuData = [
         route: 'settings/add-login-users',
         icon: 'SubRole',
       },
-      // {
-      //   id: '7',
-      //   name: 'Permission Management',
-      //   route: 'settings/permission-manage',
-      //   icon: 'SubRole',
-      // },
+      {
+        id: '7',
+        name: 'Permission Management',
+        route: 'settings/permission-manage',
+        icon: 'SubRole',
+      },
       // {
       //   id: '6',
       //   name: 'Notice Board',

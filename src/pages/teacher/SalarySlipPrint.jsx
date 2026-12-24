@@ -573,7 +573,8 @@ export const SalarySlipPrint = ({ payment: listPayment, teacher, onClose }) => {
               if (document.fonts?.load) document.fonts.load("12px 'SlipSolaimanLipi'").then(print, print);
               else print();
             }}
-            disabled={isFetching || docs.length === 0}
+            disabled={isFetching || docs.length === 0 || state === 'PENDING'}
+            title={state === 'PENDING' ? 'অনুমোদনের পর প্রিন্ট করা যাবে' : 'প্রিন্ট করুন'}
             className="h-9 px-4 text-xs font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700 disabled:opacity-50"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17"

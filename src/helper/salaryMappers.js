@@ -70,6 +70,8 @@ export const mapMonthRow = (r) => {
     hasSheet: !!(r.SheetID ?? r.sheetId),
     sheetId: r.SheetID ?? r.sheetId ?? null,
     status: r.SheetStatus ?? r.status ?? null,
+    // খসড়া শিটের মাসে পরিশোধ বন্ধ (কর্তন বসানো বাকি থাকতে পারে); শিট না থাকলে অগ্রিম দেওয়া যায়
+    isDraft: !!(r.SheetID ?? r.sheetId) && (r.SheetStatus ?? r.status) !== 'FINAL',
     gross: toNum(r.GrossAmount ?? r.gross),
     deduction: toNum(r.DeductionAmount ?? r.deduction),
     net: toNum(r.NetAmount ?? r.net),
@@ -85,7 +87,7 @@ export const distributeToDue = (total, rows) => {
   const allocations = {};
   for (const r of rows) {
     if (remaining <= 0) break;
-    if (!r.hasSheet || r.due <= 0) continue;
+    if (!r.hasSheet || r.isDraft || r.due <= 0) continue;
     const take = Math.min(remaining, r.due);
     allocations[r.monthId] = round2(take);
     remaining = round2(remaining - take);
