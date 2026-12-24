@@ -670,11 +670,16 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
   // The mode carries its own design. By default a blank sheet — no upload
   // needed — built from the very same zones an uploaded design uses, so the
   // text lands in the same places on the press-printed paper.
-  const overprintCustomList = routineOn ? customRoutineTemplates : customAdmitTemplates;
+  // Overprinting is an A5 thing only — the press-printed sheets are A5, so
+  // the A4 routine card never takes part in it. Whatever A5/A4 is selected
+  // outside, this mode draws, lists and prints the A5 card.
+  const cardRoutineOn = overprint ? false : routineOn;
+
+  const overprintCustomList = customAdmitTemplates;
 
   const blankOverprintTemplate = useMemo(() => {
     const base = buildUploadedTemplate(
-      { id: 'blank', mode: routineOn ? 'A4' : 'A5' },
+      { id: 'blank', mode: 'A5' },
       { image: '', overlay: true }
     );
     return {
@@ -692,7 +697,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
       thumb: '',
       imageFull: false,
     };
-  }, [routineOn, lang]);
+  }, [lang]);
 
   const overprintBase = useMemo(
     () =>
@@ -746,7 +751,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
 
   // The switch is still worth having on an uploaded design: you need to see
   // the artwork to line the boxes up with it.
-  const showPrintSwitch = (routineOn || overlayOn) && !blankOverprint;
+  const showPrintSwitch = (cardRoutineOn || overlayOn) && !blankOverprint;
   const printSim = blankOverprint || (showPrintSwitch && simPrint);
 
   const setZoneOffset = (key, value) =>
@@ -1097,6 +1102,9 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
 
     try {
       await deleteAdmitCardTemplate(tpl.uploadId).unwrap();
+      if (String(overprintDesign) === String(tpl.id)) {
+        setOverprintDesign(OVERPRINT_BLANK_ID);
+      }
       if (String(tpl.mode) === 'A4') {
         if (String(routeTemplate) === String(tpl.id)) {
           setRouteTemplate(ROUTINE_CARD_TEMPLATES[0]?.id ?? 'r1');
@@ -1171,7 +1179,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
       return null;
     }
 
-    if (routineOn && !routineColumns.length) {
+    if (cardRoutineOn && !routineColumns.length) {
       Swal.fire({
         icon: 'warning',
         title: rui('pickRoutineColTitle'),
@@ -1369,10 +1377,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
 
   const reportOptions = useMemo(
     () =>
-      routineOn
+      cardRoutineOn
         ? Object.keys(ROUTINE_LAYOUTS).map((id) => ({ id, label: getRoutineLayoutLabel(id, lang) }))
         : PLAIN_LAYOUT_ORDER.map((id) => ({ id, label: getLayoutLabel(id, lang) })),
-    [routineOn, lang]
+    [cardRoutineOn, lang]
   );
 
   useEffect(() => {
@@ -1431,7 +1439,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
   );
 
   const remaining = MAX_FIELD_SELECT - checkboxState.length;
-  const uploadMode = routineOn ? 'A4' : 'A5';
+  const uploadMode = cardRoutineOn ? 'A4' : 'A5';
   const uploadSpec = getUploadSpec(uploadMode);
 
   // ---------------------------------------------------------------- shared UI
@@ -1455,7 +1463,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   <p className="text-[15px] font-bold text-gray-700 shrink-0">
                     {printSim
                       ? getUploadUIText('previewModePrint', lang)
-                      : routineOn
+                      : cardRoutineOn
                       ? rui('routinePreview')
                       : ui('livePreview')}
                   </p>
@@ -1484,7 +1492,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               </div>
 
               <div className="overflow-x-auto overscroll-x-contain -mx-1 px-1 pb-2">
-                {routineOn ? (
+                {cardRoutineOn ? (
                   <div
                     className={`relative mx-auto overflow-hidden rounded border border-gray-200 shadow-sm ${printSim ? ' admit-print-sim bg-white' : ''}${overprint ? ' admit-overprint-hide' : ''}`}
                     style={{ width: ROUTINE_CARD_W * 0.72, height: ROUTINE_CARD_H * 0.72 }}
@@ -1722,7 +1730,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               </div>
             </div>
 
-            {routineOn ? (
+            {cardRoutineOn ? (
               <div className="mt-8 border-t border-gray-200 pt-6">
                 <p className="text-[15px] font-bold text-gray-800 mb-3">{rui('routineColumns')}</p>
                 <div className="flex items-center gap-2 flex-wrap mb-5">
@@ -2062,7 +2070,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
 
       {printData?.length ? (
         <div className={`mt-8 max-w-full overflow-x-auto overscroll-x-contain admit-output${printOnly ? ' admit-output--print-only' : ''}`}>
-          {routineOn ? (
+          {cardRoutineOn ? (
             <AdmitCardRoutinegenerate
               routineTemplateId={routeTemplate}
               routineTemplate={cardTemplate}
@@ -2312,40 +2320,46 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                 {[blankOverprintTemplate, ...overprintCustomList].map((tpl) => {
                   const on = String(overprintDesign) === String(tpl.id);
                   return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => {
-                        setOverprintDesign(tpl.id);
-                        setOverprint(true);
-                        setSimPrint(true);
-                      }}
-                      className={`min-w-0 rounded-xl border-2 p-2 transition ${
-                        on
-                          ? 'border-amber-500 bg-amber-50/40 shadow-sm'
-                          : 'border-gray-200 bg-white hover:border-amber-300'
-                      }`}
-                    >
-                      <div className="overflow-hidden rounded-lg border border-gray-100 bg-white">
-                        {routineOn ? (
-                          <RoutineThumb
-                            template={tpl}
-                            routineColor={routineColor}
-                            lang={lang}
-                            height={150}
-                            routineColumns={routineColumns}
-                            routine={previewRoutine}
-                            seat={previewSeat}
-                            showSeatLine={seatEnabled}
-                          />
-                        ) : (
+                    <div key={tpl.id} className="relative min-w-0 group">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOverprintDesign(tpl.id);
+                          setOverprint(true);
+                          setSimPrint(true);
+                        }}
+                        className={`w-full min-w-0 rounded-xl border-2 p-2 transition ${
+                          on
+                            ? 'border-amber-500 bg-amber-50/40 shadow-sm'
+                            : 'border-gray-200 bg-white hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="overflow-hidden rounded-lg border border-gray-100 bg-white">
                           <TemplateThumb template={tpl} lang={lang} />
-                        )}
-                      </div>
-                      <p className="mt-1.5 truncate text-center text-[12px] font-semibold text-gray-700">
-                        {tpl.title}
-                      </p>
-                    </button>
+                        </div>
+                        <p className="mt-1.5 truncate text-center text-[12px] font-semibold text-gray-700">
+                          {tpl.title}
+                        </p>
+                      </button>
+
+                      {/* Delete right here, so getting rid of an upload no
+                          longer means going out to the A5 settings. No adjust
+                          button: its zone sliders live in the settings now, so
+                          that editor has nothing left to do for this mode. */}
+                      {tpl.uploaded ? (
+                        <button
+                          type="button"
+                          title={uui('delete')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteTemplate(tpl);
+                          }}
+                          className="absolute right-1 top-1 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-white/90 text-[17px] leading-none text-red-600 shadow transition hover:bg-red-600 hover:text-white"
+                        >
+                          ×
+                        </button>
+                      ) : null}
+                    </div>
                   );
                 })}
 
@@ -2529,7 +2543,6 @@ const TemplateThumb = ({ template, lang }) => {
 };
 
 export default ExamAdmitCard;
-
 
 
 
