@@ -301,17 +301,28 @@ const Session = ({ pageTitle }) => {
             ⠿ ধরে টেনে বা ↑ ↓ চেপে ক্রম বদলান — সাথে সাথে সেভ হয়, সব ড্রপডাউনে এই ক্রমেই দেখাবে।
           </p>
         </div>
-        <ViewPermission
-          permissionId={permissionsDataList.academic_year}
-          permissionType="insert"
-        >
-          <Button onClick={handleCreateOpenForm}
-            className="flex items-center gap-2"
-          >
-            <SvgIcon name="FaPlus" size={16} />
-            {translate('Create new')}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* TODO: টিউটোরিয়াল ও জিজ্ঞাসার কাজ পরে যোগ হবে */}
+          <Button className="flex items-center gap-2 bg-purple-500 hover:bg-purple-600">
+            <SvgIcon name="SubVideo" size={16} />
+            {translate('Tutorial')}
           </Button>
-        </ViewPermission>
+          <Button className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600">
+            <SvgIcon name="CircleHelp" size={16} />
+            {translate('Inquiry')}
+          </Button>
+          <ViewPermission
+            permissionId={permissionsDataList.academic_year}
+            permissionType="insert"
+          >
+            <Button onClick={handleCreateOpenForm}
+              className="flex items-center gap-2"
+            >
+              <SvgIcon name="FaPlus" size={16} />
+              {translate('Create new')}
+            </Button>
+          </ViewPermission>
+        </div>
       </div>
 
       {/* 🔹 Table (ড্র্যাগযোগ্য) */}

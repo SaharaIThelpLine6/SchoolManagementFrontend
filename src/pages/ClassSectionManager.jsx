@@ -23,12 +23,9 @@ import Loading from '../components/Loading/Loading';
 import { permissionsDataList } from '../Data/permissions';
 import { setPageName } from '../features/auth/authSlice';
 import {
-  useCreateClassMutation,
-  useDeleteClassMutation,
   useGetClassListQuery,
   useReorderClassesMutation,
   useReorderSubClassesMutation,
-  useUpdateClassMutation,
 } from '../features/class/classQuerySlice';
 import {
   useDeleteSubclassMutation,
@@ -81,7 +78,6 @@ const I = {
   grip: ['M9 5h.01', 'M9 12h.01', 'M9 19h.01', 'M15 5h.01', 'M15 12h.01', 'M15 19h.01'],
   plus: ['M12 5v14', 'M5 12h14'],
   edit: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
-  trash: ['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'],
   check: ['M20 6 9 17l-5-5'],
   close: ['M18 6 6 18', 'M6 6l12 12'],
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z', 'm21 21-4.3-4.3'],
@@ -107,11 +103,15 @@ const usePermissions = () => {
 /* ---------------------------------------------------------- ঘরের ভিতরের ফরম */
 const InlineEditor = ({ initial = {}, placeholders, onSave, onCancel, saving, autoFocus = true }) => {
   const [values, setValues] = useState({ bn: initial.bn || '', en: initial.en || '', ar: initial.ar || '' });
-  const [showMore, setShowMore] = useState(Boolean(initial.en || initial.ar));
   const firstRef = useRef(null);
 
   useEffect(() => {
-    if (autoFocus) firstRef.current?.focus();
+    const el = firstRef.current;
+    if (!autoFocus || !el) return;
+    el.focus();
+    // আগে থেকে লেখা নামের শেষে কার্সর — সাথে সাথে বাকিটা লেখা যায়
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
   }, [autoFocus]);
 
   const canSave = values.bn.trim().length > 0 && !saving;
@@ -130,62 +130,60 @@ const InlineEditor = ({ initial = {}, placeholders, onSave, onCancel, saving, au
   const input =
     'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[14px] outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100';
 
+  const saveBtn = (
+    <button
+      type="button"
+      onClick={submit}
+      disabled={!canSave}
+      title="সংরক্ষণ (Enter)"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Icon d={I.check} />}
+    </button>
+  );
+  const cancelBtn = (
+    <button
+      type="button"
+      onClick={onCancel}
+      title="বাতিল (Esc)"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100"
+    >
+      <Icon d={I.close} />
+    </button>
+  );
+
+  // বাংলা · English · العربي — তিনটাই এক লাইনে, আলাদা বাটন চাপতে হয় না
   return (
     <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <input
           ref={firstRef}
-          className={input}
+          className={`${input} md:flex-1`}
           value={values.bn}
           placeholder={placeholders.bn}
           onChange={(e) => setValues((v) => ({ ...v, bn: e.target.value }))}
           onKeyDown={onKeyDown}
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!canSave}
-          title="সংরক্ষণ (Enter)"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Icon d={I.check} />}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          title="বাতিল (Esc)"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100"
-        >
-          <Icon d={I.close} />
-        </button>
-      </div>
-      {showMore ? (
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input
-            className={input}
-            value={values.en}
-            placeholder={placeholders.en}
-            onChange={(e) => setValues((v) => ({ ...v, en: e.target.value }))}
-            onKeyDown={onKeyDown}
-          />
-          <input
-            className={`${input} text-right`}
-            dir="rtl"
-            value={values.ar}
-            placeholder={placeholders.ar}
-            onChange={(e) => setValues((v) => ({ ...v, ar: e.target.value }))}
-            onKeyDown={onKeyDown}
-          />
+        <input
+          className={`${input} md:flex-1`}
+          value={values.en}
+          placeholder={placeholders.en}
+          onChange={(e) => setValues((v) => ({ ...v, en: e.target.value }))}
+          onKeyDown={onKeyDown}
+        />
+        <input
+          className={`${input} text-right md:flex-1`}
+          dir="rtl"
+          value={values.ar}
+          placeholder={placeholders.ar}
+          onChange={(e) => setValues((v) => ({ ...v, ar: e.target.value }))}
+          onKeyDown={onKeyDown}
+        />
+        <div className="flex items-center justify-end gap-2">
+          {saveBtn}
+          {cancelBtn}
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowMore(true)}
-          className="mt-2 text-[12px] font-medium text-sky-600 hover:underline"
-        >
-          + ইংরেজি / আরবি নাম
-        </button>
-      )}
+      </div>
     </div>
   );
 };
@@ -288,9 +286,6 @@ const ClassSectionManager = ({ pageTitle }) => {
     useGetClassListQuery();
   const { data: subData, isLoading: subLoading, isError: subError, refetch: refetchSubs } = useGetSubclassesQuery();
 
-  const [createClass] = useCreateClassMutation();
-  const [updateClass] = useUpdateClassMutation();
-  const [deleteClass] = useDeleteClassMutation();
   const [reorderClasses] = useReorderClassesMutation();
   const [postSubClass] = usePostSubClassMutation();
   const [updateSubClass] = useUpdateSubClassMutation();
@@ -387,8 +382,6 @@ const ClassSectionManager = ({ pageTitle }) => {
   );
 
   const canEditClass = can(permissionsDataList.class, 'edit');
-  const canAddClass = can(permissionsDataList.class, 'insert');
-  const canDeleteClass = can(permissionsDataList.class, 'delete');
   const canEditSection = can(permissionsDataList.sub_class, 'edit');
   const canAddSection = can(permissionsDataList.sub_class, 'insert');
   const canDeleteSection = can(permissionsDataList.sub_class, 'delete');
@@ -425,32 +418,10 @@ const ClassSectionManager = ({ pageTitle }) => {
     }
   };
 
-  /* ----------------------------------------------- তৈরি / বদল / ডিলিট */
-  const [editing, setEditing] = useState(null); // { kind: 'class'|'section', id: number|'new' }
+  /* ----------------------------------------------- সেকশন তৈরি / বদল / ডিলিট (মেইন ক্লাস এখানে শুধু নির্বাচন ও ক্রম) */
+  const [editing, setEditing] = useState(null); // { kind: 'section', id: number|'new' }
   const [busy, setBusy] = useState(false);
   const isEditing = (kind, id) => editing?.kind === kind && editing?.id === id;
-
-  const saveClass = async (id, { bn, en, ar }) => {
-    setBusy(true);
-    try {
-      if (id === 'new') {
-        const res = await track(() => createClass({ ClassName: bn, EnglishClass: en, ArabicClass: ar }).unwrap());
-        await refreshAll();
-        const newId = res?.data?.createdClass?.ClassID;
-        if (newId) setSelectedId(newId);
-        Toast.fire({ icon: 'success', title: 'ক্লাস তৈরি হয়েছে' });
-      } else {
-        await track(() => updateClass({ id, data: { ClassName: bn, EnglishClass: en, ArabicClass: ar } }).unwrap());
-        await refreshAll();
-        Toast.fire({ icon: 'success', title: 'ক্লাস আপডেট হয়েছে' });
-      }
-      setEditing(null);
-    } catch (err) {
-      Toast.fire({ icon: 'error', title: errorText(err, 'সংরক্ষণ হয়নি') });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const saveSection = async (id, { bn, en, ar }) => {
     if (!selectedId) return;
@@ -493,22 +464,6 @@ const ClassSectionManager = ({ pageTitle }) => {
       width: 420,
     });
 
-  const removeClass = async (c) => {
-    const count = (subsByClass.get(c.ClassID) || []).length;
-    const ok = await confirmDelete(
-      `"${c.ClassName}" ডিলিট করবেন?`,
-      count ? `এর ${count} টি সেকশনও ডিলিট হবে। শিক্ষার্থী ভর্তি থাকলে ডিলিট হবে না।` : 'এটি আর ফেরত আনা যাবে না।'
-    );
-    if (!ok.isConfirmed) return;
-    try {
-      await track(() => deleteClass(c.ClassID).unwrap());
-      await refreshAll();
-      Toast.fire({ icon: 'success', title: 'ক্লাস ডিলিট হয়েছে' });
-    } catch (err) {
-      Swal.fire({ icon: 'error', title: 'ডিলিট হয়নি', text: errorText(err, 'আবার চেষ্টা করুন'), width: 420 });
-    }
-  };
-
   const removeSection = async (s) => {
     const ok = await confirmDelete(`"${s.SubClass}" ডিলিট করবেন?`, 'শিক্ষার্থী ভর্তি বা রেজাল্ট থাকলে ডিলিট হবে না।');
     if (!ok.isConfirmed) return;
@@ -535,8 +490,12 @@ const ClassSectionManager = ({ pageTitle }) => {
   }
 
   const placeholders = {
-    class: { bn: 'ক্লাসের নাম (বাংলা) *', en: 'English name', ar: 'الاسم العربي' },
     section: { bn: 'গ্রুপ/সেকশনের নাম (বাংলা) *', en: 'English name', ar: 'الاسم العربي' },
+  };
+  // নতুন সেকশনে মেইন ক্লাসের নাম আগে থেকে বসে — পরে শুধু শাখা/গ্রুপের অংশ লিখলেই হয়
+  const withSpace = (name) => {
+    const n = String(name || '').trim();
+    return n && n !== '0' ? `${n} ` : '';
   };
   const subtitle = (...names) => names.filter((n) => n && String(n).trim() && String(n).trim() !== '0').join(' · ');
 
@@ -567,36 +526,12 @@ const ClassSectionManager = ({ pageTitle }) => {
         <section className="border-b border-slate-100 p-5 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex items-center justify-between gap-3 border-b-2 border-sky-500 pb-3">
             <h2 className="text-[19px] font-bold text-slate-900">মেইন ক্লাস</h2>
-            <div className="flex items-center gap-2">
-              <CountBadge n={classes.length} />
-              {canAddClass ? (
-                <button
-                  type="button"
-                  title="নতুন মেইন ক্লাস"
-                  onClick={() => setEditing({ kind: 'class', id: 'new' })}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 text-white transition hover:bg-sky-600"
-                >
-                  <Icon d={I.plus} size={16} />
-                </button>
-              ) : null}
-            </div>
+            <CountBadge n={classes.length} />
           </div>
 
           {classes.length > 6 ? (
             <div className="mb-3">
               <SearchBox value={classSearch} onChange={setClassSearch} placeholder="ক্লাস খুঁজুন…" />
-            </div>
-          ) : null}
-
-          {isEditing('class', 'new') ? (
-            <div className="mb-3">
-              <InlineEditor
-                placeholders={placeholders.class}
-                saving={busy}
-                onSave={(v) => saveClass('new', v)}
-                onCancel={() => setEditing(null)}
-              />
-              <p className="mt-1.5 px-1 text-[12px] text-slate-400">একই নামে একটি সেকশনও নিজে থেকে তৈরি হবে।</p>
             </div>
           ) : null}
 
@@ -606,23 +541,11 @@ const ClassSectionManager = ({ pageTitle }) => {
             modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             onDragEnd={onClassDragEnd}
           >
-            <SortableContext items={visibleClasses.filter((c) => !isEditing('class', c.ClassID)).map((c) => c.ClassID)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={visibleClasses.map((c) => c.ClassID)} strategy={verticalListSortingStrategy}>
               <div className="space-y-1.5">
                 {visibleClasses.map((c) => {
                   const active = c.ClassID === selectedId;
                   const count = (subsByClass.get(c.ClassID) || []).length;
-                  if (isEditing('class', c.ClassID)) {
-                    return (
-                      <InlineEditor
-                        key={c.ClassID}
-                        initial={{ bn: c.ClassName, en: c.EnglishClass, ar: c.ArabicClass === '0' ? '' : c.ArabicClass }}
-                        placeholders={placeholders.class}
-                        saving={busy}
-                        onSave={(v) => saveClass(c.ClassID, v)}
-                        onCancel={() => setEditing(null)}
-                      />
-                    );
-                  }
                   return (
                     <SortableRow key={c.ClassID} id={c.ClassID} disabled={!canEditClass || Boolean(classSearch)}>
                       {({ handle, isDragging }) => (
@@ -631,7 +554,7 @@ const ClassSectionManager = ({ pageTitle }) => {
                           tabIndex={0}
                           onClick={() => selectClass(c.ClassID)}
                           onKeyDown={(e) => (e.key === 'Enter' ? selectClass(c.ClassID) : null)}
-                          className={`group flex items-center gap-1.5 rounded-xl border py-2 pl-1.5 pr-2 transition ${
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-xl border py-2 pl-1.5 pr-2 transition ${
                             active
                               ? 'border-sky-200 bg-sky-50'
                               : 'border-transparent hover:border-slate-100 hover:bg-slate-50'
@@ -644,18 +567,6 @@ const ClassSectionManager = ({ pageTitle }) => {
                             </p>
                             {subtitle(c.EnglishClass) ? (
                               <p className="truncate text-[12px] text-slate-400">{subtitle(c.EnglishClass)}</p>
-                            ) : null}
-                          </div>
-                          <div className="flex items-center opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100">
-                            {canEditClass ? (
-                              <IconButton title="নাম বদলান" onClick={() => setEditing({ kind: 'class', id: c.ClassID })}>
-                                <Icon d={I.edit} size={15} />
-                              </IconButton>
-                            ) : null}
-                            {canDeleteClass ? (
-                              <IconButton title="ডিলিট" tone="red" onClick={() => removeClass(c)}>
-                                <Icon d={I.trash} size={15} />
-                              </IconButton>
                             ) : null}
                           </div>
                           <span
@@ -676,7 +587,7 @@ const ClassSectionManager = ({ pageTitle }) => {
             </SortableContext>
           </DndContext>
 
-          {!visibleClasses.length && !isEditing('class', 'new') ? (
+          {!visibleClasses.length ? (
             <p className="py-10 text-center text-[14px] text-slate-400">
               {classSearch ? 'কোনো ক্লাস মেলেনি' : 'এখনো কোনো ক্লাস নেই'}
             </p>
@@ -714,6 +625,12 @@ const ClassSectionManager = ({ pageTitle }) => {
               {isEditing('section', 'new') ? (
                 <div className="mb-3">
                   <InlineEditor
+                    key={selectedClass.ClassID}
+                    initial={{
+                      bn: withSpace(selectedClass.ClassName),
+                      en: withSpace(selectedClass.EnglishClass),
+                      ar: withSpace(selectedClass.ArabicClass),
+                    }}
                     placeholders={placeholders.section}
                     saving={busy}
                     onSave={(v) => saveSection('new', v)}
