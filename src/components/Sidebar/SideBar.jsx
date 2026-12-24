@@ -118,6 +118,9 @@ const SideBar = () => {
             if (subItem.name === 'Class') {
               return hasPermission(permissionsDataList.class);
             }
+            if (subItem.name === 'Class & Sub Class List') {
+              return hasPermission(permissionsDataList.class);
+            }
             if (subItem.name === 'Sub Class') {
               return hasPermission(permissionsDataList.sub_class);
             }

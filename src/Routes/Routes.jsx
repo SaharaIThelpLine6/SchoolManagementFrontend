@@ -48,6 +48,7 @@ import CertificateAttesation from '../pages/CertificateAttesation';
 import CharacterReport from '../pages/CharacterReport';
 import ListOfExpelledStudents from '../pages/ListOfExpelledStudents';
 import Class from '../pages/Class';
+import ClassSectionManager from '../pages/ClassSectionManager';
 import ClassVideo from '../pages/ClassVideo';
 import ComplaintBoxTermsAndConditions from '../pages/ComplaintBoxTermsAndConditions';
 import DataExport from '../pages/DataExport';
@@ -455,6 +456,15 @@ const Router = createBrowserRouter([
                 element: (
                   <RequirePermission permissionId={permissionsDataList.class}>
                     <Class pageTitle="Class" />
+                  </RequirePermission>
+                ),
+              },
+              {
+                // মেইন ক্লাস + সেকশন এক পাতায় (ড্র্যাগ-ড্রপ ক্রম)
+                path: 'class-section',
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.class}>
+                    <ClassSectionManager pageTitle="Class & Sub Class List" />
                   </RequirePermission>
                 ),
               },
@@ -1092,16 +1102,6 @@ const Router = createBrowserRouter([
                   // </RequirePermission>
                 ),
               },
-              // {
-              //   path: 'report-demo',
-              //   element: (
-              //     <RequirePermission
-              //       permissionId={permissionsDataList.exam_report}
-              //     >
-              //       <ExamReport pageTitle="Exam Report Demo" />
-              //     </RequirePermission>
-              //   ),
-              // },F
               {
                 path: 'report',
                 element: (

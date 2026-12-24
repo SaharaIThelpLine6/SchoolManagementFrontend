@@ -112,6 +112,8 @@ const useTranslate = () => {
     'Create new': 'নতুন তৈরি করুন',
     'Bangla Name': 'বাংলা নাম',
     'Class Lists': 'ক্লাস তালিকা',
+    'Class & Section': 'ক্লাস ও সেকশন',
+    'Class & Sub Class List': 'ক্লাস ও সাব ক্লাস তালিকা',
     'Section Lists': 'সাব ক্লাস তালিকা',
     'Section Create': 'সাব ক্লাস তৈরি করুন',
     'Enter Class name': 'ক্লাস নাম লিখুন...',

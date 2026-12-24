@@ -980,7 +980,7 @@ const ExamReportList = ({ pageTitle }) => {
                         </svg>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      {/* <div className="flex items-center gap-2">
                         <span className="text-[12px] font-medium text-slate-500 whitespace-nowrap">সাজানো:</span>
 
                         <div className="flex gap-2">
@@ -1033,7 +1033,7 @@ const ExamReportList = ({ pageTitle }) => {
                             );
                           })}
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* ⭐ নতুন ডাইনামিক চেকবক্স ড্রপডাউন */}
                       <div className="flex items-center gap-1.5">

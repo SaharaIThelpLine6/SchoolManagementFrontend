@@ -106,16 +106,25 @@ export const menuData = [
     subMenu: [
       {
         id: '1',
-        name: 'Class',
-        route: 'students/class',
+        name: 'Class & Sub Class List',
+        route: 'students/class-section',
         icon: 'SubBook',
       },
-      {
-        id: '2',
-        name: 'Sub Class',
-        route: 'students/section',
-        icon: 'SubGroup',
-      },
+      // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
+      // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
+      // students/section) সরাসরি খুললে এখনও কাজ করবে।
+      // {
+      //   id: '1',
+      //   name: 'Class',
+      //   route: 'students/class',
+      //   icon: 'SubBook',
+      // },
+      // {
+      //   id: '2',
+      //   name: 'Sub Class',
+      //   route: 'students/section',
+      //   icon: 'SubGroup',
+      // },
       {
         id: '3',
         name: 'Students Admission',
@@ -467,19 +476,14 @@ export const menuData = [
         route: 'exam/routing',
         icon: 'SubRoutine',
       },
-      // {
-      //   id: '11',
-      //   name: 'Exam Report Demo',
-      //   route: 'exam/report-demo',
-      // },
       {
-        id: '12',
+        id: '11',
         name: 'Exam Report',
         route: 'exam/report',
         icon: 'SubReport',
       },
       {
-        id: '13',
+        id: '12',
         name: 'All Tutorials Exam',
         route: 'exam/all-tutorials-exam',
         icon: 'SubVideo',

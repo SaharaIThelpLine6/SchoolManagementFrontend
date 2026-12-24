@@ -516,7 +516,7 @@ const AdminLandingPage = () => {
                       type="text"
                       value={icon}
                       onChange={handleIconTextChange}
-                      placeholder="অথবা: 📝 / ti ti-book / https://..."
+                      placeholder="অথবা: 📝 / ti-book / https://..."
                       className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
                     />
                   </div>

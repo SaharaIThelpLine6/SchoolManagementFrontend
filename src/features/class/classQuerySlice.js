@@ -116,6 +116,23 @@ export const classSlice = createApi({
       }),
       invalidatesTags: ['ClassList'],
     }),
+    // ক্লাস ও সেকশনের ক্রম (ড্র্যাগ-ড্রপ) — সেকশনের Serial ও নতুন করে বসে
+    reorderClasses: builder.mutation({
+      query: (order) => ({
+        url: 'reorder_classes',
+        method: 'PUT',
+        body: { order },
+      }),
+      invalidatesTags: ['ClassList', 'SubClassList', 'SubClasss'],
+    }),
+    reorderSubClasses: builder.mutation({
+      query: ({ ClassID, order }) => ({
+        url: 'reorder_sub_classes',
+        method: 'PUT',
+        body: { ClassID, order },
+      }),
+      invalidatesTags: ['ClassList', 'SubClassList', 'SubClasss'],
+    }),
     getLastSerialSubject: builder.query({
       query: (id) => `academic_subjects/last-serial/${id}`,
       providesTags: ['Academic_Subjects'],
@@ -299,6 +316,8 @@ export const {
   useGetStudentCountInfoQuery,
   useGetExamClassSubjectsQuery,
   useDeleteClassMutation,
+  useReorderClassesMutation,
+  useReorderSubClassesMutation,
   useGetAcademicInfoQuery,
   useGetSessionWiseStudentCountBySessionQuery
 } = classSlice;

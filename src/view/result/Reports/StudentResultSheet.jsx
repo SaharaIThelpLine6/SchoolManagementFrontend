@@ -2988,7 +2988,8 @@ const calcGpa = (studentResult, subjects, subjectCount, averageSubsonkha) => {
 
     if (!counted || failed) return 0;
     const divisor = Number(averageSubsonkha) > 0 ? Number(averageSubsonkha) : counted;
-    return sum / divisor;
+    // ঐচ্ছিক বিষয়ের GPA যোগ হয়ে গড় 5 এর বেশি হতে পারে — সর্বোচ্চ 5.00
+    return Math.min(sum / divisor, 5);
 };
 
 /* ═══════════════════════════════════════════════════════════
