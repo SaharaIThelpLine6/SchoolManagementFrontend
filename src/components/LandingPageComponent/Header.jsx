@@ -82,7 +82,7 @@ const Header = () => {
       </NavLink>
 
       {/* Desktop nav */}
-      <nav className="hidden lg:flex items-center gap-7 ml-auto text-[19px] font-medium">
+      <nav className="hidden lg:flex items-center gap-7 ml-auto text-[17px] font-medium">
         <NavLink to="/" end className={({ isActive }) => `transition-colors duration-200 ${isActive ? activeLink : inactiveLink}`}>
           হোম
         </NavLink>
@@ -128,7 +128,7 @@ const Header = () => {
         {/* মাদ্রাসা লগিন – outlined button, tai alada kore chokhe pore */}
         <NavLink
           to="/login"
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-md border text-[18px] font-semibold no-underline shrink-0 transition-all duration-200 active:scale-[0.97] ${
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-md border text-[16px] font-semibold no-underline shrink-0 transition-all duration-200 active:scale-[0.97] ${
             scrolled
               ? 'text-[#0F828C] border-[#0F828C] bg-white hover:bg-[#0F828C] hover:text-white'
               : 'text-white border-white/70 bg-white/10 backdrop-blur-sm hover:bg-white/20 hover:border-white'

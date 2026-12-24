@@ -18,11 +18,11 @@ const Footer = () => {
           {/* কলাম ১: অ্যাবাউট */}
           <div className="col-span-1 sm:col-span-2 lg:col-span-1 max-w-full sm:max-w-[500px] lg:max-w-none mx-auto sm:mx-0">
             <NavLink to="/" className="inline-block no-underline mb-[18px]">
-              <h2 className="text-[23px] sm:text-[26px] md:text-[30px] font-bold text-white tracking-[-0.5px]">
+              <h2 className="text-[18px] sm:text-[20px] md:text-[25px] font-bold text-white tracking-[-0.5px]">
                 Sahara<span className="text-[#78B9B5]">IT</span>
               </h2>
             </NavLink>
-            <p className="text-[20px] sm:text-[21px] md:text-[22px] leading-[1.8] text-white/65 mb-[26px]">
+            <p className="text-[14px] sm:text-[18px] md:text-[20px] leading-[1.8] text-white/65 mb-[26px]">
               একটি ক্লাউড-ভিত্তিক শিক্ষা প্রতিষ্ঠান ব্যবস্থাপনা সফটওয়্যার — স্কুল, কলেজ, মাদ্রাসা ও কোচিং সেন্টারের সকল প্রশাসনিক কাজ সহজ করতে তৈরি।
             </p>
 
@@ -48,15 +48,15 @@ const Footer = () => {
 
           {/* কলাম ২: কুইক লিংক */}
           <div>
-            <h3 className="text-[20px] sm:text-[21px] md:text-[22px] font-bold text-white mb-4 sm:mb-[22px]">কুইক লিংক</h3>
+            <h3 className="text-[14px] sm:text-[18px] md:text-[20px] font-bold text-white mb-4 sm:mb-[22px]">কুইক লিংক</h3>
             <ul>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/" className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">হোম</NavLink>
               </li>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/contact-us" className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">যোগাযোগ</NavLink>
               </li>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/login" target='_blank' className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">মাদ্রাসা লগিন</NavLink>
               </li>
             </ul>
@@ -64,15 +64,15 @@ const Footer = () => {
 
           {/* কলাম ৩: কোম্পানি */}
           <div>
-            <h3 className="text-[20px] sm:text-[21px] md:text-[22px] font-bold text-white mb-4 sm:mb-[22px]">কোম্পানি</h3>
+            <h3 className="text-[14px] sm:text-[18px] md:text-[20px] font-bold text-white mb-4 sm:mb-[22px]">কোম্পানি</h3>
             <ul>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/about-us" className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">আমাদের সম্পর্কে</NavLink>
               </li>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/management-team" className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">ব্যবস্থাপনা টিম</NavLink>
               </li>
-              <li className="mb-[13px] text-[19px] sm:text-[20px] md:text-[21px]">
+              <li className="mb-[12px] text-[18px] sm:text-[20px] md:text-[21px]">
                 <NavLink to="/photo-gallery" className="text-white/65 no-underline transition-all duration-200 hover:text-[#78B9B5] hover:pr-1">ফটো গ্যালারি</NavLink>
               </li>
             </ul>
@@ -80,20 +80,20 @@ const Footer = () => {
 
           {/* কলাম ৪: যোগাযোগ */}
           <div>
-            <h3 className="text-[20px] sm:text-[21px] md:text-[22px] font-bold text-white mb-4 sm:mb-[22px]">যোগাযোগ</h3>
+            <h3 className="text-[14px] sm:text-[18px] md:text-[20px] font-bold text-white mb-4 sm:mb-[22px]">যোগাযোগ</h3>
             <ul>
-              <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[20px] sm:text-[21px] md:text-[22px] text-white/65 mb-4 leading-[1.6]">
-                <span className="flex-shrink-0 text-[22px] mt-[1px]">📍</span>
+              <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[14px] sm:text-[18px] md:text-[20px] text-white/65 mb-4 leading-[1.6]">
+                <span className="flex-shrink-0 text-[20px] mt-[1px]">📍</span>
                 <span>ভাঙ্গা প্রেস, যাত্রাবাড়ী, ঢাকা, বাংলাদেশ</span>
               </li>
-              <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[20px] sm:text-[21px] md:text-[22px] text-white/65 mb-4 leading-[1.6]">
-                <span className="flex-shrink-0 text-[22px] mt-[1px]">📞</span>
+              <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[14px] sm:text-[18px] md:text-[20px] text-white/65 mb-4 leading-[1.6]">
+                <span className="flex-shrink-0 text-[20px] mt-[1px]">📞</span>
                 <a href="tel:+8801822930055" target='_blank' className="text-white/65 no-underline transition-colors duration-200 hover:text-[#78B9B5]">
                   +880 18229-30055
                 </a>
               </li>
-              {/* <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[12.5px] sm:text-[13.5px] md:text-[14.5px] text-white/65 mb-4 leading-[1.6]">
-                <span className="flex-shrink-0 text-[15px] mt-[1px]">✉️</span>
+              {/* <li className="flex items-start justify-center sm:justify-start gap-2.5 text-[10.5px] sm:text-[11.5px] md:text-[12.5px] text-white/65 mb-4 leading-[1.6]">
+                <span className="flex-shrink-0 text-[14px] mt-[1px]">✉️</span>
                 <a href="mailto:info@school360.com.bd" className="text-white/65 no-underline transition-colors duration-200 hover:text-[#78B9B5]">
                   info@school360.com.bd
                 </a>
@@ -103,7 +103,7 @@ const Footer = () => {
         </div>
 
         <div className="border-t border-white/10 px-4 sm:px-6 py-5 max-w-[1250px] mx-auto flex flex-col sm:flex-row items-center justify-between flex-wrap gap-3">
-          <p className="text-[19px] sm:text-[20px] text-white/55">© ২০২৬ SaharaIT. সর্বস্বত্ব সংরক্ষিত।</p>
+          <p className="text-[14px] sm:text-[18px] text-white/55">© ২০২৬ SaharaIT. সর্বস্বত্ব সংরক্ষিত।</p>
           <div className="flex items-center gap-2.5 text-[20px]">
             <NavLink to="/privacy-policy" className="text-white/55 no-underline transition-colors duration-200 hover:text-[#78B9B5]">প্রাইভেসি পলিসি</NavLink>
           </div>
