@@ -62,9 +62,12 @@ export const PaymentDetailDrawer = ({ payment, onClose, onReceipt, onEdit, onDel
           <button type="button" onClick={onClose} className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
             বন্ধ করুন
           </button>
-          <button type="button" onClick={() => onReceipt(payment)} className="px-3 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100">
-            রশিদ দেখুন
-          </button>
+          {/* অনুমোদনের আগে রশিদ/প্রিন্ট নয় */}
+          {state !== 'PENDING' && (
+            <button type="button" onClick={() => onReceipt(payment)} className="px-3 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100">
+              রশিদ দেখুন
+            </button>
+          )}
           {state === 'PENDING' && (
             <>
               <button type="button" disabled={busy} onClick={() => onEdit(payment)} className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50">

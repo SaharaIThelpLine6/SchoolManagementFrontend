@@ -281,11 +281,11 @@ export const menuData = [
         icon: 'SubRules',
       },
       // test site
-      // {
-      //   id: '7',
-      //   name: 'Online Admission',
-      //   route: '/parent-panel/online-admission',
-      // },
+      {
+        id: '7',
+        name: 'Online Admission',
+        route: '/parent-panel/online-admission',
+      },
       {
         id: '8',
         name: 'User Notice',
@@ -314,49 +314,68 @@ export const menuData = [
     subMenu: [
       {
         id: "1",
+        name: "Designation",
+        route: "/teacherinfo/designation",
+        icon: "SubUser",
+      },
+      {
+        id: "2",
         name: "Teacher Info",
         route: "teacherinfo",
         subMenu: false,
         icon: 'SubUser',
       },
-      {
-        id: "2",
-        name: "Designation",
-        route: "/teacherinfo/designation",
-        icon: "SubUser",
-      },
+
       // test site
 
-      // {
-      //   id: "3",
-      //   name: "Salary Head Management",
-      //   route: "/teacherinfo/payRole",
-      //   icon: "LuWallet",
-      // },
-      // {
-      //   id: "4",
-      //   name: "Salary Structure Management",
-      //   route: "/teacherinfo/payStructure",
-      //   icon: "LuLayers",
-      // },
-      // {
-      //   id: "5",
-      //   name: "Monthly Salary Generation",
-      //   route: "/teacherinfo/monthlySalary",
-      //   icon: "LuCalculator",
-      // },
-      // {
-      //   id: "6",
-      //   name: "Salary Payment Management",
-      //   route: "/teacherinfo/salaryPayment",
-      //   icon: "LuBanknote",
-      // },
-      // {
-      //   id: "7",
-      //   name: "Salary Reports",
-      //   route: "/teacherinfo/salaryReport",
-      //   icon: "FaChartLine",
-      // },
+      {
+        id: "3",
+        name: "Salary Head Management",
+        route: "/teacherinfo/payRole",
+        icon: "LuWallet",
+      },
+      {
+        id: "4",
+        name: "Salary Structure Management",
+        route: "/teacherinfo/payStructure",
+        icon: "LuLayers",
+      },
+      {
+        id: "12",
+        name: "Salary Increment",
+        route: "/teacherinfo/salaryIncrement",
+        icon: "LuTrendingUp",
+      },
+      {
+        id: "11",
+        name: "Teacher Loan",
+        route: "/teacherinfo/teacherLoan",
+        icon: "LuWallet",
+      },
+      {
+        id: "5",
+        name: "Monthly Salary Generation",
+        route: "/teacherinfo/monthlySalary",
+        icon: "LuCalculator",
+      },
+      {
+        id: "6",
+        name: "Salary Payment Management",
+        route: "/teacherinfo/salaryPayment",
+        icon: "LuBanknote",
+      },
+      {
+        id: "10",
+        name: "Provident Fund",
+        route: "/teacherinfo/providentFund",
+        icon: "LuPiggyBank",
+      },
+      {
+        id: "7",
+        name: "Salary Reports",
+        route: "/teacherinfo/salaryReport",
+        icon: "FaChartLine",
+      },
       {
         id: '9',
         name: 'Teacher ID Card',
@@ -821,12 +840,12 @@ export const menuData = [
         route: 'settings/add-login-users',
         icon: 'SubRole',
       },
-      // {
-      //   id: '7',
-      //   name: 'Permission Management',
-      //   route: 'settings/permission-manage',
-      //   icon: 'SubRole',
-      // },
+      {
+        id: '7',
+        name: 'Permission Management',
+        route: 'settings/permission-manage',
+        icon: 'SubRole',
+      },
       // {
       //   id: '6',
       //   name: 'Notice Board',

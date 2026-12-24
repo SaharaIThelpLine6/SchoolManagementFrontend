@@ -216,6 +216,9 @@ import { SalaryStructurePage } from '../pages/teacher/SalaryStructurePage';
 import { SalaryHeadsPage } from '../pages/teacher/SalaryHeadPage';
 import { GenerateSalaryPage } from '../pages/teacher/GenerateSalaryPage';
 import { PaymentsPage } from '../pages/teacher/PaymentsPage';
+import { ProvidentFundPage } from '../pages/teacher/ProvidentFundPage';
+import { TeacherLoanPage } from '../pages/teacher/TeacherLoanPage';
+import { SalaryIncrementPage } from '../pages/teacher/SalaryIncrementPage';
 import { ReportsPage } from '../pages/teacher/ReportsPage';
 import LiveAttendence from '../pages/LiveAttendence';
 import AttendenceReport from '../pages/AttendenceReport';
@@ -834,6 +837,18 @@ const Router = createBrowserRouter([
                   <PaymentsPage pageTitle="Pay Role" />
                   // </RequirePermission>
                 ),
+              },
+              {
+                path: 'providentFund',
+                element: <ProvidentFundPage />,
+              },
+              {
+                path: 'teacherLoan',
+                element: <TeacherLoanPage />,
+              },
+              {
+                path: 'salaryIncrement',
+                element: <SalaryIncrementPage />,
               },
               {
                 path: 'salaryReport',

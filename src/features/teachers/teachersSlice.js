@@ -19,6 +19,13 @@ export const teachersSlice = createApi({
     },
   }),
   tagTypes: [
+    "SalarySetting",
+    "SalaryHoliday",
+    "AbsenceCut",
+    "PF",
+    "Loan",
+    "PartMonth",
+    "Increment",
     "Teacher",
     "Teacher_Subject",
     "TeacherSubjectSubmission",
@@ -435,6 +442,166 @@ export const teachersSlice = createApi({
       },
       providesTags: ["Payment", "SalaryReport"],
     }),
+    // ৯ নং: এক মাসের অনুপস্থিতি কর্তন
+    getSalaryReportAbsenceCut: builder.query({
+      query: ({ YearID, MonthID }) => ({ url: "reports/absence-cut", params: { YearID, MonthID } }),
+      providesTags: ["Sheet", "SalaryReport"],
+    }),
+
+    /* ============================================================
+       H) বেতন সেটিং, বন্ধের তালিকা, হাজিরা থেকে কর্তন
+       ============================================================ */
+    getSalarySettings: builder.query({
+      query: () => "salary-settings",
+      providesTags: ["SalarySetting"],
+    }),
+    saveSalarySettings: builder.mutation({
+      query: (body) => ({ url: "salary-settings", method: "PUT", body }),
+      invalidatesTags: ["SalarySetting", "AbsenceCut", "SalaryReport", "Structure"], // কাঠামোর টাকাও শূন্য হতে পারে
+    }),
+    // শিক্ষকভেদে ১ দিনের কর্তনের টাকা
+    getAbsentRates: builder.query({
+      query: () => "absent-rates",
+      providesTags: ["SalarySetting", "Structure", "Teacher"],
+    }),
+    saveAbsentRates: builder.mutation({
+      query: (body) => ({ url: "absent-rates", method: "PUT", body }),
+      invalidatesTags: ["SalarySetting", "AbsenceCut"],
+    }),
+    getSalaryHolidays: builder.query({
+      query: () => "salary-holidays",
+      providesTags: ["SalaryHoliday"],
+    }),
+    createSalaryHoliday: builder.mutation({
+      query: (body) => ({ url: "salary-holidays", method: "POST", body }),
+      invalidatesTags: ["SalaryHoliday", "AbsenceCut"],
+    }),
+    updateSalaryHoliday: builder.mutation({
+      query: ({ holidayId, ...body }) => ({ url: `salary-holidays/${holidayId}`, method: "PUT", body }),
+      invalidatesTags: ["SalaryHoliday", "AbsenceCut"],
+    }),
+    deleteSalaryHoliday: builder.mutation({
+      query: (holidayId) => ({ url: `salary-holidays/${holidayId}`, method: "DELETE" }),
+      invalidatesTags: ["SalaryHoliday", "AbsenceCut"],
+    }),
+    saveSalaryMonthRange: builder.mutation({
+      query: ({ monthId, ...body }) => ({ url: `salary-month-range/${monthId}`, method: "PUT", body }),
+      invalidatesTags: ["AbsenceCut", "PartMonth"],
+    }),
+    getAbsenceCut: builder.query({
+      query: ({ YearID, MonthID }) => ({ url: "sheets/absence-cut", params: { YearID, MonthID } }),
+      providesTags: ["AbsenceCut", "Sheet"],
+    }),
+    applyAbsenceCut: builder.mutation({
+      query: (body) => ({ url: "sheets/absence-cut", method: "POST", body }),
+      invalidatesTags: ["Sheet", "AbsenceCut", ...SALARY_VIEW_TAGS],
+    }),
+    // হাজিরা দেখে খসড়া শিটে কর্তন নিজে থেকে বসে; কিছু না বদলালে তালিকা আবার আনে না
+    autoAbsenceCut: builder.mutation({
+      query: (body) => ({ url: "sheets/absence-cut/auto", method: "POST", body }),
+      invalidatesTags: (res) => (res?.updated ? ["Sheet", "AbsenceCut", ...SALARY_VIEW_TAGS] : []),
+    }),
+
+    /* ============================================================
+       I) ভবিষ্যৎ তহবিল (PF): জমা চূড়ান্ত শিট থেকে আসে, তাই "Sheet" ট্যাগও লাগে
+       ============================================================ */
+    getPfSummary: builder.query({
+      query: () => "pf/summary",
+      providesTags: ["PF", "Sheet", "Teacher"],
+    }),
+    getPfLedger: builder.query({
+      query: ({ UserID }) => ({ url: "pf/ledger", params: { UserID } }),
+      providesTags: ["PF", "Sheet"],
+    }),
+    savePfSetting: builder.mutation({
+      query: (body) => ({ url: "pf-setting", method: "PUT", body }),
+      invalidatesTags: ["PF"],
+    }),
+    createPfTransaction: builder.mutation({
+      query: (body) => ({ url: "pf/transactions", method: "POST", body }),
+      invalidatesTags: ["PF"],
+    }),
+    deletePfTransaction: builder.mutation({
+      query: (pfId) => ({ url: `pf/transactions/${pfId}`, method: "DELETE" }),
+      invalidatesTags: ["PF"],
+    }),
+
+    /* ============================================================
+       J) শিক্ষকের ঋণ: কিস্তি চূড়ান্ত শিট থেকে গোনা হয়, তাই "Sheet" ট্যাগও লাগে
+       ============================================================ */
+    getLoanSummary: builder.query({
+      query: () => "loan/summary",
+      providesTags: ["Loan", "Sheet", "Teacher"],
+    }),
+    getLoanLedger: builder.query({
+      query: ({ UserID }) => ({ url: "loan/ledger", params: { UserID } }),
+      providesTags: ["Loan", "Sheet"],
+    }),
+    saveLoanSetting: builder.mutation({
+      query: (body) => ({ url: "loan-setting", method: "PUT", body }),
+      invalidatesTags: ["Loan"],
+    }),
+    createLoanTransaction: builder.mutation({
+      query: (body) => ({ url: "loan/transactions", method: "POST", body }),
+      invalidatesTags: ["Loan"],
+    }),
+    updateLoanTransaction: builder.mutation({
+      query: ({ loanId, ...body }) => ({ url: `loan/transactions/${loanId}`, method: "PUT", body }),
+      invalidatesTags: ["Loan"],
+    }),
+    deleteLoanTransaction: builder.mutation({
+      query: (loanId) => ({ url: `loan/transactions/${loanId}`, method: "DELETE" }),
+      invalidatesTags: ["Loan"],
+    }),
+    getLoanCut: builder.query({
+      query: ({ YearID, MonthID }) => ({ url: "sheets/loan-cut", params: { YearID, MonthID } }),
+      providesTags: ["Loan", "Sheet"],
+    }),
+    applyLoanCut: builder.mutation({
+      query: (body) => ({ url: "sheets/loan-cut", method: "POST", body }),
+      invalidatesTags: ["Sheet", "Loan", ...SALARY_VIEW_TAGS],
+    }),
+
+    /* ============================================================
+       K) মাসের মাঝে যোগদান / বিদায়
+       ============================================================ */
+    savePartMonthSetting: builder.mutation({
+      query: (body) => ({ url: "part-month-setting", method: "PUT", body }),
+      invalidatesTags: ["PartMonth"],
+    }),
+    getServiceEnds: builder.query({
+      query: () => "service-ends",
+      providesTags: ["PartMonth", "Teacher"],
+    }),
+    saveServiceEnd: builder.mutation({
+      // LeaveDate: null দিলে মুছে যায়
+      query: ({ userId, LeaveDate }) => ({ url: `service-ends/${userId}`, method: "PUT", body: { LeaveDate } }),
+      invalidatesTags: ["PartMonth", "AbsenceCut"],
+    }),
+    getPartMonth: builder.query({
+      query: ({ YearID, MonthID }) => ({ url: "sheets/part-month", params: { YearID, MonthID } }),
+      providesTags: ["PartMonth", "Sheet"],
+    }),
+    applyPartMonth: builder.mutation({
+      query: (body) => ({ url: "sheets/part-month", method: "POST", body }),
+      invalidatesTags: ["Sheet", "PartMonth", ...SALARY_VIEW_TAGS],
+    }),
+
+    /* ============================================================
+       L) বেতন বৃদ্ধি: কাঠামো পাতার বদলও ইতিহাসে আসে, তাই "Structure" ট্যাগ লাগে
+       ============================================================ */
+    getIncrementSummary: builder.query({
+      query: () => "increments/summary",
+      providesTags: ["Increment", "Structure", "Head", "Teacher"],
+    }),
+    getIncrements: builder.query({
+      query: (params) => ({ url: "increments", params }),
+      providesTags: ["Increment", "Structure"],
+    }),
+    createIncrements: builder.mutation({
+      query: (body) => ({ url: "increments", method: "POST", body }),
+      invalidatesTags: ["Increment", "Structure", "SalaryReport"],
+    }),
   }),
 });
 
@@ -522,4 +689,46 @@ export const {
   useGetSalaryReportTeacherYearQuery,
   useGetSalaryReportTeacherPaymentsQuery,
   useGetSalaryReportDailyPaymentsQuery,
+  useGetSalaryReportAbsenceCutQuery,
+
+  // সেটিং, বন্ধের তালিকা, হাজিরা থেকে কর্তন
+  useGetSalarySettingsQuery,
+  useSaveSalarySettingsMutation,
+  useGetSalaryHolidaysQuery,
+  useCreateSalaryHolidayMutation,
+  useUpdateSalaryHolidayMutation,
+  useDeleteSalaryHolidayMutation,
+  useGetAbsentRatesQuery,
+  useSaveAbsentRatesMutation,
+  useSaveSalaryMonthRangeMutation,
+  useGetAbsenceCutQuery,
+  useApplyAbsenceCutMutation,
+  useAutoAbsenceCutMutation,
+
+  // PF
+  useGetPfSummaryQuery,
+  useGetPfLedgerQuery,
+  useSavePfSettingMutation,
+  useCreatePfTransactionMutation,
+  useDeletePfTransactionMutation,
+
+  // ঋণ
+  useGetLoanSummaryQuery,
+  useGetLoanLedgerQuery,
+  useSaveLoanSettingMutation,
+  useCreateLoanTransactionMutation,
+  useUpdateLoanTransactionMutation,
+  useDeleteLoanTransactionMutation,
+  useGetLoanCutQuery,
+  useApplyLoanCutMutation,
+
+  // আংশিক মাস ও বেতন বৃদ্ধি
+  useSavePartMonthSettingMutation,
+  useGetServiceEndsQuery,
+  useSaveServiceEndMutation,
+  useGetPartMonthQuery,
+  useApplyPartMonthMutation,
+  useGetIncrementSummaryQuery,
+  useGetIncrementsQuery,
+  useCreateIncrementsMutation,
 } = teachersSlice;

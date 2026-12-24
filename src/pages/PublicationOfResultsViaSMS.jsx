@@ -24,17 +24,25 @@ const UNICODE_MULTI = 67;       // পরবর্তী প্রতি SMS: �
 const bn = (n) => Number(n).toLocaleString('bn-BD');
 
 /* ---------- SMS helpers ---------- */
+// পরীক্ষার ধরন ৪ = পয়েন্ট, বাকি সব = গড়
+const scoreLabel = (isPoint) => (isPoint ? 'পয়েন্ট' : 'গড়');
+
+// ⚠️ backend routes/sms.js (/send-published-result)-এর লেখার সাথে হুবহু এক রাখতে হবে,
+//    নাহলে অক্ষর ও SMS খরচের হিসাব মিলবে না
 const buildMessage = (s, selectedExamName, InstitutionName) =>
   [
     `${InstitutionName ?? ''}`,
-    `${selectedExamName ?? ''}`,
-    `কোড: ${s.code ?? ''}`,
-    `নাম: ${s.name ?? ''}`,
-    `গড়: ${s.gpa ?? ''}`,
-    `মোট: ${s.total ?? ''}`,
-    `মেধা: ${s.merit ?? ''}`,
-    `বিভাগ: ${s.dept ?? ''}`,
+    selectedExamName || 'বার্ষিক পরীক্ষা',
+    `নাম : ${s.name ?? ''}`,
+    `আইডি: ${s.code ?? ''}`,
+    `মোট : ${s.total ?? ''}`,
+    `${scoreLabel(s.isPoint)} : ${s.gpa ?? ''}`,
+    `বিভাগ : ${s.dept ?? ''}`,
+    `মেধা : ${s.merit ?? ''}`,
   ].join('\n');
+
+// modal-এর নমুনা শিক্ষার্থী
+const SAMPLE_STUDENT = { name: 'মাহমুদ হাসান', code: '100120', total: 246, merit: 3 };
 
 // গেটওয়ে নিয়ম:
 // - ≤ ৭০ অক্ষর → ১ SMS
@@ -108,26 +116,35 @@ const Checkbox = ({ checked, indeterminate, onChange, label }) => {
   );
 };
 
-const HelpModal = ({ onClose, cost }) => {
+// examMode: বাছাই করা পরীক্ষার ধরন — true = পয়েন্ট, false = গড়, null = পরীক্ষা বাছাই হয়নি
+const HelpModal = ({ onClose, cost, institutionName, examName, examMode }) => {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const sampleSms = `জামিয়া মাদানিয়া বারিধারা
-বার্ষিক পরীক্ষা
-কোড: 1001206
-নাম: মাহমুদ হাসান মাসুম
-গড়: 94
-মোট: 664
-মেধা: 3
-বিভাগ: মুমতায`;
+  const samples = [
+    {
+      isPoint: false,
+      when: 'সাধারণ পরীক্ষা (দরসিয়াত, হিফজ ইত্যাদি)',
+      formula: 'গড় = মোট নম্বর ÷ বিষয় সংখ্যা',
+      example: '২৪৬ ÷ ৩ = ৮২',
+      student: { ...SAMPLE_STUDENT, isPoint: false, gpa: 82, dept: 'মুমতায' },
+    },
+    {
+      isPoint: true,
+      when: 'পয়েন্ট ভিত্তিক পরীক্ষা',
+      formula: 'পয়েন্ট = সব বিষয়ের পয়েন্টের যোগফল ÷ বিষয় সংখ্যা',
+      example: '(৫ + ৫ + ৪) ÷ ৩ = ৪.৬৭',
+      student: { ...SAMPLE_STUDENT, isPoint: true, gpa: '4.67', dept: 'A' },
+    },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="SMS কীভাবে যাবে">
       <div className="modal-fade absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="modal-rise relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div className="modal-rise relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white/90 px-6 py-4 backdrop-blur">
           <h2 className="text-lg font-bold text-slate-800">কীভাবে SMS যাবে?</h2>
           <button onClick={onClose} aria-label="বন্ধ করুন"
@@ -136,14 +153,34 @@ const HelpModal = ({ onClose, cost }) => {
           </button>
         </div>
 
-        <div className="m-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div className="whitespace-pre-line rounded-xl bg-white px-4 py-3 font-medium leading-relaxed text-slate-800 ring-1 ring-slate-200" style={{ fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif" }}>
-            {sampleSms}
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            বাংলা Unicode SMS: ৭০ অক্ষর/মেসেজ, ৭০-এর বেশি হলে পরবর্তী প্রতি SMS-এ ৬৭ অক্ষর। প্রতি SMS-এ কর্তন {bn(cost)} পয়েন্ট।
-          </p>
+        <div className="grid gap-4 p-4 sm:p-6 md:grid-cols-2">
+          {samples.map((x) => {
+            const active = examMode === x.isPoint;
+            return (
+              <div key={x.when} className={`flex flex-col rounded-2xl border p-4 ${active ? 'border-[#4284f1] bg-[#eaf2ff]/60 ring-1 ring-[#4284f1]' : 'border-slate-200 bg-slate-50'}`}>
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-800">{scoreLabel(x.isPoint)} যাবে</h3>
+                  {active && <span className="rounded-full bg-[#4284f1] px-2.5 py-0.5 text-[11px] font-semibold text-white">বাছাই করা পরীক্ষা</span>}
+                </div>
+                <p className="mb-3 text-xs text-slate-500">{x.when}</p>
+                <div className="whitespace-pre-line rounded-xl bg-white px-4 py-3 font-medium leading-relaxed text-slate-800 ring-1 ring-slate-200" style={{ fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif" }}>
+                  {buildMessage(x.student, examName, institutionName).split('\n').map((line, i) => (
+                    <div key={i} className={line.startsWith(scoreLabel(x.isPoint)) ? '-mx-1 rounded bg-amber-100 px-1 font-bold' : ''}>{line}</div>
+                  ))}
+                </div>
+                <div className="mt-3 rounded-xl bg-white px-4 py-2.5 text-[13px] text-slate-700 ring-1 ring-slate-200">
+                  <p className="font-semibold">{x.formula}</p>
+                  <p className="mt-0.5 text-slate-500">যেমন: {x.example}</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
+        <p className="px-4 pb-5 text-xs text-slate-500 sm:px-6">
+          বিষয় সংখ্যা পরীক্ষার শর্তে যেটা দেওয়া আছে সেটাই ধরা হয়; পয়েন্টের পরীক্ষায় ঐচ্ছিক বিষয় ভাগের সংখ্যায় ধরা হয় না।
+          <br />
+          বাংলা Unicode SMS: ৭০ অক্ষর/মেসেজ, ৭০-এর বেশি হলে পরবর্তী প্রতি SMS-এ ৬৭ অক্ষর। প্রতি SMS-এ কর্তন {bn(cost)} পয়েন্ট।
+        </p>
       </div>
     </div>
   );
@@ -376,7 +413,7 @@ const PublicationOfResultsViaSMS = () => {
   }, [examOptions, ExamID]);
 
   // ✅ Institution নাম
-  const InstitutionName = institutionInfo?.InstitutionName ?? '';
+  const InstitutionName = institutionInfo?.InstitutionName || institutionInfo?.AraInstitutionName || '';
 
   // ======================================================
   // ✅ SMS Published Result query
@@ -397,7 +434,7 @@ const PublicationOfResultsViaSMS = () => {
     { skip: !SessionID || !ExamID || !SubClassID }
   );
 
-  console.log(smsResultData, "smsResultData")
+  // console.log(smsResultData, "smsResultData")
 
   // ======================================================
   // ✅ SMS Balance (dynamic)
@@ -432,6 +469,11 @@ const PublicationOfResultsViaSMS = () => {
     return Array.isArray(list) ? list : [];
   }, [smsResultData, SubClassID]);
 
+  // ✅ পরীক্ষার ধরন ৪ = পয়েন্ট, বাকি সব = গড় (শর্ত পাওয়া না গেলে null)
+  const examMode =
+    SubClassID && smsResultData?.examType != null ? smsResultData.isPointBased === true : null;
+  const isPointExam = examMode === true;
+
   // ✅ নতুন ডাটা এলে সব default selected
   useEffect(() => {
     if (!apiStudents.length) {
@@ -459,7 +501,9 @@ const PublicationOfResultsViaSMS = () => {
           subClassID: Number(s?.SubClassID ?? SubClassID ?? 0),
           code: s?.কোড ?? '',
           name: s?.নাম ?? '',
-          gpa: s?.গড় ?? '',
+          isPoint: isPointExam,
+          // পয়েন্ট সবসময় দুই ঘর (4.5 → 4.50)
+          gpa: isPointExam ? Number(s?.জিপিএ ?? 0).toFixed(2) : s?.গড় ?? '',
           total: s?.মোট ?? '',
           merit: s?.মেধা ?? '',
           dept: s?.বিভাগ ?? '',
@@ -477,7 +521,7 @@ const PublicationOfResultsViaSMS = () => {
           isSelected: !!selectedMap[key],
         };
       }),
-    [apiStudents, selectedMap, selectedExamName, InstitutionName, SubClassID]
+    [apiStudents, selectedMap, selectedExamName, InstitutionName, SubClassID, isPointExam]
   );
 
   const selectedStudents = useMemo(
@@ -492,6 +536,10 @@ const PublicationOfResultsViaSMS = () => {
     [selectedStudents]
   );
   const invalidCount = selectedCount - sendable.length;
+  // নম্বর আছে কিন্তু পয়েন্ট ০: হয় ফেল, নয়তো ফলাফল এখনো হিসাব করা হয়নি
+  const zeroPointCount = isPointExam
+    ? selectedStudents.filter((s) => Number(s.gpa) === 0 && Number(s.total) > 0).length
+    : 0;
   // ✅ মোট SMS = প্রতিটি valid student-এর segments যোগফল
   const totalSms = useMemo(
     () => sendable.reduce((a, s) => a + s.segments, 0),
@@ -568,7 +616,8 @@ const PublicationOfResultsViaSMS = () => {
     const smsTargets = targets.map((s) => ({
       কোড: s.code,
       নাম: s.name,
-      গড়: s.gpa,
+      isPoint: s.isPoint,
+      ...(s.isPoint ? { পয়েন্ট: s.gpa } : { গড়: s.gpa }),
       মোট: s.total,
       মেধা: s.merit,
       বিভাগ: s.dept,
@@ -628,6 +677,7 @@ const PublicationOfResultsViaSMS = () => {
       SubClassID: s.subClassID,
       name: s.name,
       code: s.code,
+      isPoint: s.isPoint,
       gpa: s.gpa,
       total: s.total,
       merit: s.merit,
@@ -779,6 +829,13 @@ const PublicationOfResultsViaSMS = () => {
                 </p>
               )}
 
+              {zeroPointCount > 0 && (
+                <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-700" role="alert">
+                  <AlertIcon className="h-4 w-4 shrink-0" />
+                  {bn(zeroPointCount)} জনের নম্বর আছে কিন্তু পয়েন্ট ০। ফলাফল হিসাব করা না হয়ে থাকলে আগে ফলাফল প্রকাশ করে নিন, তারপর পাঠান।
+                </p>
+              )}
+
               {insufficient && (
                 <p className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700" role="alert">
                   <AlertIcon className="h-4 w-4 shrink-0" />
@@ -805,7 +862,7 @@ const PublicationOfResultsViaSMS = () => {
                       </th>
                       <th className="px-4 py-3 font-semibold">কোড</th>
                       <th className="px-4 py-3 font-semibold">নাম</th>
-                      <th className="px-4 py-3 text-center font-semibold">গড়</th>
+                      <th className="px-4 py-3 text-center font-semibold">{scoreLabel(isPointExam)}</th>
                       <th className="px-4 py-3 text-center font-semibold">মোট</th>
                       <th className="px-4 py-3 text-center font-semibold">মেধা</th>
                       <th className="px-4 py-3 font-semibold">বিভাগ</th>
@@ -828,7 +885,7 @@ const PublicationOfResultsViaSMS = () => {
                         </td>
                         <td className={`px-4 py-3 tabular-nums transition-opacity ${s.isSelected ? 'text-slate-700' : 'text-slate-400'}`}>{s.code}</td>
                         <td className={`px-4 py-3 font-medium transition-all ${s.isSelected ? 'text-slate-900' : 'text-slate-400 line-through decoration-slate-300'}`}>{s.name}</td>
-                        <td className={`px-4 py-3 text-center tabular-nums ${s.isSelected ? 'text-slate-600' : 'text-slate-400'}`}>{bn(s.gpa)}</td>
+                        <td className={`px-4 py-3 text-center tabular-nums ${s.isSelected ? 'text-slate-600' : 'text-slate-400'}`}>{s.isPoint ? Number(s.gpa).toLocaleString('bn-BD', { minimumFractionDigits: 2 }) : bn(s.gpa)}</td>
                         <td className={`px-4 py-3 text-center tabular-nums ${s.isSelected ? 'text-slate-600' : 'text-slate-400'}`}>{bn(s.total)}</td>
                         <td className={`px-4 py-3 text-center tabular-nums ${s.isSelected ? 'text-slate-600' : 'text-slate-400'}`}>{bn(s.merit)}</td>
                         <td className={`px-4 py-3 ${s.isSelected ? 'text-slate-600' : 'text-slate-400'}`}>{s.dept}</td>
@@ -906,7 +963,15 @@ const PublicationOfResultsViaSMS = () => {
         </div>
       )}
 
-      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} cost={SMS_COST_PER_MESSAGE} />}
+      {helpOpen && (
+        <HelpModal
+          onClose={() => setHelpOpen(false)}
+          cost={SMS_COST_PER_MESSAGE}
+          institutionName={InstitutionName}
+          examName={selectedExamName}
+          examMode={examMode}
+        />
+      )}
 
       {/* ✅ SMS কনফার্ম মোডাল */}
       {confirm && confirm.type === 'sms' && (

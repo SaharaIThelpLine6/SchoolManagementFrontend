@@ -13,10 +13,17 @@ export const SALARY_REPORTS = [
   { id: 6, name: '৬. স্বাক্ষর সীট', filters: ['status'], orientation: 'portrait', title: 'স্বাক্ষর সীট' },
   { id: 7, name: '৭. উস্তাদ হাজিরা খাতা', filters: ['status'], orientation: 'portrait', title: 'উস্তাদদের হাজিরা খাতা' },
   { id: 8, name: '৮. দৈনিক বেতন প্রদান তালিকা', filters: ['dateRange'], orientation: 'portrait', title: 'দৈনিক বেতন প্রদান তালিকা' },
+  { id: 9, name: '৯. অনুপস্থিতি কর্তন', filters: ['year', 'month', 'status'], orientation: 'landscape', title: 'শিক্ষক অনুপস্থিতি কর্তন তালিকা' },
+  { id: 10, name: '১০. PF সকলের স্থিতি', filters: ['status'], orientation: 'portrait', title: 'ভবিষ্যৎ তহবিল (PF) স্থিতি' },
+  { id: 11, name: '১১. PF খাতা ব্যক্তি', filters: ['teacher'], orientation: 'portrait', title: 'ভবিষ্যৎ তহবিল (PF) খাতা' },
+  { id: 12, name: '১২. ঋণ সকলের বাকি', filters: ['status'], orientation: 'portrait', title: 'শিক্ষকদের ঋণের তালিকা' },
+  { id: 13, name: '১৩. ঋণের খাতা ব্যক্তি', filters: ['teacher'], orientation: 'portrait', title: 'শিক্ষকের ঋণের খাতা' },
+  { id: 14, name: '১৪. বেতন বৃদ্ধি ও কমার তালিকা', filters: ['dateRange'], orientation: 'portrait', title: 'শিক্ষকদের বেতন বৃদ্ধি ও কমার তালিকা' },
+  { id: 15, name: '১৫. বেতনের ইতিহাস ব্যক্তি', filters: ['teacher'], orientation: 'portrait', title: 'শিক্ষকের বেতনের ইতিহাস' },
 ];
 
 // সব রিপোর্ট তৈরি
-export const READY_REPORTS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const READY_REPORTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 export const PAPERS = [
   { id: 'A3', label: 'A3', w: 297, h: 420 },

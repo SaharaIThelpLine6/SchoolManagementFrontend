@@ -230,11 +230,22 @@ export const PaymentsPage = () => {
 
   /* ---------------- Approval actions ---------------- */
   const handleConfirmApprove = async () => {
-    const ids = (approveTargets ?? []).map((p) => p.paymentId);
+    const targets = approveTargets ?? [];
+    const ids = targets.map((p) => p.paymentId);
     try {
       const res = await approvePayments({ PaymentIDs: ids }).unwrap();
-      addToast('success', `${toBengaliDigits(toNum(res?.count))} টি পেমেন্ট অনুমোদিত হয়েছে`);
+      const draftSkipped = toNum(res?.draftSkipped);
+      addToast(
+        'success',
+        `${toBengaliDigits(toNum(res?.count))} টি পেমেন্ট অনুমোদিত হয়েছে` +
+        (draftSkipped ? ` · ${toBengaliDigits(draftSkipped)} টি বাদ (বেতনশীট খসড়া)` : '')
+      );
       setSelectedIds(new Set());
+      // একজনের অনুমোদন হলে সঙ্গে সঙ্গে স্লিপ খোলে, সেখান থেকে প্রিন্ট; একসাথে অনেক হলে তালিকা থেকে
+      if (targets.length === 1) {
+        setDetailPayment(null);
+        setReceiptPayment({ ...targets[0], status: 'APPROVED' });
+      }
     } catch (err) {
       addToast('error', err?.data?.error ?? 'অনুমোদন করতে সমস্যা হয়েছে');
     } finally {
@@ -358,6 +369,7 @@ export const PaymentsPage = () => {
     const row = allMonthRows.find(isCurrentRow);
     if (!row) return setSubmitError('চলতি মাস এই বছরে নেই — মাসের ঘরে নিজে টাকা লিখুন');
     if (!row.hasSheet) return setSubmitError('চলতি মাসের বেতনশীট এখনো তৈরি হয়নি');
+    if (row.isDraft) return setSubmitError('চলতি মাসের বেতনশীট এখনো খসড়া। আগে মাসিক বেতন তৈরি পাতা থেকে চূড়ান্ত করুন');
     if (row.due <= 0) return setSubmitError('চলতি মাসের বেতন ইতিমধ্যে পরিশোধিত');
     setMonthInputs({ [row.monthId]: row.due });
     setBulkAmount(row.due);
@@ -370,7 +382,7 @@ export const PaymentsPage = () => {
     const next = {};
     let total = 0;
     for (const r of filteredMonthRows) {
-      if (r.hasSheet && r.due > 0 && !isFutureRow(r)) {
+      if (r.hasSheet && !r.isDraft && r.due > 0 && !isFutureRow(r)) {
         next[r.monthId] = r.due;
         total += r.due;
       }
@@ -380,6 +392,8 @@ export const PaymentsPage = () => {
     setUnallocatedNotice(0);
     setSubmitError('');
   };
+
+  const draftRowCount = filteredMonthRows.filter((r) => r.isDraft).length;
 
   const cellErrors = useMemo(() => {
     const errs = {};
@@ -458,7 +472,6 @@ export const PaymentsPage = () => {
         ) + ' · অনুমোদনের অপেক্ষায়'
       );
       closeModal();
-      setReceiptPayment(mapPayment(res.data));
       setPage(1);
     } catch (err) {
       setSubmitError(err?.data?.error ?? 'পেমেন্ট সংরক্ষণ করতে সমস্যা হয়েছে');
@@ -685,7 +698,8 @@ export const PaymentsPage = () => {
                         <td className="py-2 px-2 sm:py-2.5 sm:px-3">
                           <div className="flex items-center justify-center gap-1.5 flex-wrap">
 
-                            {/* Print Receipt */}
+                            {/* Print Receipt — অনুমোদনের আগে প্রিন্ট নয় */}
+                            {state !== 'PENDING' && (
                             <button
                               onClick={stop(() => setReceiptPayment(p))}
                               title="রসিদ প্রিন্ট করুন"
@@ -705,6 +719,7 @@ export const PaymentsPage = () => {
                                 <path d="M18 12h.01" />
                               </svg>
                             </button>
+                            )}
 
                             {state === 'PENDING' && (
                               <>
@@ -1162,6 +1177,11 @@ export const PaymentsPage = () => {
                                 চলতি
                               </span>
                             )}
+                            {row.isDraft && (
+                              <span className="mr-1 rounded bg-slate-200 px-1 py-0.5 text-[9px] sm:text-[10px] font-semibold text-slate-700" title="বেতনশীট চূড়ান্ত হয়নি, তাই পরিশোধ বন্ধ">
+                                খসড়া
+                              </span>
+                            )}
                             {row.monthName}{' '}
                             <span className="text-slate-500 text-[9px] sm:text-xs">
                               ({toBengaliDigits(
@@ -1190,6 +1210,7 @@ export const PaymentsPage = () => {
                               <MoneyInput
                                 compact
                                 value={val}
+                                disabled={row.isDraft}
                                 hasError={!!err}
                                 onChange={(v) =>
                                   setMonthInputs((p) => ({
@@ -1214,6 +1235,11 @@ export const PaymentsPage = () => {
               </table>
             </div>
 
+            {draftRowCount > 0 && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                {toBengaliDigits(draftRowCount)} টি মাসের বেতনশীট এখনো খসড়া, তাই পরিশোধ বন্ধ। আগে &quot;মাসিক বেতন তৈরি&quot; পাতা থেকে চূড়ান্ত করুন।
+              </p>
+            )}
 
             <div>
               <label className="block text-xs font-medium mb-1">
