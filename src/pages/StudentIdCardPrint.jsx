@@ -24,7 +24,20 @@ import { ResizableBox } from "react-resizable";
 import { Buffer } from 'buffer';
 import StudentIdCardGeneratePos from './StudentIdCardGeneratePos';
 import SvgIcon from '../components/icons/SvgIcon';
+// ✅ কার্ডের QR — প্রিন্টের মতো প্রিভিউতেও একই কম্পোনেন্ট
+import StudentCardQr, { getSchoolCode } from './StudentCardQr';
 const PAGE_SIZE = 10;
+
+// কার্ডে সর্বোচ্চ কয়টি এন্ট্রি — QR চালু থাকলে সেটাও একটা এন্ট্রি
+const MAX_CARD_ENTRIES = 5;
+const LS_SHOW_QR = 'studentIdCardShowQr';
+const loadShowQr = () => {
+  try {
+    const v = localStorage.getItem(LS_SHOW_QR);
+    if (v === 'false') return false;
+  } catch { /* localStorage না থাকলে আগের মতো QR দেখাবে */ }
+  return true;
+};
 
 const StudentIdCardPrint = ({ pageTitle }) => {
   const navigate = useNavigate()
@@ -46,6 +59,17 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
 
   const [checkboxState, setCheckboxState] = useState([]);
+
+  // QR দেখাবে কি না — আগে সবসময় দেখাত, তাই শুরুতে চালু
+  const [showQr, setShowQr] = useState(loadShowQr);
+  useEffect(() => {
+    try { localStorage.setItem(LS_SHOW_QR, String(showQr)); } catch { /* ignore */ }
+  }, [showQr]);
+  const schoolCode = getSchoolCode();
+
+  // নির্বাচিত এন্ট্রি = ফিল্ডগুলো + QR (চালু থাকলে)
+  const selectedEntryCount = checkboxState.length + (showQr ? 1 : 0);
+  const isEntryLimitReached = selectedEntryCount >= MAX_CARD_ENTRIES;
 
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
 
@@ -425,9 +449,13 @@ const StudentIdCardPrint = ({ pageTitle }) => {
               key={layout.id}
               onClick={() => handleLayoutSelect(layout.id)}
               style={{ boxShadow: "rgb(0 0 0 / 37%) 0px 0px 14px -2px" }}
-              className={`border rounded-[10px] hidden_in_print mx-2 ${selectedLayout === layout.id ? "border-blue-500" : "hidden"
+              className={`relative border rounded-[10px] hidden_in_print mx-2 ${selectedLayout === layout.id ? "border-blue-500" : "hidden"
                 }`}
             >
+              {/* প্রিভিউতেও প্রিন্টের মতো একই জায়গায় QR (নমুনা আইডি ১২৩) */}
+              {showQr && (
+                <StudentCardQr schoolCode={schoolCode || '0'} studentCode={FIELD_Value_Demo.StudentCode} />
+              )}
 
               <input
                 type="hidden"
@@ -1137,7 +1165,8 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
         <FormProvider {...methods}>
           <form className="w-full space-y-4 hidden_in_print" onSubmit={handleSubmit(onSubmit)}>
-            <p className='mt-4 font-bold text-[18px]'>{checkboxState.length == 0 ? "সর্বাধিক ৫টি এন্ট্রি নির্বাচন করুন" : checkboxState.length < 5 ? `আরও ${convertToBanglaDisplay(String(5 - checkboxState.length))}টি ফিল্ড নির্বাচন করতে পারবেন` : "সর্বোচ্চ এন্ট্রি নির্বাচন করা হয়েছে"}</p>
+            <p className='mt-4 font-bold text-[18px]'>{selectedEntryCount == 0 ? "সর্বাধিক ৫টি এন্ট্রি নির্বাচন করুন" : !isEntryLimitReached ? `আরও ${convertToBanglaDisplay(String(MAX_CARD_ENTRIES - selectedEntryCount))}টি ফিল্ড নির্বাচন করতে পারবেন` : "সর্বোচ্চ এন্ট্রি নির্বাচন করা হয়েছে"}
+            </p>
             <div className='flex flex-wrap gap-4 mt-[40px] mb-[40px]'>
               {[
                 { ID: "StudentCode", Name: "Student Code" },
@@ -1162,7 +1191,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                       className='h-[20px] w-[20px]'
                       onChange={(e) => handleCheckboxChange(i.ID, e.target.checked)}
                       disabled={
-                        checkboxState.length >= 5 && !checkboxState.includes(i.ID)
+                        isEntryLimitReached && !checkboxState.includes(i.ID)
                       }
                     />
                     <label className='text-[20px]' htmlFor={i.ID}>
@@ -1170,6 +1199,21 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                     </label>
                   </div>
                 ))}
+
+              {/* QR কোড — দেখানো / লুকানো; চালু থাকলে একটা এন্ট্রি হিসেবে গোনা হয় */}
+              <div className='flex items-center gap-2'>
+                <input
+                  id='show_qr_code'
+                  type="checkbox"
+                  className='h-[20px] w-[20px]'
+                  checked={showQr}
+                  onChange={(e) => setShowQr(e.target.checked)}
+                  disabled={!showQr && isEntryLimitReached}
+                />
+                <label className='text-[20px]' htmlFor='show_qr_code'>
+                  QR Code
+                </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-3">
@@ -1304,7 +1348,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
       {/* print-only */}
       <div className='print-only'>
         {
-          institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189 ? <StudentIdCardGeneratePos layoutId={selectedLayout} fields={checkboxState} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} /> : <StudentIdCardGenerate layoutId={selectedLayout} fields={checkboxState} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} />
+          institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189 ? <StudentIdCardGeneratePos layoutId={selectedLayout} fields={checkboxState} showQr={showQr} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} /> : <StudentIdCardGenerate layoutId={selectedLayout} fields={checkboxState} showQr={showQr} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} />
         }
         
 

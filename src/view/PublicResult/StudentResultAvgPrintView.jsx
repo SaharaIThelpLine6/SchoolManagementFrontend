@@ -15,6 +15,12 @@ const StudentResultAvgPrintView = ({ studentResult }) => {
   const jointColumns = studentResult?.jointSourceExams ?? [];
   const hasJoint = jointColumns.length > 0;
   const summary = getResultSummary(studentResult);
+  // ExamType 4 → গড়ের জায়গায় জিপিএ (backend publicResult এ AverageSubsonkha দিয়ে হিসাব করা)
+  const isPointBased = Number(averageCondition?.ExamType) === 4;
+  const gpaText =
+    studentResult?.GPA != null && Number.isFinite(Number(studentResult.GPA))
+      ? Number(studentResult.GPA).toFixed(2)
+      : "-";
   console.log(studentResult);
   
   useEffect(() => {
@@ -206,7 +212,9 @@ const StudentResultAvgPrintView = ({ studentResult }) => {
                 মেধা স্থান : {bnBijoy2Unicode(String(studentResult?.Positions ?? studentResult?.Position ?? 0))}
               </td>
               <td>
-                গড় : {bnBijoy2Unicode(String(summary.average))}
+                {isPointBased
+                  ? <>জিপিএ : {bnBijoy2Unicode(gpaText)}</>
+                  : <>গড় : {bnBijoy2Unicode(String(summary.average))}</>}
               </td>
               <td>
                 মোট নম্বর : {bnBijoy2Unicode(String(summary.total))}

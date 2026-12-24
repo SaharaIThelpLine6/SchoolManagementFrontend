@@ -223,6 +223,14 @@ const PointWiseResult = ({ studentResult }) => {
               <p>{formatNumber(studentResult?.Positions)}</p>
             </div>
             <div className="flex items-center space-x-2">
+              <p className="text-[16px]">জিপিএ:</p>
+              <p>
+                {studentResult?.GPA != null && Number.isFinite(Number(studentResult.GPA))
+                  ? formatNumber(Number(studentResult.GPA).toFixed(2))
+                  : ""}
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
               <p className="text-[16px]">মোট নম্বর:</p>
               <p>{formatNumber(studentResult?.Total)}</p>
             </div>

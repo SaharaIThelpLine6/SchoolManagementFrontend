@@ -2961,27 +2961,34 @@ const calcJointTotal = (studentResult, subjects, jointResult) => {
 
 /* ═══════════════════════════════════════════════════════════
    GPA (ExamType === 4) — GPA1, GPA2 ... এর গড়
-   কোনো বিষয়ে GPA 0 (ফেল) হলে জিপিএ 0.00
+   কোনো মূল বিষয়ে GPA 0 বা TotalFailCount > 0 (ফেল) হলে জিপিএ 0.00
+   ঐচ্ছিক বিষয় (MeariAction 4): backend এ GPA আগেই AboveGPA বাদ দিয়ে রাখা,
+   তাই যোগফলে যোগ হবে কিন্তু বিষয় হিসেবে গোনা হবে না, আর 0 হলে ফেল না।
+   ভাগ হবে AverageSubsonkha দিয়ে (backend এর averageGPA এর মতো)।
    ═══════════════════════════════════════════════════════════ */
-const calcGpa = (studentResult, subjects, subjectCount) => {
+const calcGpa = (studentResult, subjects, subjectCount, averageSubsonkha) => {
     const n = subjectCount > 0 ? subjectCount : (Array.isArray(subjects) ? subjects.length : 0);
     if (!n) return 0;
 
     let sum = 0;
     let counted = 0;
-    let failed = false;
+    // TotalFailCount > 0 (backend এ পাশ নম্বরের নিচে) হলেও ফেল → 0.00
+    let failed = Number(studentResult?.TotalFailCount) > 0;
 
     for (let i = 0; i < n; i++) {
-        if (Array.isArray(subjects) && subjects[i] && isKerat(subjects[i])) continue;
+        const subject = Array.isArray(subjects) ? subjects[i] : null;
+        if (subject && isKerat(subject)) continue;
         const g = Number(studentResult?.[`GPA${i + 1}`]);
         const v = Number.isFinite(g) ? g : 0;
-        if (v <= 0) failed = true;
         sum += v;
+        if (Number(subject?.MeariAction) === 4) continue;
+        if (v <= 0) failed = true;
         counted += 1;
     }
 
     if (!counted || failed) return 0;
-    return sum / counted;
+    const divisor = Number(averageSubsonkha) > 0 ? Number(averageSubsonkha) : counted;
+    return sum / divisor;
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -3828,6 +3835,17 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
 
     const isPointBased = Number(conditionAverage?.ExamType) === 4;
 
+    // গড়/জিপিএ কলামের হেডিং পরীক্ষার ধরন দেখে নিজে থেকেই বাছাই হয়:
+    // ExamType 4 → জিপিএ, বাকি সব → গড়। প্রতিবার নতুন পরীক্ষা লোড হলে
+    // একবার বসে; তারপর সেটিংস থেকে হাতে বদলালে সেটাই থাকে।
+    const examTypeKey = conditionAverage?.ExamType != null
+        ? `${conditionAverage?.SessionID}-${conditionAverage?.ExamID}-${conditionAverage?.SubClassID}-${conditionAverage?.ExamType}`
+        : null;
+    useEffect(() => {
+        if (!examTypeKey) return;
+        setGpaLabelMode(isPointBased ? "gpa" : "avg");
+    }, [examTypeKey, isPointBased]);
+
     const summarySubjectCount = useMemo(() => {
         if (isPointBased) return subjectCount;
         const n = Number(conditionAverage?.AverageSubsonkha);
@@ -3891,7 +3909,9 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
 
     // ✅ ExamType === 4 হলে GPA1, GPA2... এর গড়; নাহলে আগের মতো গড়
     const getGpaValue = (studentResult, avg) =>
-        isPointBased ? calcGpa(studentResult, subjectPassNumbers, subjectCount) : avg;
+        isPointBased
+            ? calcGpa(studentResult, subjectPassNumbers, subjectCount, conditionAverage?.AverageSubsonkha)
+            : avg;
 
     const divisionStats = useMemo(() => {
         const allStudents =
