@@ -5,6 +5,8 @@ const useTranslate = () => {
 
   const englishToBangla = {
     Home: 'হোম',
+    Tutorial: 'টিউটোরিয়াল',
+    Inquiry: 'জিজ্ঞাসা',
     'Home Work': 'হোম ওয়ার্ক',
     'Home Work Teacher Group': 'হোম ওয়ার্ক শিক্ষক গ্রুপ',
     'Teacher Subject Assign': 'শিক্ষক বিষয় বরাদ্দ',

@@ -113,12 +113,12 @@ export const menuData = [
       // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
       // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
       // students/section) সরাসরি খুললে এখনও কাজ করবে।
-      // {
-      //   id: '1',
-      //   name: 'Class',
-      //   route: 'students/class',
-      //   icon: 'SubBook',
-      // },
+      {
+        id: '11',
+        name: 'Class',
+        route: 'students/class',
+        icon: 'SubBook',
+      },
       // {
       //   id: '2',
       //   name: 'Sub Class',
