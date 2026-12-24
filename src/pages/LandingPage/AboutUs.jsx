@@ -6,9 +6,9 @@ const InfoCard = ({ title, children, icon }) => {
     <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-md hover:-translate-y-1 hover:shadow-lg transition-all duration-300 animate-bounce-in">
       <div className="flex items-center gap-3 mb-3">
         <span className="text-2xl">{icon}</span>
-        <h2 className="text-xl font-bold text-primary-dark">{title}</h2>
+        <h2 className="text-2xl font-bold text-primary-dark">{title}</h2>
       </div>
-      <div className="text-sm text-gray-600 leading-relaxed">{children}</div>
+      <div className="text-2sm text-gray-600 leading-relaxed">{children}</div>
     </div>
   );
 };

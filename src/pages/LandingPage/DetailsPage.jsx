@@ -147,7 +147,7 @@ const DetailsPage = () => {
 
         {/* Badge keeps the original narrow column */}
         <div className="relative z-10 max-w-4xl mx-auto text-center text-white">
-          <div className="mb-5 inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[17.5px] font-bold text-teal-100 ring-1 ring-inset ring-white/20">
+          <div className="mb-5 inline-flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[15.5px] font-bold text-teal-100 ring-1 ring-inset ring-white/20">
             {iconKind === 'image' && (
               <img src={getImageUrl(selected.Icon)} alt="" className="w-5 h-5 object-contain" />
             )}
@@ -184,7 +184,7 @@ const DetailsPage = () => {
           <div className="bg-white rounded-2xl md:rounded-3xl p-6 md:p-10 ring-1 ring-inset ring-slate-200/80 shadow-[0_4px_24px_-10px_rgba(15,23,42,0.08)]">
             <div className="mb-6 md:mb-8">
               <h1 className="text-[22px] md:text-[42px] font-extrabold text-slate-900 tracking-tight">
-                {selected.Title}
+                {/* {selected.Title} */}
               </h1>
             </div>
 
@@ -223,7 +223,7 @@ const DetailsPage = () => {
                             <span className="mt-0.5 shrink-0 w-5 h-5 rounded-md bg-[#e6f4f4] text-[#0d6e6e] flex items-center justify-center">
                               <CheckIcon className="w-3.5 h-3.5" />
                             </span>
-                            <span className="text-[13.5px] md:text-[21.5px] text-slate-700 leading-relaxed">
+                            <span className="text-[10.5px] md:text-[18.5px] text-slate-700 leading-relaxed">
                               {text}
                             </span>
                           </div>
@@ -235,7 +235,7 @@ const DetailsPage = () => {
                   return (
                     <p
                       key={idx}
-                      className="text-[19px] md:text-[22px] text-slate-600 leading-relaxed"
+                      className="text-[14px] md:text-[20px] text-slate-600 leading-relaxed"
                     >
                       {group.text}
                     </p>

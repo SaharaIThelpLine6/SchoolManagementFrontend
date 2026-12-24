@@ -23,8 +23,8 @@ const Contact = () => {
             {/* Address */}
             <div className="text-center md:text-left">
               <div className="text-4xl mb-4">📍</div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">ঠিকানা</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
+              <h3 className="text-2xl font-bold text-gray-800 mb-2">ঠিকানা</h3>
+              <p className="text-gray-600 text-2sm leading-relaxed">
                 ভাঙ্গা প্রেস, যাত্রাবাড়ী<br />
                 ঢাকা, বাংলাদেশ
               </p>
@@ -33,14 +33,14 @@ const Contact = () => {
             {/* Phone */}
             <div className="text-center md:text-left">
               <div className="text-4xl mb-4">📞</div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">ফোন</h3>
+              <h3 className="text-2xl font-bold text-gray-800 mb-2">ফোন</h3>
               <a
                 href="tel:+8801822930055"
                 className="text-primary-dark font-bold text-lg hover:underline transition"
               >
                 ০১৮২২-৯৩০০৫৫
               </a>
-              <p className="text-sm text-gray-500 mt-2">(কল করার জন্য উপরে ক্লিক করুন)</p>
+              <p className="text-2sm text-gray-500 mt-2">(কল করার জন্য উপরে ক্লিক করুন)</p>
             </div>
           </div>
 
