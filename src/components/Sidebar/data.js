@@ -105,20 +105,21 @@ export const menuData = [
     icon: 'PiStudentBold',
     subMenu: [
       {
-        id: '1',
-        name: 'Class & Sub Class List',
-        route: 'students/class-section',
-        icon: 'SubBook',
-      },
-      // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
-      // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
-      // students/section) সরাসরি খুললে এখনও কাজ করবে।
-      {
         id: '11',
         name: 'Class',
         route: 'students/class',
         icon: 'SubBook',
       },
+      {
+        id: '1',
+        name: 'Sub Class',
+        route: 'students/class-section',
+        icon: 'SubBook',
+      },
+      // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
+      // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
+      // students/section) সরাসরি খুললে এখনও কাজ করবে।  
+      
       // {
       //   id: '2',
       //   name: 'Sub Class',
