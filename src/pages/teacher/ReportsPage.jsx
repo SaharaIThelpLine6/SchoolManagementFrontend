@@ -1,4 +1,4 @@
-// ReportsPage.jsx: বেতন রিপোর্ট (১ থেকে ৮ নং)
+// ReportsPage.jsx: বেতন রিপোর্ট (১ থেকে ১৫ নং)
 // ExamReportList এর মতোই: রিপোর্ট বাছাই, ফিল্টার, সেটিংস মডাল, প্রিন্ট
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -14,6 +14,12 @@ import {
   useGetSalaryReportTeacherYearQuery,
   useGetSalaryReportTeacherPaymentsQuery,
   useGetSalaryReportDailyPaymentsQuery,
+  useGetSalaryReportAbsenceCutQuery,
+  useGetPfSummaryQuery,
+  useGetPfLedgerQuery,
+  useGetLoanSummaryQuery,
+  useGetLoanLedgerQuery,
+  useGetIncrementsQuery,
 } from '../../features/teachers/teachersSlice';
 // ⚠ useGetInstitutionInfoQuery যেই ফাইলে আছে সেখান থেকে ইমপোর্ট করো
 import { useGetInstitutionInfoQuery, useGetResidentialQuery } from '../../features/settings/settingsQuerySlice';
@@ -26,6 +32,10 @@ import TeacherPaymentPaper from './TeacherPaymentPaper';
 import SignatureSheetPaper from './SignatureSheetPaper';
 import AttendanceBookPaper from './AttendanceBookPaper';
 import DailyPaymentPaper from './DailyPaymentPaper';
+import AbsenceCutPaper from './AbsenceCutPaper';
+import { PfLedgerPaper, PfSummaryPaper } from './PfPapers';
+import { LoanLedgerPaper, LoanSummaryPaper } from './LoanPapers';
+import { IncrementPaper } from './IncrementPaper';
 import {
   SALARY_REPORTS,
   READY_REPORTS,
@@ -165,8 +175,22 @@ export const ReportsPage = () => {
   const dailyQ = useGetSalaryReportDailyPaymentsQuery(
     rid === 8 ? { From: fromDate || undefined, To: toDate || undefined } : skipToken
   );
+  const absenceQ = useGetSalaryReportAbsenceCutQuery(
+    rid === 9 && yearId && monthId ? { YearID: yearId, MonthID: monthId } : skipToken
+  );
+  const pfSummaryQ = useGetPfSummaryQuery(rid === 10 ? undefined : skipToken);
+  const pfLedgerQ = useGetPfLedgerQuery(rid === 11 && teacherId ? { UserID: teacherId } : skipToken);
+  const loanSummaryQ = useGetLoanSummaryQuery(rid === 12 ? undefined : skipToken);
+  const loanLedgerQ = useGetLoanLedgerQuery(rid === 13 && teacherId ? { UserID: teacherId } : skipToken);
+  const incrementsQ = useGetIncrementsQuery(
+    rid === 14
+      ? { ...(fromDate && { From: fromDate }), ...(toDate && { To: toDate }) }
+      : rid === 15 && teacherId
+        ? { UserID: teacherId }
+        : skipToken
+  );
 
-  const activeQuery = { 1: monthSheetQ, 3: monthSheetQ, 2: teacherYearQ, 5: teacherPaymentsQ, 8: dailyQ }[rid];
+  const activeQuery = { 1: monthSheetQ, 3: monthSheetQ, 2: teacherYearQ, 5: teacherPaymentsQ, 8: dailyQ, 9: absenceQ, 10: pfSummaryQ, 11: pfLedgerQ, 12: loanSummaryQ, 13: loanLedgerQ, 14: incrementsQ, 15: incrementsQ }[rid];
   const loading = activeQuery?.isFetching || ([4, 6, 7].includes(rid) && teacherListLoading);
   const loadError = activeQuery?.isError
     ? activeQuery.error?.data?.error || 'রিপোর্ট আনতে সমস্যা হয়েছে'
@@ -414,6 +438,15 @@ export const ReportsPage = () => {
             {rid === 8 && (
               <DailyPaymentPaper payments={unwrap(dailyQ.data) ?? []} teacherMap={teacherMap} {...common} />
             )}
+            {rid === 9 && (
+              <AbsenceCutPaper data={unwrap(absenceQ.data)} teacherMap={teacherMap} orderOf={orderOf} status={status} {...common} />
+            )}
+            {rid === 10 && <PfSummaryPaper data={unwrap(pfSummaryQ.data)} status={status} {...common} />}
+            {rid === 11 && <PfLedgerPaper data={unwrap(pfLedgerQ.data)} teacher={selectedTeacher} {...common} />}
+            {rid === 12 && <LoanSummaryPaper data={unwrap(loanSummaryQ.data)} status={status} {...common} />}
+            {rid === 13 && <LoanLedgerPaper data={unwrap(loanLedgerQ.data)} teacher={selectedTeacher} {...common} />}
+            {rid === 14 && <IncrementPaper data={unwrap(incrementsQ.data)} from={fromDate} to={toDate} {...common} />}
+            {rid === 15 && <IncrementPaper data={unwrap(incrementsQ.data)} teacher={selectedTeacher} {...common} />}
           </div>
         </div>
       )}

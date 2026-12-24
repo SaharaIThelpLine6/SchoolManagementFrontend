@@ -12,6 +12,7 @@ import {
   useSaveTeacherStructureMutation,
   useApplyStructureBulkMutation,
   useGetDesignationQuery,
+  useGetSalarySettingsQuery,
 } from '../../features/teachers/teachersSlice';
 
 // ─── Mappers ─────────────────────────────────────────────────────
@@ -69,6 +70,10 @@ export const SalaryStructurePage = () => {
   const [saveTeacherStructure, { isLoading: isSaving }] = useSaveTeacherStructureMutation();
   const [applyStructureBulk, { isLoading: isBulkSaving }] = useApplyStructureBulkMutation();
 
+  // হাজিরা থেকে কর্তন চালু থাকলে তার খাতে এখানে টাকা লেখা যায় না
+  const { data: settingRes } = useGetSalarySettingsQuery();
+  const absentHeadId = settingRes?.data?.AbsentCutOn ? Number(settingRes.data.AbsentHeadID) : null;
+
   const isLoading = teachersLoading || headsLoading || structuresLoading || structuresFetching || designationLoading;
   const isBusy = isSaving || isBulkSaving;
 
@@ -123,6 +128,7 @@ export const SalaryStructurePage = () => {
     const map = {};
     const pcts = {};
     for (const h of activeHeads) {
+      if (Number(h.headId) === absentHeadId) continue;
       const key = `${Number(selectedUserId)}-${Number(h.headId)}`;
       const amt = structureMap.get(key) ?? 0;
       map[h.headId] = amt > 0 ? amt : '';
@@ -131,7 +137,7 @@ export const SalaryStructurePage = () => {
     setDraftAmounts(map);
     setDraftPercents(pcts);
     setIsDirty(false);
-  }, [selectedUserId, isModalOpen, activeHeads, structureMap, percentMap]);
+  }, [selectedUserId, isModalOpen, activeHeads, structureMap, percentMap, absentHeadId]);
 
   const isPercentHead = (h) => Boolean(baseHead) && !h.isBase && Object.prototype.hasOwnProperty.call(draftPercents, h.headId);
   const baseAmount = baseHead ? Number(draftAmounts[baseHead.headId]) || 0 : 0;
@@ -294,6 +300,16 @@ export const SalaryStructurePage = () => {
 
   const renderHeadInputs = (list) =>
     list.map((head) => {
+      if (Number(head.headId) === absentHeadId) {
+        return (
+          <div key={head.headId} className="space-y-1.5">
+            <p className="text-sm font-medium text-slate-700">{head.headName}</p>
+            <p className="flex min-h-10 items-center rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-600">
+              হাজিরা দেখে নিজে থেকে কাটবে, এখানে টাকা লিখতে হবে না।
+            </p>
+          </div>
+        );
+      }
       const isPct = isPercentHead(head);
       const canPct = Boolean(baseHead) && !head.isBase;
       return (
@@ -383,14 +399,14 @@ export const SalaryStructurePage = () => {
               <span className="text-[13px] font-medium">মোট শিক্ষক</span>
               <span className="text-[17px] font-bold leading-none">{toBengaliDigits(teachers.length)}</span>
             </div>
-            <button
+            {/* <button
               type="button"
               onClick={() => handleOpenModal()}
               className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
             >
               <Icon size={16} d={['M12 5v14', 'M5 12h14']} />
               <span>স্ট্রাকচার তৈরি করুন</span>
-            </button>
+            </button> */}
           </div>
         </div>
       </div>

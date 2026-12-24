@@ -13,6 +13,7 @@ import {
   useGetSheetsQuery,
   useGenerateSheetsMutation,
   useSyncSheetsMutation,
+  useAutoAbsenceCutMutation,
   useUpdateSheetMutation,
   useSetSheetHeadRemarkMutation,
   useFinalizeSheetMutation,
@@ -27,6 +28,10 @@ import {
   useUpdateMonthMutation,
   useUpdateMonthStatusMutation,
 } from '../../features/teachers/teachersSlice';
+import { SalaryHolidayModal, SalarySettingsModal } from './SalarySettingsModal';
+import { AbsenceCutModal } from './AbsenceCutModal';
+import { LoanCutModal } from './LoanCutModal';
+import { PartMonthModal } from './PartMonthModal';
 import { salaryAlert } from './salaryAlert'; // ✅ উইন্ডোজ alert/confirm এর বদলে SweetAlert2
 import { findCurrentSalaryYear, isCurrentSalaryYear } from '../../Data/salaryReportConfig';
 
@@ -52,6 +57,8 @@ const IC = {
   undo: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
   edit: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z'],
   power: ['M18.36 6.64a9 9 0 1 1-12.73 0', 'M12 2v10'],
+  gear: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z'],
+  userMinus: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 11h-6'],
   plus: ['M5 12h14', 'M12 5v14'],
   grid: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M14 14h7v7h-7z', 'M3 14h7v7H3z'],
   note: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
@@ -145,6 +152,11 @@ export const GenerateSalaryPage = () => {
 
   const [finalizeAllConfirmOpen, setFinalizeAllConfirmOpen] = useState(false);
   const [syncConfirmOpen, setSyncConfirmOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [holidayOpen, setHolidayOpen] = useState(false);
+  const [absenceOpen, setAbsenceOpen] = useState(false);
+  const [loanOpen, setLoanOpen] = useState(false);
+  const [partMonthOpen, setPartMonthOpen] = useState(false);
   const [editedMap, setEditedMap] = useState({}); // { [sheetId]: { [headId]: number } }
   const [toast, setToast] = useState(null);
   const addToast = (kind, text) => {
@@ -163,6 +175,7 @@ export const GenerateSalaryPage = () => {
   // ─── Mutations ────────────────────────────────────────────────
   const [generateSheets, { isLoading: isGenerating }] = useGenerateSheetsMutation();
   const [syncSheets, { isLoading: isSyncing }] = useSyncSheetsMutation();
+  const [autoAbsenceCut, { isLoading: isAutoCutting }] = useAutoAbsenceCutMutation();
   const [updateSheet, { isLoading: isSavingRow }] = useUpdateSheetMutation();
   const [finalizeSheet, { isLoading: isFinalizingRow }] = useFinalizeSheetMutation();
   const [finalizeSheetsForMonth, { isLoading: isFinalizingAll }] = useFinalizeSheetsForMonthMutation();
@@ -173,7 +186,7 @@ export const GenerateSalaryPage = () => {
   const [remarkModal, setRemarkModal] = useState(null);
 
   const isLoading = teachersLoading || headsLoading || sheetsLoading || sheetsFetching;
-  const isBusy = isGenerating || isSyncing || isSavingRow || isFinalizingRow || isFinalizingAll || isRevertingRow;
+  const isBusy = isGenerating || isSyncing || isAutoCutting || isSavingRow || isFinalizingRow || isFinalizingAll || isRevertingRow;
   // note: isSavingRemark আলাদা রাখা হয়েছে — শুধু মন্তব্য মডালের বাটন লক করে
 
   // ─── Normalized data ──────────────────────────────────────────
@@ -206,6 +219,37 @@ export const GenerateSalaryPage = () => {
   const draftCount = useMemo(() => monthSheets.filter((s) => s.status === 'DRAFT').length, [monthSheets]);
   const finalCount = monthSheets.length - draftCount;
 
+  // ─── হাজিরা দেখে অনুপস্থিতি কর্তন নিজে থেকে বসা ─────────────────
+  const [autoCut, setAutoCut] = useState(null); // শেষ ফল, কোন মাসের তা সহ
+  const monthKey = `${selectedYearId}-${selectedMonthId}`;
+  const hasDraft = draftCount > 0 && !sheetsFetching;
+  const runAutoCut = async () => {
+    try {
+      const res = await autoAbsenceCut({ YearID: selectedYearId, MonthID: selectedMonthId }).unwrap();
+      setAutoCut({ ...res, key: monthKey });
+      if (res?.changed) addToast('success', `হাজিরা দেখে ${toBengaliDigits(res.changed)} জনের অনুপস্থিতি কর্তন বসেছে`);
+    } catch (err) {
+      setAutoCut({ key: monthKey, reason: err?.data?.error || 'হাজিরা আনতে সমস্যা হয়েছে' });
+    }
+  };
+  // মাসের পাতা খুললে একবার; সেটিং বা হাজিরার জানালা বন্ধ হলে আবার (নিচে)
+  const autoRanFor = useRef('');
+  useEffect(() => {
+    if (!hasDraft) {
+      if (!sheetsFetching) autoRanFor.current = '';
+      return;
+    }
+    if (autoRanFor.current === monthKey) return;
+    autoRanFor.current = monthKey;
+    runAutoCut();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasDraft, sheetsFetching, monthKey]);
+  // সেভ না করা লেখা থাকলে চালাই না, না হলে লেখার নিচে টাকা বদলে যেত
+  const rerunAutoCut = () => {
+    if (draftCount > 0 && Object.keys(editedMap).length === 0) runAutoCut();
+  };
+  const autoNote = autoCut?.key === monthKey && draftCount > 0 ? autoCut : null;
+
   // ─── Cell helpers (সবসময় number ফেরত দেয়) ─────────────────────
   const getCellValue = (sheet, headId) => {
     const rowEdits = editedMap[sheet.sheetId];
@@ -215,6 +259,17 @@ export const GenerateSalaryPage = () => {
 
   const buildRowDetails = (sheet) =>
     displayHeads.map((h) => ({ headId: h.headId, headType: h.headType, amount: getCellValue(sheet, h.headId) }));
+
+  // না বদলানো শিটে জমা থাকা নিট: খাতের ধরন পরে বদলালেও (বেতন থেকে কর্তন) পুরোনো শিটের টাকা একই থাকে
+  const netOf = (sheet) => (editedMap[sheet.sheetId] ? calcTotals(buildRowDetails(sheet)).net : sheet.netAmount);
+
+  // এই শিট তৈরির সময় খাতটি উল্টো ধরনের ছিল কি না, থাকলে টাকার নিচে লেখা যায়
+  const oldTypeNote = (sheet, head) => {
+    if (editedMap[sheet.sheetId]) return '';
+    const d = sheet.details.find((x) => x.headId === head.headId);
+    if (!d?.amount || !d.headType || d.headType === head.headType) return '';
+    return d.headType === 'EARNING' ? 'এই শিটে বেতনে যোগ হয়েছে' : 'এই শিটে কাটা হয়েছে';
+  };
 
   const buildDetailsPayload = (sheet) =>
     displayHeads.map((h) => ({ HeadID: h.headId, Amount: getCellValue(sheet, h.headId) }));
@@ -301,23 +356,48 @@ export const GenerateSalaryPage = () => {
             .replace('{created}', toBengaliDigits(created))
             .replace('{existing}', toBengaliDigits(existing))
         );
+        rerunAutoCut(); // আগে থেকে খসড়া থাকলে নতুন শিটগুলোর জন্য
       }
     } catch (err) {
       addToast('error', err?.data?.error ?? 'শিট তৈরি করতে সমস্যা হয়েছে');
     }
   };
 
+  // লেখা কিন্তু সেভ না করা টাকা আগে সেভ হয়, না হলে পরের কাজে হারিয়ে যেত
+  const saveUnsavedDrafts = async () => {
+    for (const s of monthSheets) {
+      if (s.status === 'DRAFT' && editedMap[s.sheetId]) {
+        await updateSheet({ sheetId: s.sheetId, Details: buildDetailsPayload(s) }).unwrap();
+      }
+    }
+  };
+
+  // হাজিরার কর্তন / ঋণের কিস্তি / আংশিক মাস: সেভ না করা বদলও যেন হিসাবে ধরে
+  const openAfterSave = async (open) => {
+    try {
+      await saveUnsavedDrafts();
+      setEditedMap({});
+      open(true);
+    } catch (err) {
+      addToast('error', err?.data?.error ?? 'সংরক্ষণ করতে সমস্যা হয়েছে');
+    }
+  };
+
   // ✅ কাঠামো থেকে খসড়া শিট আপডেট
   const handleConfirmSync = async () => {
     try {
+      await saveUnsavedDrafts();
       const res = await syncSheets({ YearID: selectedYearId, MonthID: selectedMonthId }).unwrap();
       setEditedMap({});
       const skipped = res?.skipped?.length ?? 0;
+      const kept = toNum(res?.keptCount);
       addToast(
         'success',
         `${toBengaliDigits(res?.updated ?? 0)} টি খসড়া শিট কাঠামো থেকে আপডেট হয়েছে` +
+        (kept ? ` · হাতে লেখা ${toBengaliDigits(kept)} টি টাকা রাখা হয়েছে` : '') +
         (skipped ? ` · ${toBengaliDigits(skipped)} টি বাদ (নিট < পরিশোধিত)` : '')
       );
+      runAutoCut();
     } catch (err) {
       addToast('error', err?.data?.error ?? 'আপডেট করতে সমস্যা হয়েছে');
     } finally {
@@ -386,17 +466,17 @@ export const GenerateSalaryPage = () => {
     let grandNet = 0;
     for (const sheet of monthSheets) {
       const rowEdits = editedMap[sheet.sheetId];
-      const details = displayHeads.map((h) => {
+      for (const h of displayHeads) {
         const amt =
           rowEdits && rowEdits[h.headId] !== undefined
             ? toNum(rowEdits[h.headId])
             : sheet.details.find((d) => d.headId === h.headId)?.amount ?? 0;
         headSums[h.headId] = round2(headSums[h.headId] + amt);
-        return { headId: h.headId, headType: h.headType, amount: amt };
-      });
-      grandNet = round2(grandNet + calcTotals(details).net);
+      }
+      grandNet = round2(grandNet + netOf(sheet));
     }
     return { headSums, grandNet };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayHeads, monthSheets, editedMap]);
 
   const selectedMonthName = months.find((m) => Number(m.MonthID) === Number(selectedMonthId))?.MonthName || '';
@@ -473,6 +553,12 @@ export const GenerateSalaryPage = () => {
             <button type="button" onClick={() => setMonthModalOpen(true)} disabled={!selectedYearId} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
               <Icon d={IC.cal} /> মাস ম্যানেজ
             </button>
+            <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap">
+              <Icon d={IC.gear} /> বেতন সেটিং
+            </button>
+            <button type="button" onClick={() => setHolidayOpen(true)} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap">
+              <Icon d={IC.cal} /> বন্ধের তালিকা
+            </button>
           </div>
 
           {/* অ্যাকশন বার */}
@@ -507,6 +593,39 @@ export const GenerateSalaryPage = () => {
 
               <button
                 type="button"
+                onClick={() => openAfterSave(setAbsenceOpen)}
+                disabled={isBusy || draftCount === 0}
+                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                title="কার কয় দিন অনুপস্থিত ও কত কাটছে তা দেখুন, দরকার হলে দিন বদলান"
+              >
+                <Icon size={16} d={IC.userMinus} />
+                <span>অনুপস্থিতি কর্তন দেখুন</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openAfterSave(setLoanOpen)}
+                disabled={isBusy || draftCount === 0}
+                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                title="যাদের ঋণ বাকি তাদের এই মাসের কিস্তি দেখাবে, নিশ্চিত করলে খসড়া শিটে বসবে"
+              >
+                <Icon size={16} d={IC.note} />
+                <span>ঋণের কিস্তি আনুন</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openAfterSave(setPartMonthOpen)}
+                disabled={isBusy || !selectedYearId || !selectedMonthId}
+                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                title="যারা মাসের মাঝে যোগ দিয়েছেন বা চাকরি ছেড়েছেন, তাদের বাকি দিনের টাকা কাটবে"
+              >
+                <Icon size={16} d={IC.cal} />
+                <span>যোগদান / বিদায়</span>
+              </button>
+
+              <button
+                type="button"
                 disabled={draftCount === 0 || isBusy}
                 onClick={() => setFinalizeAllConfirmOpen(true)}
                 className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
@@ -518,6 +637,22 @@ export const GenerateSalaryPage = () => {
           </div>
         </div>
       </div>
+
+      {/* ===================== হাজিরার কর্তন নিজে থেকে না বসলে কারণ */}
+      {autoNote && (autoNote.needsRange || autoNote.reason || autoNote.skipped?.length > 0) && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:text-sm">
+          {autoNote.needsRange && (
+            <p>
+              এই মাস কোন তারিখে শুরু ও শেষ তা জানা নেই, তাই হাজিরা দেখে টাকা কাটা যায়নি।{' '}
+              <button type="button" className="font-semibold text-indigo-700 underline underline-offset-2" onClick={() => openAfterSave(setAbsenceOpen)}>তারিখ দিন</button>
+            </p>
+          )}
+          {autoNote.reason && <p>হাজিরা দেখে টাকা কাটা যায়নি: {autoNote.reason}</p>}
+          {autoNote.skipped?.length > 0 && (
+            <p>এদের অনুপস্থিতির টাকা নিজে থেকে বসেনি: {autoNote.skipped.map((s) => `${s.UserName} (${s.Reason})`).join(', ')}</p>
+          )}
+        </div>
+      )}
 
       {/* ===================== শিট টেবিল */}
       <DataTable
@@ -568,7 +703,7 @@ export const GenerateSalaryPage = () => {
               const teacher = teacherMap.get(sheet.userId);
               const isFinal = sheet.status === 'FINAL';
               const isRowEdited = Boolean(editedMap[sheet.sheetId]);
-              const liveNet = calcTotals(buildRowDetails(sheet)).net;
+              const liveNet = netOf(sheet);
 
               return (
                 <tr key={sheet.sheetId} className={`hover:bg-slate-50/80 transition-colors ${isFinal ? 'bg-slate-50/30' : 'bg-white'}`}>
@@ -588,6 +723,7 @@ export const GenerateSalaryPage = () => {
 
                   {displayHeads.map((h) => {
                     const remark = getCellRemark(sheet, h.headId);
+                    const typeNote = oldTypeNote(sheet, h);
                     return (
                       <td key={h.headId} className="py-1.5 sm:py-2 px-1.5 sm:px-2.5 align-top">
                         <div className="flex items-center gap-1">
@@ -618,6 +754,7 @@ export const GenerateSalaryPage = () => {
                             {remark}
                           </p>
                         )}
+                        {typeNote && <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{typeNote}</p>}
                       </td>
                     );
                   })}
@@ -682,7 +819,7 @@ export const GenerateSalaryPage = () => {
         onClose={() => setSyncConfirmOpen(false)}
         onConfirm={handleConfirmSync}
         title="কাঠামো থেকে আপডেট"
-        message={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)} এর ${toBengaliDigits(draftCount)} টি খসড়া শিটে বেতন কাঠামোর বর্তমান টাকা বসানো হবে। এই শিটগুলোতে হাতে করা পরিবর্তন মুছে যাবে। চূড়ান্ত শিট বদলাবে না।`}
+        message={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)} এর ${toBengaliDigits(draftCount)} টি খসড়া শিটে বেতন কাঠামোর বর্তমান টাকা বসানো হবে। যে খাত কাঠামোতে নেই (যেমন অনুপস্থিতি কর্তন, বোনাস) তার হাতে লেখা টাকা থেকে যাবে। কাঠামোর খাতে হাতে করা পরিবর্তন মুছে যাবে। চূড়ান্ত শিট বদলাবে না।`}
         variant="warning"
       />
 
@@ -759,6 +896,58 @@ export const GenerateSalaryPage = () => {
           </div>
         )}
       </Modal>
+
+      <SalarySettingsModal
+        isOpen={settingsOpen}
+        onClose={() => {
+          setSettingsOpen(false);
+          rerunAutoCut();
+        }}
+        heads={heads}
+        onSaved={() => addToast('success', 'বেতন সেটিং সংরক্ষিত হয়েছে')}
+      />
+
+      <SalaryHolidayModal
+        isOpen={holidayOpen}
+        onClose={() => {
+          setHolidayOpen(false);
+          rerunAutoCut();
+        }}
+      />
+
+      <AbsenceCutModal
+        isOpen={absenceOpen}
+        onClose={() => {
+          setAbsenceOpen(false);
+          rerunAutoCut();
+        }}
+        yearId={selectedYearId}
+        monthId={selectedMonthId}
+        monthLabel={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)}`}
+        onOpenSettings={() => {
+          setAbsenceOpen(false);
+          setSettingsOpen(true);
+        }}
+        onApplied={(text) => addToast('success', text)}
+      />
+
+      <LoanCutModal
+        isOpen={loanOpen}
+        onClose={() => setLoanOpen(false)}
+        yearId={selectedYearId}
+        monthId={selectedMonthId}
+        monthLabel={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)}`}
+        onApplied={(text) => addToast('success', text)}
+      />
+
+      <PartMonthModal
+        isOpen={partMonthOpen}
+        onClose={() => setPartMonthOpen(false)}
+        yearId={selectedYearId}
+        monthId={selectedMonthId}
+        monthLabel={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)}`}
+        onApplied={(text) => addToast('success', text)}
+      />
 
       <YearModal
         isOpen={yearModalOpen}
