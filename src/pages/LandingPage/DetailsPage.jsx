@@ -158,16 +158,18 @@ const DetailsPage = () => {
           </div>
         </div>
 
-        {/* The image box always keeps this fixed size. The picture is fitted
-            inside it, so an image made for this ratio fills it exactly and any
-            other image is simply scaled down to fit without being cropped */}
+        {/* The picture sets the height of its own frame, so there can never be
+            empty space on any side, whatever the screen or the image ratio.
+            A 1100 x 480 picture lands at exactly that size on a wide screen.
+            The outline is a ring rather than a border, because a border would
+            eat two pixels of the width and leave a hairline gap */}
         {imageUrl && (
-          <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1340px]">
-            <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-slate-900/40">
+          <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1100px]">
+            <div className="relative rounded-2xl overflow-hidden ring-2 ring-inset ring-white/25 shadow-2xl">
               <img
                 src={imageUrl}
                 alt={selected.Title}
-                className="block w-full h-[300px] md:h-[480px] object-contain"
+                className="block w-full h-auto"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.parentElement.style.display = 'none';

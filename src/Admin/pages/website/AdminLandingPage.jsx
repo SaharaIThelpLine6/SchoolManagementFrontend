@@ -466,6 +466,35 @@ const AdminLandingPage = () => {
                 </div>
               )}
 
+              {/* Photo: shown first because it is the banner of the details page */}
+              <div>
+                <label className="flex items-center flex-wrap gap-2 text-sm font-medium text-gray-700 mb-1">
+                  {translate("Photo")}
+                  <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
+                    ২২০০ × ৯৬০ পিক্সেল
+                  </span>
+                  {/* <span className="text-[11px] font-normal text-gray-400">
+                    (ঝকঝকে দেখাতে দ্বিগুণ: ২২০০ × ৯৬০)
+                  </span> */}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="w-full text-sm text-gray-700 border border-gray-300 rounded-md p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                />
+
+                {previewUrl && (
+                  <div className="mt-3 bg-gray-100 rounded-md border border-gray-200 p-2 flex items-center justify-center">
+                    <img
+                      src={previewUrl}
+                      alt="Preview"
+                      className="max-h-60 max-w-full w-auto h-auto object-contain rounded"
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* Title */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -529,8 +558,11 @@ const AdminLandingPage = () => {
               {/* Content */}
               <div>
                 <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="flex items-center flex-wrap gap-2 text-sm font-medium text-gray-700">
                     {translate("Content")}
+                    <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
+                      ছবির প্রস্থ ১০৭০ পিক্সেল
+                    </span>
                   </label>
 
                   <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md cursor-pointer transition-colors">
@@ -597,29 +629,6 @@ const AdminLandingPage = () => {
                         );
                       })}
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Photo */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {translate("Photo")}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="w-full text-sm text-gray-700 border border-gray-300 rounded-md p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                />
-
-                {previewUrl && (
-                  <div className="mt-3 bg-gray-100 rounded-md border border-gray-200 p-2 flex items-center justify-center">
-                    <img
-                      src={previewUrl}
-                      alt="Preview"
-                      className="max-h-60 max-w-full w-auto h-auto object-contain rounded"
-                    />
                   </div>
                 )}
               </div>
