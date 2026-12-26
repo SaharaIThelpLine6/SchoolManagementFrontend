@@ -158,18 +158,19 @@ const DetailsPage = () => {
           </div>
         </div>
 
-        {/* The picture sets the height of its own frame, so there can never be
-            empty space on any side, whatever the screen or the image ratio.
-            A 1100 x 480 picture lands at exactly that size on a wide screen.
-            The outline is a ring rather than a border, because a border would
-            eat two pixels of the width and leave a hairline gap */}
+        {/* The frame keeps the 1100 x 480 shape on every screen, so the hero
+            never grows with the picture. A picture built for that ratio fills
+            it to the pixel; any other one is scaled down inside it, with the
+            hero gradient showing through rather than a dark band.
+            The outline is a ring, not a border: a border would take two pixels
+            off the width and leave a hairline gap down each side */}
         {imageUrl && (
           <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1100px]">
-            <div className="relative rounded-2xl overflow-hidden ring-2 ring-inset ring-white/25 shadow-2xl">
+            <div className="relative w-full aspect-[55/24] rounded-2xl overflow-hidden ring-2 ring-inset ring-white/25 shadow-2xl">
               <img
                 src={imageUrl}
                 alt={selected.Title}
-                className="block w-full h-auto"
+                className="block w-full h-full object-contain"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.parentElement.style.display = 'none';
