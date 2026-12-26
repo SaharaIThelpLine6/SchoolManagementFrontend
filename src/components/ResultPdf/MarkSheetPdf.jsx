@@ -278,6 +278,11 @@ ${headerCss}${contentFontCss}${tableFontCss}${rowGapCss}
   color: #000000 !important;
   border-color: #000000 !important;
 }
+/* সাদা-কালোতে মোট লাইনও সাদা-কালো (উপরের প্রিন্ট নিয়মের চেয়ে জোরালো) */
+.marksheet-mode-bw .marksheet-page .marks-table-wrap td.ms-keep-bg {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
 .marksheet-mode-bw .marksheet-page .marks-table-wrap {
   border: 1.5px solid #000000 !important;
   border-radius: 0 !important;
@@ -418,6 +423,12 @@ ${sheetCss}
   }
   .marksheet-page .marks-table-wrap tbody tr.row-plain td {
     background-color: #ffffff !important;
+  }
+  /* মোট লাইন (যোগ / Grand Total / মোট) — App.css এর td { background: white !important }
+     রং মুছে দিত, ফলে সাদা লেখা সাদা কাগজে হারিয়ে যেত। এখানে নিজের রং ফিরিয়ে দেওয়া হলো। */
+  .marksheet-page .marks-table-wrap td.ms-keep-bg {
+    background-color: var(--ms-bg) !important;
+    color: var(--ms-fg, inherit) !important;
   }
 }
 `;
@@ -3237,13 +3248,13 @@ const SingleMarkSheetTraditional = ({
                     );
                   })}
                   <tr className="text-center">
-                    <td style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1" colSpan={2}>{ms('sum')}</td>
-                    <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.fullMark)}</td>
-                    <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.passMark)}</td>
-                    <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.highestMark)}</td>
-                    <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.obtainedMark)}</td>
-                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(divisionName)}</td>}
-                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(averageMark)}</td>}
+                    <td style={{ ...TH_STYLE_TRADITIONAL, '--ms-bg': TH_STYLE_TRADITIONAL.backgroundColor, '--ms-fg': TH_STYLE_TRADITIONAL.color }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1" colSpan={2}>{ms('sum')}</td>
+                    <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(totals.fullMark)}</td>
+                    <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(totals.passMark)}</td>
+                    <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(totals.highestMark)}</td>
+                    <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(totals.obtainedMark)}</td>
+                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', '--ms-bg': '#f0fdfa', ...EXACT }} className="ms-keep-bg border border-black px-2 py-1.5 print:py-1">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -3567,13 +3578,13 @@ const SingleMarkSheetTranscript = ({
                     );
                   })}
                   <tr className="text-center text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold">
-                    <td style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1" colSpan={2}>{ms('grandTotal')}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.fullMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
-                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
-                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
+                    <td style={{ ...TH_STYLE_TRANSCRIPT, '--ms-bg': TH_STYLE_TRANSCRIPT.backgroundColor, '--ms-fg': TH_STYLE_TRANSCRIPT.color }} className="ms-keep-bg border border-[#1e3a8a] px-2 py-1.5 print:py-1" colSpan={2}>{ms('grandTotal')}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.fullMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -3791,13 +3802,13 @@ const SingleMarkSheetOrnate = ({
                     );
                   })}
                   <tr className="text-center text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">
-                    <td style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-left">{ms('total')}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.fullMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
-                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
-                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
+                    <td style={{ ...TH_STYLE_ORNATE, '--ms-bg': TH_STYLE_ORNATE.backgroundColor, '--ms-fg': TH_STYLE_ORNATE.color }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 text-left">{ms('total')}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.fullMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
+                    <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', '--ms-bg': '#dbeafe', ...EXACT }} className="ms-keep-bg border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
