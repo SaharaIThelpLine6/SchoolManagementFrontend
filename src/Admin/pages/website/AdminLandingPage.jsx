@@ -98,6 +98,7 @@ const AdminLandingPage = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [deleteId, setDeleteId] = useState(null);
+  const [viewItem, setViewItem] = useState(null);
 
   useEffect(() => {
     if (successMsg) {
@@ -340,7 +341,6 @@ const AdminLandingPage = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {landingPages.map((item) => {
-            const blocks = parseContentBlocks(item.Content || "");
             return (
               <div
                 key={item.ID}
@@ -369,52 +369,18 @@ const AdminLandingPage = () => {
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-2.5 mb-2">
-                      {renderIcon(item.Icon)}
-                      <h3 className="text-lg font-semibold text-gray-800">{item.Title}</h3>
-                    </div>
-
-                    {blocks.length > 0 ? (
-                      <div className="space-y-1">
-                        {blocks.map((block, idx) => {
-                          if (block.type === "space") {
-                            return <div key={idx} className="h-3" />;
-                          }
-                          if (block.type === "image") {
-                            return (
-                              <img
-                                key={idx}
-                                src={getImageUrl(block.src)}
-                                alt=""
-                                className="my-2 w-full rounded-md border border-gray-200 object-contain max-h-44 bg-gray-50"
-                              />
-                            );
-                          }
-                          if (block.type === "bullet") {
-                            return (
-                              <div
-                                key={idx}
-                                className="flex items-start gap-1.5 text-sm text-gray-700"
-                              >
-                                <span className="text-green-600 font-bold mt-0.5">✓</span>
-                                <span>{block.text}</span>
-                              </div>
-                            );
-                          }
-                          return (
-                            <p key={idx} className="text-sm text-gray-600 whitespace-pre-line">
-                              {block.text}
-                            </p>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-400">{translate("No Content")}</p>
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    {renderIcon(item.Icon)}
+                    <h3 className="text-lg font-semibold text-gray-800">{item.Title}</h3>
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => setViewItem(item)}
+                      className="px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md transition-colors"
+                    >
+                      {translate("View")}
+                    </button>
                     <button
                       onClick={() => handleOpenEdit(item)}
                       className="px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
@@ -654,6 +620,106 @@ const AdminLandingPage = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* View Modal: the full entry, read only */}
+      {viewItem && (
+        <div
+          className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+          onClick={() => setViewItem(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-200 sticky top-0 bg-white z-10">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {renderIcon(viewItem.Icon)}
+                <h3 className="text-lg font-semibold text-gray-800 truncate">{viewItem.Title}</h3>
+              </div>
+              <button
+                onClick={() => setViewItem(null)}
+                className="text-gray-400 hover:text-gray-600 shrink-0"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {viewItem.Photo && (
+                <img
+                  src={getImageUrl(viewItem.Photo)}
+                  alt={viewItem.Title}
+                  className="w-full rounded-lg border border-gray-200 object-contain bg-gray-50"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.style.display = "none";
+                  }}
+                />
+              )}
+
+              {(() => {
+                const blocks = parseContentBlocks(viewItem.Content || "");
+                if (blocks.length === 0) {
+                  return <p className="text-sm text-gray-400">{translate("No Content")}</p>;
+                }
+                return (
+                  <div className="space-y-1">
+                    {blocks.map((block, idx) => {
+                      if (block.type === "space") {
+                        return <div key={idx} className="h-3" />;
+                      }
+                      if (block.type === "image") {
+                        return (
+                          <img
+                            key={idx}
+                            src={getImageUrl(block.src)}
+                            alt=""
+                            className="my-2 w-full rounded-md border border-gray-200 object-contain bg-gray-50"
+                          />
+                        );
+                      }
+                      if (block.type === "bullet") {
+                        return (
+                          <div key={idx} className="flex items-start gap-1.5 text-sm text-gray-700">
+                            <span className="text-green-600 font-bold mt-0.5">✓</span>
+                            <span>{block.text}</span>
+                          </div>
+                        );
+                      }
+                      return (
+                        <p key={idx} className="text-sm text-gray-600 whitespace-pre-line">
+                          {block.text}
+                        </p>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="p-4 border-t border-gray-100 flex justify-end gap-2 sticky bottom-0 bg-white">
+              <button
+                onClick={() => setViewItem(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+              >
+                {translate("Close")}
+              </button>
+              <button
+                onClick={() => {
+                  const item = viewItem;
+                  setViewItem(null);
+                  handleOpenEdit(item);
+                }}
+                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm transition-colors"
+              >
+                {translate("Edit")}
+              </button>
+            </div>
           </div>
         </div>
       )}
