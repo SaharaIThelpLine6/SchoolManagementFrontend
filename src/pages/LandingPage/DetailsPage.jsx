@@ -105,6 +105,14 @@ const DetailsPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [selectedId]);
 
+  /* Goes to the home page and asks it for the quick feature section.
+     navigate(-1) only stepped one entry back in history, which left the
+     browser to guess the scroll position on a page whose height is still
+     changing, so it often landed at the very bottom */
+  const goBackToFeatures = () => {
+    navigate('/', { state: { scrollTo: 'quick-features' } });
+  };
+
   // Falls back to the first entry when no id is given or the id is unknown
   const selected =
     features.find((item) => String(item.ID) === String(selectedId)) || features[0] || null;
@@ -129,7 +137,7 @@ const DetailsPage = () => {
           {isError ? 'তথ্য লোড করা যায়নি, আবার চেষ্টা করুন।' : 'কোনো তথ্য পাওয়া যায়নি।'}
         </p>
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBackToFeatures}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md transition-all"
         >
           ← পেছনে ফিরে যান
@@ -238,7 +246,7 @@ const DetailsPage = () => {
                   return (
                     <p
                       key={idx}
-                      className="text-[14px] md:text-[20px] text-slate-600 leading-relaxed"
+                      className="text-[14px] md:text-[20px] text-slate-600 leading-relaxed text-justify"
                     >
                       {group.text}
                     </p>
@@ -253,7 +261,7 @@ const DetailsPage = () => {
 
           <div className="mt-10 text-center">
             <button
-              onClick={() => navigate(-1)}
+              onClick={goBackToFeatures}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md hover:shadow-lg transition-all"
             >
               ← পেছনে ফিরে যান

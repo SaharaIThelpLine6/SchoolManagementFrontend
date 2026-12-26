@@ -589,7 +589,7 @@ const AdminLandingPage = () => {
                           );
                         }
                         return (
-                          <p key={i} className="text-xs text-gray-700 whitespace-pre-line">
+                          <p key={i} className="text-xs text-gray-700 whitespace-pre-line text-justify">
                             {block.text}
                           </p>
                         );
@@ -692,7 +692,7 @@ const AdminLandingPage = () => {
                         );
                       }
                       return (
-                        <p key={idx} className="text-sm text-gray-600 whitespace-pre-line">
+                        <p key={idx} className="text-sm text-gray-600 whitespace-pre-line text-justify">
                           {block.text}
                         </p>
                       );
