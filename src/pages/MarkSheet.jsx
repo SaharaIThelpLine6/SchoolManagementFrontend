@@ -390,6 +390,7 @@ const MarkSheet = () => {
     registration: true,
     admission: true,
     totalStudents: true,
+    photo: false, // ⭐ শিক্ষার্থীর ছবি — চালু করলে মার্কশিটে ছবি দেখাবে
   });
 
   // ⭐ নতুন স্টেট: ড্রপডাউন ওপেন/ক্লোজ
@@ -420,7 +421,7 @@ const MarkSheet = () => {
 
   // ⭐ চেক করা হচ্ছে কয়টি ফিল্ড সিলেক্ট করা আছে
   const checkedCount = Object.entries(studentInfoFields).filter(
-    ([key, val]) => key !== 'totalStudents' && Boolean(val)
+    ([key, val]) => key !== 'totalStudents' && key !== 'photo' && Boolean(val)
   ).length;
 
   const {
@@ -463,6 +464,8 @@ const MarkSheet = () => {
     classid: Number(SubClassID),
     UserCode1: appliedUserCode1 || undefined,
     UserCode2: appliedUserCode2 || undefined,
+    // ⭐ সেটিং এ "ছবি" চালু থাকলেই শুধু ছবি আনা হবে (বন্ধ থাকলে বাড়তি লোড নেই)
+    withPhoto: studentInfoFields.photo ? 1 : undefined,
   };
 
   // Report 2 is the press-printed mark sheet. It always uses the Classic
@@ -1084,6 +1087,16 @@ const MarkSheet = () => {
                             />
                             <span className="text-sm font-medium text-slate-700">মোট পরীক্ষার্থীর সংখ্যা</span>
                           </label>
+                          {/* ⭐ শিক্ষার্থীর ছবি — ৫টি ফিল্ডের সীমার বাইরে */}
+                          <label className="flex items-center gap-2 cursor-pointer mt-2">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(studentInfoFields.photo)}
+                              onChange={(e) => setStudentInfoFields(prev => ({ ...prev, photo: e.target.checked }))}
+                              className="w-4 h-4 text-violet-600 rounded border-slate-300 focus:ring-violet-500"
+                            />
+                            <span className="text-sm font-medium text-slate-700">শিক্ষার্থীর ছবি</span>
+                          </label>
                         </div>
                       </div>
                     </div>
@@ -1627,6 +1640,19 @@ const MarkSheet = () => {
                     />
                     <span className="text-sm font-medium text-slate-700">
                       মোট পরীক্ষার্থীর সংখ্যা
+                      <span className="ml-2 text-[10px] text-slate-400 font-normal">(৫টির সীমার বাইরে)</span>
+                    </span>
+                  </label>
+                  {/* ⭐ শিক্ষার্থীর ছবি — চালু করলে সব টেমপ্লেটে পরীক্ষার্থীর তথ্যের পাশে ছবি */}
+                  <label className="col-span-2 sm:col-span-3 flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(studentInfoFields.photo)}
+                      onChange={(e) => setStudentInfoFields(prev => ({ ...prev, photo: e.target.checked }))}
+                      className="w-4 h-4 text-violet-600 rounded border-slate-300 focus:ring-violet-500"
+                    />
+                    <span className="text-sm font-medium text-slate-700">
+                      শিক্ষার্থীর ছবি
                       <span className="ml-2 text-[10px] text-slate-400 font-normal">(৫টির সীমার বাইরে)</span>
                     </span>
                   </label>

@@ -1197,20 +1197,23 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                   </div>
                 ))}
 
-              {/* QR কোড — দেখানো / লুকানো; চালু থাকলে একটা এন্ট্রি হিসেবে গোনা হয় */}
-              <div className='flex items-center gap-2'>
-                <input
-                  id='show_qr_code'
-                  type="checkbox"
-                  className='h-[20px] w-[20px]'
-                  checked={showQr}
-                  onChange={(e) => setShowQr(e.target.checked)}
-                  disabled={!showQr && isEntryLimitReached}
-                />
-                <label className='text-[20px]' htmlFor='show_qr_code'>
-                  QR Code
-                </label>
-              </div>
+              {/* QR কোড — দেখানো / লুকানো; চালু থাকলে একটা এন্ট্রি হিসেবে গোনা হয়
+                  অন্য ফিল্ডের মতো টেমপ্লেট নির্বাচনের পরেই দেখাবে  dogache, anismore */}
+              {selectedLayout && (
+                <div className='flex items-center gap-2'>
+                  <input
+                    id='show_qr_code'
+                    type="checkbox"
+                    className='h-[20px] w-[20px]'
+                    checked={showQr}
+                    onChange={(e) => setShowQr(e.target.checked)}
+                    disabled={!showQr && isEntryLimitReached}
+                  />
+                  <label className='text-[20px]' htmlFor='show_qr_code'>
+                    QR Code
+                  </label>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-3">

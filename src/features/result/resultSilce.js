@@ -167,10 +167,14 @@ export const resultSilce = createApi({
     }),
 
     getMarkSheet: builder.query({
-      query: ({ sessionid, examid, classid, recordName, UserCode1, UserCode2 }) => ({
+      // withPhoto: সেটিং এ "ছবি" চালু থাকলে 1 — তখন backend প্রতিজনের Photo পাঠায়
+      query: ({ sessionid, examid, classid, recordName, UserCode1, UserCode2, withPhoto }) => ({
         url: "/mark-sheet",
         method: "GET",
-        params: { sessionid, examid, classid, recordName, UserCode1, UserCode2 },
+        params: {
+          sessionid, examid, classid, recordName, UserCode1, UserCode2,
+          ...(withPhoto ? { withPhoto: 1 } : {}),
+        },
       }),
       providesTags: (result, error, arg) => [
         { type: "MarkSheet", id: `${arg.sessionid}-${arg.examid}-${arg.classid}` },

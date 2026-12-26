@@ -472,6 +472,45 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
     return pick(fallback);
   };
 
+  // ExamType 4 (GPA) — বিষয়ভিত্তিক গ্রেড, backend (update_result) এর নিয়মে:
+  // নম্বর >= DivisionNumber1 → DivisionID1 (5.00) ... >= DivisionNumber6 → DivisionID6 (1.00), নাহলে DivisionID7 (F)।
+  // ঐচ্ছিক বিষয় (MeariAction 4) ছাড়া backend এর সংরক্ষিত GPA আগে দেখা হয় (যৌথ ফলাফলেও সঠিক থাকে)।
+  const isPointBasedExam = Number(examConfig?.ExamType) === 4;
+  const SLOT_GPAS = [5, 4, 3.5, 3, 2, 1];
+  // ফেরত দেয় { grade, point } — point = ঐ বিষয়ের গ্রেড পয়েন্ট (5.00, 4.00 ... F হলে 0.00)।
+  // ঐচ্ছিক বিষয়ের point নম্বর অনুযায়ী পুরোটাই দেখায় (AboveGPA বাদ দেওয়ার আগের মান)।
+  const getSubjectGrade = (s) => {
+    const empty = { grade: '-', point: '-' };
+    if (!isPointBasedExam) return { grade: null, point: null };
+    const found = findSubject(s?.SubjectID);
+    if (!found) return empty;
+    const rawMark = pick(found?.Marks, found?.ObtainedMark, found?.Mark);
+    if (rawMark === '-') return empty;
+
+    let slot = 7;
+    const storedGpa = Number(found?.GPA);
+    if (Number(s?.MeariAction) !== 4 && found?.GPA !== null && found?.GPA !== undefined && Number.isFinite(storedGpa)) {
+      const index = SLOT_GPAS.findIndex((g) => storedGpa >= g);
+      slot = index === -1 ? 7 : index + 1;
+    } else {
+      const mark = Number(rawMark);
+      if (Number.isFinite(mark) && mark > 0) {
+        for (let i = 1; i <= 6; i++) {
+          const limit = s?.[`DivisionNumber${i}`];
+          if (limit === null || limit === undefined || limit === '') continue;
+          if (mark >= Number(limit)) { slot = i; break; }
+        }
+      }
+    }
+
+    const divisionID = s?.[`DivisionID${slot}`] ?? examSubjects?.[0]?.[`DivisionID${slot}`];
+    const division = divisions.find((d) => Number(d.ID) === Number(divisionID));
+    return {
+      grade: division ? pick(getLangValue(division, 'DivisionNames', lang)) : '-',
+      point: (SLOT_GPAS[slot - 1] ?? 0).toFixed(2),
+    };
+  };
+
   const subjects = examSubjects.map((s, i) => ({
     id: s?.ID ?? i + 1,
     subject: pick(getLangValue(s, 'SubjectName', lang), s?.SubjectName),
@@ -479,6 +518,7 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
     passMark: pick(s?.PassNumber),
     highestMark: getHighestMark(s?.SubjectID, s?.HighestMark),
     obtainedMark: getObtainedMark(s?.SubjectID),
+    ...getSubjectGrade(s), // grade, point
   }));
 
   const totalSubjects = examSubjects.length;
@@ -490,7 +530,6 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
   const rowText = ultraDense ? 'print:text-[12.5px] ms-pfs-12_5' : veryDense ? 'print:text-[13.5px] ms-pfs-13_5' : dense ? 'print:text-[15px] ms-pfs-15' : 'print:text-[17px] ms-pfs-17';
 
   const divisionRows = [];
-  const isPointBasedExam = Number(examConfig?.ExamType) === 4;
   const pointGpas = [5, 4, 3.5, 3, 2, 1, 0];
   let pointUpper = 100;
   if (isPointBasedExam) {
@@ -521,7 +560,8 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
         upper: previousUpper,
         gpa,
         isPointBased: true,
-        pointRange: `${toBn(previousUpper)}-${toBn(lower)} = ${toBn(gpa.toFixed(2))}`,
+        // ভাষা অনুযায়ী অঙ্ক (English হলে 100-80 = 5.00) — আগে সবসময় বাংলা অঙ্ক হতো
+        pointRange: `${toLangDigit(previousUpper, lang)}-${toLangDigit(lower, lang)} = ${toLangDigit(gpa.toFixed(2), lang)}`,
       });
     }
   } else {
@@ -560,7 +600,8 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
     averageMark = (Number(student.Total) / examConfig.AverageSubsonkha).toFixed(2);
   }
 
-  return { subjects, totalSubjects, divisionRows, rowPad, rowText, studentName, fatherName, motherName, birthDate, rollNumber, registration, divisionName, averageMark, averageKey };
+  // showGrade — ExamType 4 হলে সব টেমপ্লেটে বিষয়ভিত্তিক "গ্রেড" কলাম
+  return { subjects, totalSubjects, divisionRows, rowPad, rowText, studentName, fatherName, motherName, birthDate, rollNumber, registration, divisionName, averageMark, averageKey, showGrade: isPointBasedExam };
 };
 
 // The sheet is designed at A4 portrait width (794px). For the other
@@ -719,13 +760,6 @@ const sumSubjectMarks = (subjects = []) =>
     { fullMark: 0, passMark: 0, highestMark: 0, obtainedMark: 0 }
   );
 
-/** Percentage of a single subject — blank when the marks are not numeric. */
-const subjectPercent = (obtained, full) => {
-  const o = Number(obtained);
-  const f = Number(full);
-  if (!Number.isFinite(o) || !Number.isFinite(f) || f <= 0) return '-';
-  return `${Math.round((o / f) * 100)}%`;
-};
 
 /** The four summary values report 1 shows, reused by every template. */
 const buildSummaryItems = ({ divisionName, student, averageMark, averageKey = 'average', lang }) => {
@@ -785,6 +819,27 @@ const SectionTitle = ({ icon, children, right, accent = 'emerald' }) => {
   );
 };
 
+/**
+ * শিক্ষার্থীর ছবি (পাসপোর্ট সাইজ ফ্রেম) — মার্কশিটের উপরে ডান পাশে।
+ * সেটিং এ "শিক্ষার্থীর ছবি" চালু থাকলেই দেখায়, নাহলে কিছুই না (লেআউট বদলায় না)।
+ * src = API এর student.Photo (RustFS লিংক বা পুরনো binary থেকে data URL)।
+ * ছবি না থাকলে খালি ফ্রেমে "ছবি" লেখা — হাতে লাগানোর জায়গা থাকে।
+ */
+const HeaderPhoto = ({ student, studentInfoFields, lang, className = '' }) => {
+  if (!studentInfoFields?.photo) return null;
+  const src = student?.Photo;
+  return (
+    <div
+      className={`marksheet-photo shrink-0 w-[72px] h-[86px] print:w-[60px] print:h-[72px] bg-white overflow-hidden flex items-center justify-center ${className}`}
+      style={EXACT}
+    >
+      {src
+        ? <img src={src} alt="" className="w-full h-full object-cover" />
+        : <span className="text-[11px] text-slate-400">{getMarkSheetText('photo', lang)}</span>}
+    </div>
+  );
+};
+
 const InfoRow = ({ label, value, labelW = 'w-[125px]', lang }) => (
   <div className="flex border-b border-slate-200 py-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14">
     <span className={`${labelW} print:w-[105px] shrink-0 text-black font-bold`}>{label}</span>
@@ -810,6 +865,7 @@ const SingleMarkSheet = ({
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -861,6 +917,7 @@ const SingleMarkSheet = ({
           <span className="rounded-full border border-emerald-300/50 print:border-0 bg-emerald-700/50 px-3.5 py-1 print:px-2.5 print:py-0.5 text-[15px] ms-fs-15 print:text-[13px] ms-pfs-13 font-semibold text-white shadow-sm print:shadow-none whitespace-nowrap">
             {toBn(ExamName || '-')}
           </span>
+          <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
         </div>
       </div>
 
@@ -936,6 +993,8 @@ const SingleMarkSheet = ({
                   <th style={TH_STYLE} className="border-b border-teal-700 px-3 py-3 print:px-2 print:py-1 text-[17px] ms-fs-17 print:text-[14.5px] ms-pfs-14_5 font-bold">{ms('passMark')}</th>
                   <th style={TH_STYLE} className="border-b border-teal-700 px-3 py-3 print:px-2 print:py-1 text-[17px] ms-fs-17 print:text-[14.5px] ms-pfs-14_5 font-bold whitespace-nowrap">{ms('highestMark')}</th>
                   <th style={TH_STYLE} className="border-b border-teal-700 px-3 py-3 print:px-2 print:py-1 text-[17px] ms-fs-17 print:text-[14.5px] ms-pfs-14_5 font-bold">{ms('obtainedMark')}</th>
+                  {showGrade && <th style={TH_STYLE} className="border-b border-teal-700 px-3 py-3 print:px-2 print:py-1 text-[17px] ms-fs-17 print:text-[14.5px] ms-pfs-14_5 font-bold">{ms('grade')}</th>}
+                  {showGrade && <th style={TH_STYLE} className="border-b border-teal-700 px-3 py-3 print:px-2 print:py-1 text-[17px] ms-fs-17 print:text-[14.5px] ms-pfs-14_5 font-bold">{ms('point')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -950,6 +1009,8 @@ const SingleMarkSheet = ({
                       <td style={cellStyle} className={`border-b border-slate-100 px-3 py-2.5 print:px-2 ${rowPad} text-[17px] ms-fs-17 ${rowText} font-bold`}>{toBn(item.passMark)}</td>
                       <td style={cellStyle} className={`border-b border-slate-100 px-3 py-2.5 print:px-2 ${rowPad} text-[17px] ms-fs-17 ${rowText} font-bold`}>{toBn(item.highestMark)}</td>
                       <td style={cellStyle} className={`border-b border-slate-100 px-3 py-2.5 print:px-2 ${rowPad} text-[17px] ms-fs-17 ${rowText} font-bold text-black`}>{toBn(item.obtainedMark)}</td>
+                      {showGrade && <td style={cellStyle} className={`border-b border-slate-100 px-3 py-2.5 print:px-2 ${rowPad} text-[17px] ms-fs-17 ${rowText} font-bold text-black`}>{toBn(item.grade)}</td>}
+                      {showGrade && <td style={cellStyle} className={`border-b border-slate-100 px-3 py-2.5 print:px-2 ${rowPad} text-[17px] ms-fs-17 ${rowText} font-bold text-black`}>{toBn(item.point)}</td>}
                     </tr>
                   );
                 })}
@@ -1068,6 +1129,7 @@ const SingleMarkSheetModern = ({
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1126,6 +1188,7 @@ const SingleMarkSheetModern = ({
             <span className="rounded-full bg-white text-violet-800 px-3 py-1 print:px-2.5 print:py-0.5 text-[13px] ms-fs-13 print:text-[12px] ms-pfs-12 font-bold whitespace-nowrap">
               {toBn(ExamName || '-')}
             </span>
+            <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
           </div>
         </div>
       </div>
@@ -1198,6 +1261,8 @@ const SingleMarkSheetModern = ({
                   <th style={TH_STYLE_MODERN} className="border-b border-violet-700 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold">{ms('passMark')}</th>
                   <th style={TH_STYLE_MODERN} className="border-b border-violet-700 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold whitespace-nowrap">{ms('highestMark')}</th>
                   <th style={TH_STYLE_MODERN} className="border-b border-violet-700 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold">{ms('obtainedMark')}</th>
+                  {showGrade && <th style={TH_STYLE_MODERN} className="border-b border-violet-700 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold">{ms('grade')}</th>}
+                  {showGrade && <th style={TH_STYLE_MODERN} className="border-b border-violet-700 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold">{ms('point')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1212,6 +1277,8 @@ const SingleMarkSheetModern = ({
                       <td style={cellStyle} className={`border-b border-violet-50 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold`}>{toBn(item.passMark)}</td>
                       <td style={cellStyle} className={`border-b border-violet-50 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold`}>{toBn(item.highestMark)}</td>
                       <td style={cellStyle} className={`border-b border-violet-50 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-violet-700`}>{toBn(item.obtainedMark)}</td>
+                      {showGrade && <td style={cellStyle} className={`border-b border-violet-50 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-violet-700`}>{toBn(item.grade)}</td>}
+                      {showGrade && <td style={cellStyle} className={`border-b border-violet-50 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-violet-700`}>{toBn(item.point)}</td>}
                     </tr>
                   );
                 })}
@@ -1324,6 +1391,7 @@ const SingleMarkSheetElegant = ({
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1363,6 +1431,7 @@ const SingleMarkSheetElegant = ({
       <div className="marksheet-frame relative flex flex-1 flex-col min-h-0">
         {/* Elegant header */}
         <div className="marksheet-header relative bg-gradient-to-b from-amber-50 to-white px-8 py-5 print:px-6 print:py-2 border-b-2 border-amber-600">
+          <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} className="absolute right-6 top-4 print:right-5 print:top-2 z-10" />
           <div className="flex flex-col items-center text-center gap-2">
             <div className="h-[62px] w-[62px] print:h-[46px] print:w-[46px] overflow-hidden rounded-full ring-2 ring-amber-400 ring-offset-2 ring-offset-white bg-white shrink-0">
               {imageSrc ? (
@@ -1452,6 +1521,8 @@ const SingleMarkSheetElegant = ({
                     <th style={TH_STYLE_ELEGANT} className="border-b border-amber-800 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold tracking-wide">{ms('passMark')}</th>
                     <th style={TH_STYLE_ELEGANT} className="border-b border-amber-800 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold tracking-wide whitespace-nowrap">{ms('highestMark')}</th>
                     <th style={TH_STYLE_ELEGANT} className="border-b border-amber-800 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold tracking-wide">{ms('obtainedMark')}</th>
+                    {showGrade && <th style={TH_STYLE_ELEGANT} className="border-b border-amber-800 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold tracking-wide">{ms('grade')}</th>}
+                    {showGrade && <th style={TH_STYLE_ELEGANT} className="border-b border-amber-800 px-3 py-3 print:px-2 print:py-1 text-[16px] ms-fs-16 print:text-[14px] ms-pfs-14 font-bold tracking-wide">{ms('point')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -1466,6 +1537,8 @@ const SingleMarkSheetElegant = ({
                         <td style={cellStyle} className={`border-b border-amber-100 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-semibold`}>{toBn(item.passMark)}</td>
                         <td style={cellStyle} className={`border-b border-amber-100 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-semibold`}>{toBn(item.highestMark)}</td>
                         <td style={cellStyle} className={`border-b border-amber-100 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-amber-800`}>{toBn(item.obtainedMark)}</td>
+                        {showGrade && <td style={cellStyle} className={`border-b border-amber-100 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-amber-800`}>{toBn(item.grade)}</td>}
+                        {showGrade && <td style={cellStyle} className={`border-b border-amber-100 px-3 py-2.5 print:px-2 ${rowPad} text-[16px] ms-fs-16 ${rowText} font-bold text-amber-800`}>{toBn(item.point)}</td>}
                       </tr>
                     );
                   })}
@@ -1577,6 +1650,7 @@ const SingleMarkSheetMinimal = ({
   const {
     subjects, rowPad, studentName, fatherName, motherName, birthDate,
     rollNumber, registration, divisionName, averageMark, averageKey, divisionRows, totalSubjects,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1619,11 +1693,14 @@ const SingleMarkSheetMinimal = ({
             </p>
           </div>
         </div>
+        <div className="flex items-start gap-3 print:gap-2 shrink-0">
         <div className="text-left md:text-right print:text-right shrink-0">
           <div className="text-[9px] ms-fs-9 print:text-[8.5px] ms-pfs-8_5 uppercase tracking-[0.25em] text-zinc-500">Session</div>
           <div className="text-[13px] ms-fs-13 print:text-[12px] ms-pfs-12 font-bold uppercase tracking-wide leading-tight">{toBn(session?.SessionName || '-')}</div>
           <div className="text-[9px] ms-fs-9 print:text-[8.5px] ms-pfs-8_5 uppercase tracking-[0.25em] text-zinc-500 mt-2">Examination</div>
           <div className="text-[13px] ms-fs-13 print:text-[12px] ms-pfs-12 font-bold uppercase tracking-wide leading-tight">{toBn(ExamName || '-')}</div>
+        </div>
+          <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
         </div>
       </div>
 
@@ -1682,6 +1759,8 @@ const SingleMarkSheetMinimal = ({
                   <th style={TH_STYLE_MONO} className="border-b border-black px-2 py-2 print:px-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold uppercase tracking-[0.15em] text-center">{ms('passMarkShort')}</th>
                   <th style={TH_STYLE_MONO} className="border-b border-black px-2 py-2 print:px-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold uppercase tracking-[0.15em] text-center whitespace-nowrap">{ms('highestMarkShort')}</th>
                   <th style={TH_STYLE_MONO} className="border-b border-black px-3 py-2 print:px-2 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold uppercase tracking-[0.15em] text-center">{ms('obtainedMarkShort')}</th>
+                  {showGrade && <th style={TH_STYLE_MONO} className="border-b border-black px-3 py-2 print:px-2 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold uppercase tracking-[0.15em] text-center">{ms('grade')}</th>}
+                  {showGrade && <th style={TH_STYLE_MONO} className="border-b border-black px-3 py-2 print:px-2 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold uppercase tracking-[0.15em] text-center">{ms('point')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1693,6 +1772,8 @@ const SingleMarkSheetMinimal = ({
                     <td className={`border-b border-zinc-200 px-2 py-2 print:px-1.5 ${rowPad} text-center tabular-nums`}>{toBn(item.passMark)}</td>
                     <td className={`border-b border-zinc-200 px-2 py-2 print:px-1.5 ${rowPad} text-center tabular-nums`}>{toBn(item.highestMark)}</td>
                     <td className={`border-b border-zinc-200 px-3 py-2 print:px-2 ${rowPad} text-center tabular-nums font-bold`}>{toBn(item.obtainedMark)}</td>
+                    {showGrade && <td className={`border-b border-zinc-200 px-3 py-2 print:px-2 ${rowPad} text-center tabular-nums font-bold`}>{toBn(item.grade)}</td>}
+                    {showGrade && <td className={`border-b border-zinc-200 px-3 py-2 print:px-2 ${rowPad} text-center tabular-nums font-bold`}>{toBn(item.point)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -1800,6 +1881,7 @@ const SingleMarkSheetSidebar = ({
   const {
     subjects, rowPad, studentName, fatherName, motherName, birthDate,
     rollNumber, registration, divisionName, averageMark, averageKey, divisionRows,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -1918,6 +2000,11 @@ const SingleMarkSheetSidebar = ({
 
         {/* ═══ MAIN CONTENT (65%) ═══ */}
         <div className="marksheet-content md:flex-1 flex-1 flex flex-col p-5 print:p-3 bg-white min-w-0">
+          {studentInfoFields?.photo && (
+            <div className="flex justify-end mb-2 print:mb-1">
+              <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
+            </div>
+          )}
           {/* Table */}
           <div className="mb-1 flex items-center gap-2 print:mb-0.5">
             <span className="text-[9px] ms-fs-9 print:text-[8px] ms-pfs-8 uppercase tracking-[0.2em] text-cyan-700 font-bold">{ms('subjectResult')}</span>
@@ -1933,6 +2020,8 @@ const SingleMarkSheetSidebar = ({
                   <th style={TH_STYLE_SIDEBAR} className="border-b border-cyan-700 px-1.5 py-2 print:px-1 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold text-center">{ms('passMarkShort')}</th>
                   <th style={TH_STYLE_SIDEBAR} className="border-b border-cyan-700 px-1.5 py-2 print:px-1 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold text-center">{ms('highestMarkShort')}</th>
                   <th style={TH_STYLE_SIDEBAR} className="border-b border-cyan-700 px-2 py-2 print:px-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold text-center">{ms('obtainedMarkShort')}</th>
+                  {showGrade && <th style={TH_STYLE_SIDEBAR} className="border-b border-cyan-700 px-2 py-2 print:px-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold text-center">{ms('grade')}</th>}
+                  {showGrade && <th style={TH_STYLE_SIDEBAR} className="border-b border-cyan-700 px-2 py-2 print:px-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9.5px] ms-pfs-9_5 font-bold text-center">{ms('point')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1947,6 +2036,8 @@ const SingleMarkSheetSidebar = ({
                       <td style={cellStyle} className={`border-b border-cyan-100 px-1.5 py-1.5 print:px-1 ${rowPad} tabular-nums`}>{toBn(item.passMark)}</td>
                       <td style={cellStyle} className={`border-b border-cyan-100 px-1.5 py-1.5 print:px-1 ${rowPad} tabular-nums`}>{toBn(item.highestMark)}</td>
                       <td style={cellStyle} className={`border-b border-cyan-100 px-2 py-1.5 print:px-1.5 ${rowPad} tabular-nums font-bold text-cyan-700`}>{toBn(item.obtainedMark)}</td>
+                      {showGrade && <td style={cellStyle} className={`border-b border-cyan-100 px-2 py-1.5 print:px-1.5 ${rowPad} tabular-nums font-bold text-cyan-700`}>{toBn(item.grade)}</td>}
+                      {showGrade && <td style={cellStyle} className={`border-b border-cyan-100 px-2 py-1.5 print:px-1.5 ${rowPad} tabular-nums font-bold text-cyan-700`}>{toBn(item.point)}</td>}
                     </tr>
                   );
                 })}
@@ -2039,6 +2130,7 @@ const SingleMarkSheetGazette = ({
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2069,7 +2161,8 @@ const SingleMarkSheetGazette = ({
       style={{ fontFamily: 'Georgia, "Times New Roman", "Noto Serif Bengali", "SolaimanLipi", serif' }}
     >
       {/* ── MASTHEAD */}
-      <div className="marksheet-header px-6 pt-4 pb-2 border-t-[3px] border-double border-t-[6px] border-stone-900 border-b-[3px] border-double border-b-[6px]">
+      <div className="marksheet-header relative px-6 pt-4 pb-2 border-t-[3px] border-double border-t-[6px] border-stone-900 border-b-[3px] border-double border-b-[6px]">
+        <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} className="absolute right-4 top-3 print:right-3 print:top-2 z-10" />
         <div className="text-center">
           <div className="text-[8.5px] ms-fs-8_5 print:text-[8px] ms-pfs-8 tracking-wider text-stone-600">
             {ms('institutionalRecord')}
@@ -2166,6 +2259,8 @@ const SingleMarkSheetGazette = ({
                   <th style={TH_STYLE_GAZETTE} className="px-2 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black tracking-wide text-center border-r border-stone-700">{ms('passMark')}</th>
                   <th style={TH_STYLE_GAZETTE} className="px-2 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black tracking-wide text-center border-r border-stone-700 whitespace-nowrap">{ms('highestMark')}</th>
                   <th style={TH_STYLE_GAZETTE} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black tracking-wide text-center whitespace-nowrap">{ms('obtainedMark')}</th>
+                  {showGrade && <th style={TH_STYLE_GAZETTE} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black tracking-wide text-center whitespace-nowrap">{ms('grade')}</th>}
+                  {showGrade && <th style={TH_STYLE_GAZETTE} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black tracking-wide text-center whitespace-nowrap">{ms('point')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -2180,6 +2275,8 @@ const SingleMarkSheetGazette = ({
                       <td style={cellStyle} className={`border-b border-r border-stone-300 px-2 ${rowPad} py-1 print:py-0.5 text-[11px] ms-fs-11 print:text-[10px] ms-pfs-10`}>{toBn(item.passMark)}</td>
                       <td style={cellStyle} className={`border-b border-r border-stone-300 px-2 ${rowPad} py-1 print:py-0.5 text-[11px] ms-fs-11 print:text-[10px] ms-pfs-10`}>{toBn(item.highestMark)}</td>
                       <td style={cellStyle} className={`border-b border-stone-300 px-3 ${rowPad} py-1 print:py-0.5 text-[12px] ms-fs-12 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.obtainedMark)}</td>
+                      {showGrade && <td style={cellStyle} className={`border-b border-stone-300 px-3 ${rowPad} py-1 print:py-0.5 text-[12px] ms-fs-12 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.grade)}</td>}
+                      {showGrade && <td style={cellStyle} className={`border-b border-stone-300 px-3 ${rowPad} py-1 print:py-0.5 text-[12px] ms-fs-12 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.point)}</td>}
                     </tr>
                   );
                 })}
@@ -2299,6 +2396,7 @@ const SingleMarkSheetBauhaus = ({
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2351,9 +2449,12 @@ const SingleMarkSheetBauhaus = ({
               </p>
             </div>
           </div>
+          <div className="flex items-start gap-3 print:gap-2 shrink-0">
           <div className="text-right shrink-0">
             <div className="text-[8px] ms-fs-8 print:text-[7.5px] ms-pfs-7_5 uppercase font-black tracking-widest opacity-80">Session</div>
             <div className="text-[14px] ms-fs-14 print:text-[12px] ms-pfs-12 font-black leading-none">{toBn(session?.SessionName || '-')}</div>
+          </div>
+            <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
           </div>
         </div>
 
@@ -2414,6 +2515,8 @@ const SingleMarkSheetBauhaus = ({
                       <th style={TH_STYLE_BAUHAUS} className="px-2 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black uppercase tracking-wider text-center border-r-[3px] border-black">{ms('passMarkShort')}</th>
                       <th style={TH_STYLE_BAUHAUS} className="px-2 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black uppercase tracking-wider text-center border-r-[3px] border-black">{ms('highestMarkShort')}</th>
                       <th style={TH_STYLE_BAUHAUS} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black uppercase tracking-wider text-center">{ms('obtainedMarkShort')}</th>
+                      {showGrade && <th style={TH_STYLE_BAUHAUS} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black uppercase tracking-wider text-center">{ms('grade')}</th>}
+                      {showGrade && <th style={TH_STYLE_BAUHAUS} className="px-3 py-1.5 print:py-1 text-[10px] ms-fs-10 print:text-[9px] ms-pfs-9 font-black uppercase tracking-wider text-center">{ms('point')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -2428,6 +2531,8 @@ const SingleMarkSheetBauhaus = ({
                           <td style={cellStyle} className={`border-b-[3px] border-r-[3px] border-black px-2 ${rowPad} py-1 print:py-0.5 text-[11px] ms-fs-11 print:text-[10px] ms-pfs-10`}>{toBn(item.passMark)}</td>
                           <td style={cellStyle} className={`border-b-[3px] border-r-[3px] border-black px-2 ${rowPad} py-1 print:py-0.5 text-[11px] ms-fs-11 print:text-[10px] ms-pfs-10`}>{toBn(item.highestMark)}</td>
                           <td style={cellStyle} className={`border-b-[3px] border-black px-3 ${rowPad} py-1 print:py-0.5 text-[13px] ms-fs-13 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.obtainedMark)}</td>
+                          {showGrade && <td style={cellStyle} className={`border-b-[3px] border-black px-3 ${rowPad} py-1 print:py-0.5 text-[13px] ms-fs-13 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.grade)}</td>}
+                          {showGrade && <td style={cellStyle} className={`border-b-[3px] border-black px-3 ${rowPad} py-1 print:py-0.5 text-[13px] ms-fs-13 print:text-[11px] ms-pfs-11 font-black`}>{toBn(item.point)}</td>}
                         </tr>
                       );
                     })}
@@ -2693,6 +2798,7 @@ const SingleMarkSheetClassic = ({
     subjects, totalSubjects, divisionRows,
     studentName, fatherName, motherName, birthDate,
     rollNumber, registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -2765,6 +2871,7 @@ const SingleMarkSheetClassic = ({
     <div dir={dir} className={`marksheet-page ${isLast ? '' : 'not-last'} ${previewWidth} relative mx-auto w-full overflow-hidden bg-white text-black ${pageBorder} mb-10 print:mb-0 flex flex-col`}>
       {/* ── Header: centered institution block, logo on the left */}
       <div className="marksheet-header relative text-center px-4 pt-3 pb-1 print:px-3 print:pt-2 print:pb-0.5 shrink-0">
+        <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} className="absolute right-4 top-3 print:right-3 print:top-2 z-10" />
         {/* Already on the press-printed paper, so not printed again */}
         <div className={`marksheet-press-head${pressHide}`}>
           {imageSrc && (
@@ -2871,6 +2978,8 @@ const SingleMarkSheetClassic = ({
                 <th className="border border-black px-2 py-1 print:py-0.5">{ms('passMarkAlt')}</th>
                 <th className="border border-black px-2 py-1 print:py-0.5">{ms('highestMarkAlt')}</th>
                 <th className="border border-black px-2 py-1 print:py-0.5">{ms('obtainedMark')}</th>
+                {showGrade && <th className="border border-black px-2 py-1 print:py-0.5">{ms('grade')}</th>}
+                {showGrade && <th className="border border-black px-2 py-1 print:py-0.5">{ms('point')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -2882,6 +2991,8 @@ const SingleMarkSheetClassic = ({
                   <td className="border border-black px-2 py-1 print:py-0.5">{toBn(item.passMark)}</td>
                   <td className="border border-black px-2 py-1 print:py-0.5">{toBn(item.highestMark)}</td>
                   <td className="border border-black px-2 py-1 print:py-0.5">{toBn(item.obtainedMark)}</td>
+                  {showGrade && <td className="border border-black px-2 py-1 print:py-0.5">{toBn(item.grade)}</td>}
+                  {showGrade && <td className="border border-black px-2 py-1 print:py-0.5">{toBn(item.point)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -2998,6 +3109,7 @@ const SingleMarkSheetTraditional = ({
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3066,8 +3178,10 @@ const SingleMarkSheetTraditional = ({
             </div>
 
             {/* নম্বর পত্র midel e thakar jonno */}
+            {studentInfoFields?.photo ? <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} /> : (
             <div className="h-[66px] w-[66px] print:h-[48px] print:w-[48px] shrink-0 overflow-hidden rounded-full flex items-center justify-center">
             </div>
+            )}
           </div>
         </div>
 
@@ -3101,6 +3215,8 @@ const SingleMarkSheetTraditional = ({
                     <th style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1">{ms('passMark')}</th>
                     <th style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1 whitespace-nowrap">{ms('highestMark')}</th>
                     <th style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1">{ms('obtainedMark')}</th>
+                    {showGrade && <th style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1">{ms('grade')}</th>}
+                    {showGrade && <th style={TH_STYLE_TRADITIONAL} className="border border-black px-2 py-1.5 print:py-1">{ms('point')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -3115,6 +3231,8 @@ const SingleMarkSheetTraditional = ({
                         <td style={cellStyle} className={`border border-black px-2 py-1.5 ${rowPad} ${rowText}`}>{toBn(item.passMark)}</td>
                         <td style={cellStyle} className={`border border-black px-2 py-1.5 ${rowPad} ${rowText}`}>{toBn(item.highestMark)}</td>
                         <td style={cellStyle} className={`border border-black px-2 py-1.5 ${rowPad} ${rowText}`}>{toBn(item.obtainedMark)}</td>
+                        {showGrade && <td style={cellStyle} className={`border border-black px-2 py-1.5 ${rowPad} ${rowText}`}>{toBn(item.grade)}</td>}
+                        {showGrade && <td style={cellStyle} className={`border border-black px-2 py-1.5 ${rowPad} ${rowText}`}>{toBn(item.point)}</td>}
                       </tr>
                     );
                   })}
@@ -3124,6 +3242,8 @@ const SingleMarkSheetTraditional = ({
                     <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.passMark)}</td>
                     <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.highestMark)}</td>
                     <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(totals.obtainedMark)}</td>
+                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#f0fdfa', ...EXACT }} className="border border-black px-2 py-1.5 print:py-1">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -3294,6 +3414,7 @@ const SingleMarkSheetTranscript = ({
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3349,7 +3470,7 @@ const SingleMarkSheetTranscript = ({
               {toBn(ExamName || '-')} — {ms('markSheet')}
             </span>
           </div>
-          <div className="h-[62px] w-[62px] print:h-[46px] print:w-[46px] shrink-0" />
+          {studentInfoFields?.photo ? <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} /> : <div className="h-[62px] w-[62px] print:h-[46px] print:w-[46px] shrink-0" />}
         </div>
 
         <div className="marksheet-body flex flex-col flex-1 min-h-0">
@@ -3424,6 +3545,8 @@ const SingleMarkSheetTranscript = ({
                     <th style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1 text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 font-bold">{ms('passMark')}</th>
                     <th style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1 text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 font-bold whitespace-nowrap">{ms('highestMark')}</th>
                     <th style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1 text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 font-bold">{ms('obtainedMark')}</th>
+                    {showGrade && <th style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1 text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 font-bold">{ms('grade')}</th>}
+                    {showGrade && <th style={TH_STYLE_TRANSCRIPT} className="border border-[#1e3a8a] px-2 py-1.5 print:py-1 text-[12.5px] ms-fs-12_5 print:text-[11px] ms-pfs-11 font-bold">{ms('point')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -3438,6 +3561,8 @@ const SingleMarkSheetTranscript = ({
                         <td style={cellStyle} className={`border border-slate-300 px-2 py-1.5 ${rowPad} tabular-nums`}>{toBn(item.passMark)}</td>
                         <td style={cellStyle} className={`border border-slate-300 px-2 py-1.5 ${rowPad} tabular-nums`}>{toBn(item.highestMark)}</td>
                         <td style={cellStyle} className={`border border-slate-300 px-2 py-1.5 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.obtainedMark)}</td>
+                        {showGrade && <td style={cellStyle} className={`border border-slate-300 px-2 py-1.5 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.grade)}</td>}
+                        {showGrade && <td style={cellStyle} className={`border border-slate-300 px-2 py-1.5 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.point)}</td>}
                       </tr>
                     );
                   })}
@@ -3447,6 +3572,8 @@ const SingleMarkSheetTranscript = ({
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-300 px-2 py-1.5 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -3552,6 +3679,7 @@ const SingleMarkSheetOrnate = ({
     subjects, totalSubjects, divisionRows, rowPad,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3603,6 +3731,7 @@ const SingleMarkSheetOrnate = ({
               {toBn(instAddress || '-')}
             </p>
           </div>
+          <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
         </div>
 
         <div className="text-center mt-4 print:mt-2 shrink-0">
@@ -3641,7 +3770,8 @@ const SingleMarkSheetOrnate = ({
                     <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('passMark')}</th>
                     <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold whitespace-nowrap">{ms('highestMark')}</th>
                     <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('obtainedMark')}</th>
-                    <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('percentage')}</th>
+                    {showGrade && <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('grade')}</th>}
+                    {showGrade && <th style={TH_STYLE_ORNATE} className="border border-slate-800 px-3 py-2 print:py-1 text-[14px] ms-fs-14 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('point')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -3655,7 +3785,8 @@ const SingleMarkSheetOrnate = ({
                         <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums`}>{toBn(item.passMark)}</td>
                         <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums`}>{toBn(item.highestMark)}</td>
                         <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.obtainedMark)}</td>
-                        <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums`}>{toBn(subjectPercent(item.obtainedMark, item.fullMark))}</td>
+                        {showGrade && <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.grade)}</td>}
+                        {showGrade && <td style={cellStyle} className={`border border-slate-800 px-3 py-2 ${rowPad} tabular-nums font-bold text-[#1d4ed8]`}>{toBn(item.point)}</td>}
                       </tr>
                     );
                   })}
@@ -3665,9 +3796,8 @@ const SingleMarkSheetOrnate = ({
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.passMark)}</td>
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.highestMark)}</td>
                     <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(totals.obtainedMark)}</td>
-                    <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">
-                      {toBn(subjectPercent(totals.obtainedMark, totals.fullMark))}
-                    </td>
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(divisionName)}</td>}
+                    {showGrade && <td style={{ backgroundColor: '#dbeafe', ...EXACT }} className="border border-slate-800 px-3 py-2 print:py-1 tabular-nums">{toBn(averageMark)}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -3784,6 +3914,7 @@ const SingleMarkSheetRoyal = ({
     subjects, totalSubjects, divisionRows, rowPad, rowText,
     studentName, fatherName, motherName, birthDate, rollNumber,
     registration, divisionName, averageMark, averageKey,
+    showGrade,
   } = computeMarkSheetData({ student, examSubjects, examConfig, divisions, lang });
 
   // Every fixed word, digit and date on this sheet goes through the language.
@@ -3860,6 +3991,7 @@ const SingleMarkSheetRoyal = ({
                 {toBn(ExamName || '-')}
               </span>
             </div>
+            <HeaderPhoto student={student} studentInfoFields={studentInfoFields} lang={lang} />
           </div>
         </div>
 
@@ -3937,6 +4069,8 @@ const SingleMarkSheetRoyal = ({
                     <th style={TH_STYLE_ROYAL} className="px-2 py-2 print:py-1 text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('passMark')}</th>
                     <th style={TH_STYLE_ROYAL} className="px-2 py-2 print:py-1 text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold whitespace-nowrap">{ms('highestMark')}</th>
                     <th style={TH_STYLE_ROYAL} className="px-2 py-2 print:py-1 text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('obtainedMark')}</th>
+                    {showGrade && <th style={TH_STYLE_ROYAL} className="px-2 py-2 print:py-1 text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('grade')}</th>}
+                    {showGrade && <th style={TH_STYLE_ROYAL} className="px-2 py-2 print:py-1 text-[13px] ms-fs-13 print:text-[11.5px] ms-pfs-11_5 font-bold">{ms('point')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -3951,6 +4085,8 @@ const SingleMarkSheetRoyal = ({
                         <td style={cellStyle} className={`border-b border-emerald-100 px-2 py-2 ${rowPad} text-[13.5px] ms-fs-13_5 ${rowText} font-bold tabular-nums`}>{toBn(item.passMark)}</td>
                         <td style={cellStyle} className={`border-b border-emerald-100 px-2 py-2 ${rowPad} text-[13.5px] ms-fs-13_5 ${rowText} font-bold tabular-nums`}>{toBn(item.highestMark)}</td>
                         <td style={cellStyle} className={`border-b border-emerald-100 px-2 py-2 ${rowPad} text-[13.5px] ms-fs-13_5 ${rowText} font-bold tabular-nums text-emerald-800`}>{toBn(item.obtainedMark)}</td>
+                        {showGrade && <td style={cellStyle} className={`border-b border-emerald-100 px-2 py-2 ${rowPad} text-[13.5px] ms-fs-13_5 ${rowText} font-bold tabular-nums text-emerald-800`}>{toBn(item.grade)}</td>}
+                        {showGrade && <td style={cellStyle} className={`border-b border-emerald-100 px-2 py-2 ${rowPad} text-[13.5px] ms-fs-13_5 ${rowText} font-bold tabular-nums text-emerald-800`}>{toBn(item.point)}</td>}
                       </tr>
                     );
                   })}
