@@ -1420,6 +1420,13 @@ const useTranslate = () => {
     "After adding, use the edit button in the list below to change any subject separately.": "যুক্ত করার পর নিচের তালিকার এডিট বাটন দিয়ে যেকোনো কিতাবের কন্ডিশন আলাদাভাবে পরিবর্তন করতে পারবেন।",
     "Editing one subject. Changes apply only to this subject.": "একটি কিতাব এডিট করছেন। পরিবর্তন শুধু এই কিতাবেই প্রযোজ্য হবে।",
     "Cancel edit": "এডিট বাতিল",
+
+  "Landing Page": "ল্যান্ডিং পেজ",
+  "Feature List": "ফিচার লিস্ট",
+  "Landing Page Management": "ল্যান্ডিং পেজ ম্যানেজমেন্ট",
+  "Manage Photo, Icon, Title and Content for Landing Page": "ম্যানেজ ফটো, আইকন, টাইটেল অ্যান্ড কনটেন্ট ফর ল্যান্ডিং পেজ",
+
+
   };
 
   return (key) =>

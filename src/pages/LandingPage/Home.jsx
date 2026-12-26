@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import useInView from '../../hooks/LandingPageHooks/useInView';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useGetSoftwareDetailsQuery } from '../../features/userInfo/userInfoQuerySlice';
 import { useGetPublicLandingPagesQuery } from '../../features/Admin/landingPageSlice';
 
@@ -311,7 +311,7 @@ const GuideItem = ({ item, idx, openGuideIndex, setOpenGuideIndex }) => {
             </button>
             <div className={`overflow-hidden transition-all duration-300 ${open ? 'max-h-60 pb-5' : 'max-h-0'}`}>
                 <div className="px-5">
-                    <p className="text-[20px] md:text-[22px] text-slate-600 leading-relaxed border-t border-slate-100 pt-4">{item.a}</p>
+                    <p className="text-[20px] md:text-[22px] text-slate-600 leading-relaxed text-justify border-t border-slate-100 pt-4">{item.a}</p>
                 </div>
             </div>
         </div>
@@ -860,8 +860,24 @@ const Home = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [expandedWhy, setExpandedWhy] = useState(false);
   const [expandedTech, setExpandedTech] = useState(false);
+  const location = useLocation();
   const { data: softwareDetails } = useGetSoftwareDetailsQuery();
   const { data: landingFeatures = [] } = useGetPublicLandingPagesQuery();
+
+  /* Another page can ask for a section by passing { scrollTo: "<id>" } in the
+     router state. The short delay lets the section render and the cards get
+     their height before the page scrolls to it */
+  useEffect(() => {
+    const targetId = location.state?.scrollTo;
+    if (!targetId) return;
+
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [location.state, landingFeatures.length]);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 400);
@@ -1009,7 +1025,11 @@ const Home = () => {
 
       {/* ========== সংক্ষিপ্ত সুবিধাসমূহ (ডাইনামিক — ডিটেইলস পেজে লিংক করা) ========== */}
       {landingFeatures.length > 0 && (
-        <section ref={quickFeaturesRef} className="py-16 md:py-20 px-5 bg-gradient-to-b from-[#eef2ff] via-[#f3f8fc] to-white">
+        <section
+          id="quick-features"
+          ref={quickFeaturesRef}
+          className="scroll-mt-24 py-16 md:py-20 px-5 bg-gradient-to-b from-[#eef2ff] via-[#f3f8fc] to-white"
+        >
           <div className="max-w-7xl mx-auto">
             <div
               className={`text-center mb-10 md:mb-12 ${
@@ -1118,7 +1138,7 @@ const Home = () => {
                 মাদ্রাসার যাবতীয় কাজ <span className="text-primary">এক প্ল্যাটফর্মে</span>
               </h2>
 
-              <p className="mt-4 text-[16px] md:text-[20px] leading-relaxed text-slate-500">
+              <p className="mt-4 text-[16px] md:text-[20px] leading-relaxed text-justify text-slate-500">
                 ভর্তি থেকে ফলাফল, হিসাব-নিকাশ থেকে বোর্ডিং, লাইব্রেরি থেকে এসএমএস নোটিফিকেশন —
                 মাদ্রাসার প্রতিটি কাজ এক জায়গা থেকে সহজ ও স্বয়ংক্রিয়ভাবে পরিচালনা করুন।
               </p>
@@ -1231,7 +1251,7 @@ const Home = () => {
                 <p className="text-[16px] md:text-[20px] font-bold text-white mb-2.5">
                   কম্পিউটার নষ্ট হয়ে গেলে কি ডাটা হারিয়ে যাওয়ার ভয় আছে?
                 </p>
-                <p className="text-[14px] md:text-[18px] leading-relaxed text-white/70">
+                <p className="text-[14px] md:text-[18px] leading-relaxed text-justify text-white/70">
                   সফটওয়্যার নষ্ট হওয়া বা তথ্য কম্পিউটার থেকে চলে যাওয়ার কোন ভয় বা সম্ভাবনা নেই,
                   কারণ এর সকল তথ্য সার্ভারে জমা হয়।
                 </p>
@@ -1241,7 +1261,7 @@ const Home = () => {
                 <p className="text-[16px] md:text-[20px] font-bold text-white mb-2.5">
                   সার্ভার নষ্ট হয়ে গেলে বা ডাটা হারিয়ে যাওয়ার সম্ভাবনা কতটুকু?
                 </p>
-                <p className="text-[14px] md:text-[18px] leading-relaxed text-white/70">
+                <p className="text-[14px] md:text-[18px] leading-relaxed text-justify text-white/70">
                   আমাদের ৩টি সার্ভার ইন্টিগ্রেড করা আছে — একটি সার্ভার মালয়েশিয়াতে, আরেকটি বাংলাদেশে
                   (BDIX-এর জন্য); দুটির মধ্যে Load Balancer ও Failover Cluster করা রয়েছে, একটি সার্ভার ডাউন
                   হলে আরেকটি আপ হয়ে যাবে। ৩য় আরেকটি সার্ভার ওয়েবসাইটে রাখা হয়েছে, যেটা ব্যাকআপের জন্য।

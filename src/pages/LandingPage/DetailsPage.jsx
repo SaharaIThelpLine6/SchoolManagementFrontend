@@ -105,6 +105,14 @@ const DetailsPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [selectedId]);
 
+  /* Goes to the home page and asks it for the quick feature section.
+     navigate(-1) only stepped one entry back in history, which left the
+     browser to guess the scroll position on a page whose height is still
+     changing, so it often landed at the very bottom */
+  const goBackToFeatures = () => {
+    navigate('/', { state: { scrollTo: 'quick-features' } });
+  };
+
   // Falls back to the first entry when no id is given or the id is unknown
   const selected =
     features.find((item) => String(item.ID) === String(selectedId)) || features[0] || null;
@@ -129,7 +137,7 @@ const DetailsPage = () => {
           {isError ? 'তথ্য লোড করা যায়নি, আবার চেষ্টা করুন।' : 'কোনো তথ্য পাওয়া যায়নি।'}
         </p>
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBackToFeatures}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md transition-all"
         >
           ← পেছনে ফিরে যান
@@ -158,16 +166,19 @@ const DetailsPage = () => {
           </div>
         </div>
 
-        {/* The image box always keeps this fixed size. The picture is fitted
-            inside it, so an image made for this ratio fills it exactly and any
-            other image is simply scaled down to fit without being cropped */}
+        {/* The frame keeps the 1100 x 480 shape on every screen, so the hero
+            never grows with the picture. A picture built for that ratio fills
+            it to the pixel; any other one is scaled down inside it, with the
+            hero gradient showing through rather than a dark band.
+            The outline is a ring, not a border: a border would take two pixels
+            off the width and leave a hairline gap down each side */}
         {imageUrl && (
-          <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1340px]">
-            <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-slate-900/40">
+          <div className="relative z-10 mt-4 md:mt-6 mx-auto w-full max-w-[1100px]">
+            <div className="relative w-full aspect-[55/24] rounded-2xl overflow-hidden ring-2 ring-inset ring-white/25 shadow-2xl">
               <img
                 src={imageUrl}
                 alt={selected.Title}
-                className="block w-full h-[300px] md:h-[480px] object-contain"
+                className="block w-full h-full object-contain"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.parentElement.style.display = 'none';
@@ -235,7 +246,7 @@ const DetailsPage = () => {
                   return (
                     <p
                       key={idx}
-                      className="text-[14px] md:text-[20px] text-slate-600 leading-relaxed"
+                      className="text-[14px] md:text-[20px] text-slate-600 leading-relaxed text-justify"
                     >
                       {group.text}
                     </p>
@@ -250,7 +261,7 @@ const DetailsPage = () => {
 
           <div className="mt-10 text-center">
             <button
-              onClick={() => navigate(-1)}
+              onClick={goBackToFeatures}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d4f4a] hover:bg-[#093a36] text-white text-[19px] font-bold shadow-md hover:shadow-lg transition-all"
             >
               ← পেছনে ফিরে যান
