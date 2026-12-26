@@ -557,22 +557,24 @@ const computeMarkSheetData = ({ student, examSubjects, examConfig = {}, division
       const found = divisions.find((d) => Number(d.ID) === Number(dId));
       if (!found) continue;
       const divisionIndex = divisionRows.length;
-      const upper = divisionIndex === 0
-        ? pointUpper
-        : Number(divisionRows[divisionIndex - 1]?.number);
       const lower = Number(dNum ?? 0);
-      const gpa = pointGpas[divisionIndex] ?? 0;
+      // পয়েন্ট ঘর (slot) অনুযায়ী — backend এর মতো: DivisionID1 = 5.00 ... DivisionID7 = 0.00।
+      // আগে সারির ক্রম ধরা হতো, মাঝের কোনো গ্রেড না থাকলে নিচের সব পয়েন্ট এক ঘর সরে যেত।
+      const gpa = pointGpas[i - 1] ?? 0;
       const previousUpper = divisionIndex === 0
         ? pointUpper
         : (Number(divisionRows[divisionIndex - 1]?.number) - 1);
+      // range = শুধু নম্বরের সীমা (100-80), pointRange = সীমা + পয়েন্ট (100-80 = 5.00)
+      const range = `${toLangDigit(previousUpper, lang)}-${toLangDigit(lower, lang)}`;
       divisionRows.push({
         name: getLangValue(found, 'DivisionNames', lang),
         number: lower,
         upper: previousUpper,
         gpa,
         isPointBased: true,
+        range,
         // ভাষা অনুযায়ী অঙ্ক (English হলে 100-80 = 5.00) — আগে সবসময় বাংলা অঙ্ক হতো
-        pointRange: `${toLangDigit(previousUpper, lang)}-${toLangDigit(lower, lang)} = ${toLangDigit(gpa.toFixed(2), lang)}`,
+        pointRange: `${range} = ${toLangDigit(gpa.toFixed(2), lang)}`,
       });
     }
   } else {
@@ -3531,7 +3533,8 @@ const SingleMarkSheetTranscript = ({
                       <tr key={i}>
                         <td className="border border-slate-300 px-2 py-0.5 font-semibold truncate">{item.name}</td>
                         <td className="border border-slate-300 px-2 py-0.5 text-center tabular-nums whitespace-nowrap">
-                          {item.isPointBased ? item.pointRange : `${toBn(totalSubjects)} × ${toBn(item.number)}`}
+                          {/* পয়েন্ট পাশের কলামে আছে — তাই এখানে শুধু সীমা (আগে 100-80 = 5.00, পাশে আবার 5.00) */}
+                          {item.isPointBased ? item.range : `${toBn(totalSubjects)} × ${toBn(item.number)}`}
                         </td>
                         <td className="border border-slate-300 px-2 py-0.5 text-right font-bold tabular-nums">
                           {item.isPointBased ? toBn(Number(item.gpa).toFixed(2)) : toBn(totalSubjects * (Number(item.number) || 0))}
@@ -3832,7 +3835,7 @@ const SingleMarkSheetOrnate = ({
               : divisionRows.map((item, i) => (
                 <span key={i} className="mr-3 inline-block whitespace-nowrap">
                   {item.isPointBased ? (
-                    <>{item.name} = {item.pointRange}</>
+                    <>{item.name} : {item.pointRange}</>
                   ) : (
                     <>{item.name} – {toBn(totalSubjects)} × {toBn(item.number)} = <span className="font-bold">{toBn(totalSubjects * (Number(item.number) || 0))}</span></>
                   )}
