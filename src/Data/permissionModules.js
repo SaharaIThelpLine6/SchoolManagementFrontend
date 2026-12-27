@@ -6,7 +6,7 @@ export const PERMISSION_ACTIONS = [
   { key: 'insert', label: 'যোগ', bit: 2 },
   { key: 'edit', label: 'এডিট', bit: 4 },
   { key: 'delete', label: 'ডিলিট', bit: 8 },
-  { key: 'print', label: 'প্রিন্ট', bit: 16 },
+  // প্রিন্ট এখনো কোথাও যাচাই হয় না (User_Permission এ কলাম নেই), তাই পেজে দেখানো হয় না
 ];
 
 export const PERMISSION_MODULES = [

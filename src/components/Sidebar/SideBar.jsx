@@ -88,9 +88,9 @@ const SideBar = () => {
             ) {
               return hasPermission(permissionsDataList.settings);
             }
-            // নমুনা design: backend যুক্ত না হওয়া পর্যন্ত live-এ শুধু QMMSoft-এর নিজের ইউজার দেখবে
+            // পারমিশন ব্যবস্থাপনা: শুধু অ্যাডমিন (১-৫), backend-এও একই নিয়ম
             if (subItem.name === 'Permission Management') {
-              return import.meta.env.DEV || (typeof permissionType === 'number' && permissionType <= 4);
+              return typeof permissionType === 'number' && permissionType <= 5;
             }
             // শিক্ষকের আইডি কার্ড: শুধু অ্যাডমিন (১-৫), সাধারণ Users পাবে না
             if (subItem.name === 'Teacher ID Card') {

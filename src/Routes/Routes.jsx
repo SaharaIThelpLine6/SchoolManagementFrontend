@@ -219,6 +219,7 @@ import { GenerateSalaryPage } from '../pages/teacher/GenerateSalaryPage';
 import { PaymentsPage } from '../pages/teacher/PaymentsPage';
 import { ProvidentFundPage } from '../pages/teacher/ProvidentFundPage';
 import { TeacherLoanPage } from '../pages/teacher/TeacherLoanPage';
+import { TeacherLeavePage } from '../pages/teacher/TeacherLeavePage';
 import { SalaryIncrementPage } from '../pages/teacher/SalaryIncrementPage';
 import { ReportsPage } from '../pages/teacher/ReportsPage';
 import LiveAttendence from '../pages/LiveAttendence';
@@ -1343,6 +1344,11 @@ const Router = createBrowserRouter([
                 ),
               },
               {
+                // সবাই ঢুকতে পারে: শিক্ষক নিজের আবেদন, অ্যাডমিন সবার (সার্ভার ঠিক করে)
+                path: 'teacher-leave',
+                element: <TeacherLeavePage />,
+              },
+              {
                 path: 'vacation-type',
                 element: (
                   // <RequirePermission permissionId={permissionsDataList.class}>
@@ -1670,7 +1676,6 @@ const Router = createBrowserRouter([
                 ),
               },
               {
-                // নমুনা design, backend এখনো যুক্ত হয়নি
                 path: 'permission-manage',
                 element: <PermissionManage />,
               },

@@ -259,7 +259,7 @@ const AddLoginUsers = () => {
   useEffect(() => {
     setValue(
       "UserName",
-      filteredUser?.UserName ? bnBijoy2Unicode(filteredUser?.UserName) : ""
+      filteredUser?.UserName ? (filteredUser?.UserName) : ""
     );
   }, [filteredUser, setValue]);
 
@@ -273,7 +273,7 @@ const AddLoginUsers = () => {
         IsVerified: u.IsVerified,
         UserAction: u.UserAction,
         LoginName: u.LoginName,
-        Name: u.UserName ? bnBijoy2Unicode(u.UserName) : "N/A",
+        Name: u.UserName ? (u.UserName) : "N/A",
         Type: u.TypeName,
         LoginType: u.PermissionName,
       })),

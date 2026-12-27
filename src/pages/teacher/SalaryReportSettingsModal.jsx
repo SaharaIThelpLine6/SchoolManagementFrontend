@@ -35,7 +35,8 @@ const tidy = (s) => ({
   attendanceDays: clamp(s.attendanceDays, 1, 31),
 });
 
-const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply }) => {
+// picker: কোন কাগজের সেটিংস তা বাছার বোতাম (কাগজ খোলা না থাকলে "শুধু এবার" এর মানে নেই, তাই তখন লুকানো)
+const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply, picker }) => {
   const [draft, setDraft] = useState(settings);
   const [saved, setSaved] = useState(false);
 
@@ -99,6 +100,7 @@ const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply })
         </div>
 
         <div className="space-y-5 p-5">
+          {picker}
           {/* সাধারণ */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
@@ -179,9 +181,9 @@ const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply })
             </div>
           )}
 
-          {id === 'slip' && (
+          {['slip', 'teacher-gatepass', 'teacher-leave'].includes(id) && (
             <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-              <p className="mb-2 text-xs font-semibold text-violet-700">বেতন স্লিপের অপশন</p>
+              <p className="mb-2 text-xs font-semibold text-violet-700">কপির অপশন</p>
               <label className={labelCls}>প্রতি পাতায় কপি</label>
               <select value={Number(draft.slipCopies ?? 2)} onChange={(e) => change({ slipCopies: Number(e.target.value) })} className={inputCls}>
                 <option value={2}>২ কপি — শিক্ষকের কপি + অফিস কপি (A4 এর অর্ধেকে)</option>
@@ -228,9 +230,11 @@ const SalaryReportSettingsModal = ({ open, onClose, report, settings, onApply })
           <button type="button" onClick={handleReset} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
             আগের অবস্থায় ফেরান
           </button>
-          <button type="button" onClick={handleApply} className="h-10 rounded-lg border border-violet-300 bg-violet-50 px-4 text-sm font-medium text-violet-700 hover:bg-violet-100">
-            শুধু এবার দেখান
-          </button>
+          {!picker && (
+            <button type="button" onClick={handleApply} className="h-10 rounded-lg border border-violet-300 bg-violet-50 px-4 text-sm font-medium text-violet-700 hover:bg-violet-100">
+              শুধু এবার দেখান
+            </button>
+          )}
           <button type="button" onClick={handleSave} className="h-10 rounded-lg bg-violet-600 px-5 text-sm font-semibold text-white hover:bg-violet-700">
             এই রিপোর্টের জন্য সংরক্ষণ
           </button>
