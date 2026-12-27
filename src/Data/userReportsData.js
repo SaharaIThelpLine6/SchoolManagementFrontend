@@ -95,9 +95,13 @@ export const resultReports = [
     ReportID: 7,
     ReportName: '7. জামাত পরিবর্তনের পর ফলাফল ভিত্তিক হাজিরা খাতা',
   },
+  // {
+  //   ReportID: 8,
+  //   ReportName: '8. কাস্টম যৌথ ফলাফল',
+  // },
   {
-    ReportID: 8,
-    ReportName: '8. কাস্টম যৌথ ফলাফল',
+    ReportID: 9,
+    ReportName: '৮. শিক্ষকের কিতাব রিপোর্ট',
   },
 ];
 export const resultReportsOld = [
@@ -161,6 +165,13 @@ export const language = [
   { id: 1, name: 'বাংলা' },
   { id: 2, name: 'আরবী' },
 ];
+// ফলাফল রিপোর্ট পেজের ভাষা (state.auth.resultLanguageId): 1 = বাংলা, 2 = আরবী, 3 = ইংরেজি
+export const resultReportLanguages = [
+  { id: 1, name: 'বাংলা' },
+  { id: 2, name: 'আরবী' },
+  { id: 3, name: 'ইংরেজি' },
+];
+// মার্কশিট পেজের ভাষা (MarkSheetConfig.js এর LANG_ID_TO_CODE): 2 = ইংরেজি, 3 = আরবী
 export const languageResultReport = [
   { id: 1, name: 'বাংলা' },
   { id: 2, name: 'ইংরেজি' },

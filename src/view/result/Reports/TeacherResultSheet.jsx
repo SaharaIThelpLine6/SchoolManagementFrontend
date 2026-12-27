@@ -5,6 +5,7 @@ import { useGetInstitutionInfoQuery } from "../../../features/settings/settingsQ
 import bnBijoy2Unicode from "../../../utils/conveter";
 import { Buffer } from "buffer";
 import ScaledPreview from "../../../components/ScaledPreview";
+import { buildConditionItems, calcConditionRow, paginateConditionItems } from "./teacherConditionRows";
 
 /* ═══════════════════════════════════════════════════════════
    LANGUAGE
@@ -17,14 +18,17 @@ const LANGUAGE_ID_MAP = { 1: "bn", 2: "ar", 3: "en" };
 const TRANSLATIONS = {
   bn: {
     title: "শিক্ষক ভিত্তিক ফলাফল",
+    compactTitle: "শিক্ষক পরিপ্রেক্ষিতে ফলাফল",
     sl: "ক্রমিক",
     className: "শ্রেণি",
+    subClassName: "সাব ক্লাস",
     subject: "বিষয়",
     fullMarks: "পূর্ণমান",
     passMarks: "পাসমার্ক",
     examinees: "পরীক্ষার্থী",
     fail: "ফেল",
     passRate: "পাসের হার",
+    total: "মোট",
     grandTotal: "সর্বমোট",
     subjectsCount: "টি বিষয়",
     principalTitle: "মুহতামিম সাহেব",
@@ -34,14 +38,17 @@ const TRANSLATIONS = {
   },
   en: {
     title: "Teacher-wise Result",
+    compactTitle: "Teacher-wise Result",
     sl: "SL",
     className: "Class",
+    subClassName: "Sub Class",
     subject: "Subject",
     fullMarks: "Full Marks",
     passMarks: "Pass Marks",
     examinees: "Examinees",
     fail: "Fail",
     passRate: "Pass Rate",
+    total: "Total",
     grandTotal: "Grand Total",
     subjectsCount: " subjects",
     principalTitle: "Principal",
@@ -51,14 +58,17 @@ const TRANSLATIONS = {
   },
   ar: {
     title: "النتيجة حسب المعلم",
+    compactTitle: "النتيجة حسب المعلم",
     sl: "م",
     className: "الصف",
+    subClassName: "الصف الفرعي",
     subject: "المادة",
     fullMarks: "الدرجة الكاملة",
     passMarks: "درجة النجاح",
     examinees: "الممتحنون",
     fail: "الراسبون",
     passRate: "نسبة النجاح",
+    total: "المجموع",
     grandTotal: "المجموع الكلي",
     subjectsCount: " مواد",
     principalTitle: "المدير",
@@ -116,6 +126,9 @@ const bg = (color) => ({
   boxShadow: `inset 0 0 0 1000px ${color}`,
 });
 
+// স্ক্রিনে ফন্ট আসে DefaultLayout থেকে, কিন্তু প্রিন্ট পোর্টাল তার বাইরে (body-তে) — তাই এখানেই বলে দেওয়া
+const SHEET_FONT = "SolaimanLipiNormal, serif";
+
 const PAGE_W = 1080;
 const PAGE_H = 750;
 const ROW_H = 28;
@@ -127,6 +140,9 @@ const THEAD_H = 40;
 const SIGNATURE_H = 130;
 const PAGE_FOOTER_RESERVE = 20;
 const SAFETY = 10;
+/* compact: সারির উচ্চতা ঠিক ROW_H, তাই বাড়তি জায়গা প্রায় লাগে না; জায়গা কম হলে ছোট স্বাক্ষর */
+const COMPACT_SAFETY = 4;
+const SMALL_SIGNATURE_H = 76;
 
 /* ── প্রিন্ট: A4 landscape, margin 5mm ── */
 const PRINT_MARGIN_MM = 5;
@@ -139,7 +155,9 @@ const PRINT_OUT_H = Math.floor(PAGE_H * PRINT_SCALE);
 /* ═══════════════════════════════════════════════════════════
    MAIN COMPONENT
    ═══════════════════════════════════════════════════════════ */
-export default function TeacherResultSheet({ reportData }) {
+// compact (Report 9): পূর্ণমান, পাসমার্ক ও পাসের হার কলাম ছাড়া, শ্রেণির হেডিং "সাব ক্লাস",
+// আর ডিভিশন কলাম সাব ক্লাসের নিজস্ব কন্ডিশন অনুযায়ী (আলাদা হলে নতুন হেডিং)
+export default function TeacherResultSheet({ reportData, compact = false, showPercent = true }) {
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
   const [logo, setLogo] = useState(null);
   const [principal, setPrincipal] = useState(null);
@@ -245,10 +263,13 @@ export default function TeacherResultSheet({ reportData }) {
     () =>
       teachers.map((tch) => ({
         ...tch,
-        rows: (tch.rows || []).map((r) => ({ ...r, calc: calcRow(r) })),
+        rows: (tch.rows || []).map((r) => ({
+          ...r,
+          calc: compact ? calcConditionRow(r, isFailDivision) : calcRow(r),
+        })),
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [teachers, failIds]
+    [teachers, failIds, compact]
   );
 
   /* ── যে ডিভিশনগুলো কোনো সারির রুলে আছে (ফেল ডিভিশন বাদ) — কলাম হিসেবে ── */
@@ -282,6 +303,7 @@ export default function TeacherResultSheet({ reportData }) {
 
   /* ── আইটেম লিস্ট: শিক্ষকের হেডার + সারি + সর্বমোট ── */
   const items = useMemo(() => {
+    if (compact) return buildConditionItems(teachersView);
     const list = [];
     teachersView.forEach((tch) => {
       list.push({ type: "teacher", teacher: tch });
@@ -289,12 +311,24 @@ export default function TeacherResultSheet({ reportData }) {
     });
     if (list.length) list.push({ type: "total" });
     return list;
-  }, [teachersView]);
+  }, [teachersView, compact]);
+
+  const maxDivisions = Math.max(1, ...items.map((it) => it.calc?.columns.length || 0));
 
   /* ── পেজিনেশন ── */
-  const pages = useMemo(() => {
+  const { pages, smallSign } = useMemo(() => {
+    if (compact) {
+      const body = PAGE_H - PAGE_PAD_V - COMPACT_SAFETY;
+      return paginateConditionItems(items, {
+        firstRows: (body - HEADER_BLOCK_H) / ROW_H,
+        nextRows: body / ROW_H,
+        signRows: SIGNATURE_H / ROW_H,
+        smallSignRows: SMALL_SIGNATURE_H / ROW_H,
+      });
+    }
+
     const n = items.length;
-    if (!n) return [[]];
+    if (!n) return { pages: [[]], smallSign: false };
 
     const avail = (isFirst, withSig) =>
       PAGE_H -
@@ -327,8 +361,8 @@ export default function TeacherResultSheet({ reportData }) {
       chunks.push(items.slice(i, i + take));
       i += take;
     }
-    return chunks;
-  }, [items]);
+    return { pages: chunks, smallSign: false };
+  }, [items, compact]);
 
   /* ── Styles ── */
   const th = {
@@ -362,7 +396,8 @@ export default function TeacherResultSheet({ reportData }) {
     paddingInlineStart: "8px",
   };
 
-  const colCount = 8 + divisionColumns.length; // sl, class, subject, full, pass, examinees + divisions + fail + rate
+  // sl, class, subject, [full, pass], examinees + divisions + fail + [rate]
+  const colCount = compact ? 5 + maxDivisions : 8 + divisionColumns.length;
 
   /* ── Header Block ── */
   const renderHeaderBlock = () => (
@@ -380,7 +415,7 @@ export default function TeacherResultSheet({ reportData }) {
     >
       <div style={{ width: "120px", display: "flex", justifyContent: "center" }}>
         {logo ? (
-          <img src={logo} alt="Logo" style={{ maxHeight: "80px", objectFit: "contain" }} />
+          <img src={logo} alt="Logo" style={{ maxHeight: compact ? "60px" : "80px", objectFit: "contain" }} />
         ) : (
           <div
             style={{
@@ -394,13 +429,12 @@ export default function TeacherResultSheet({ reportData }) {
       </div>
 
       <div style={{ textAlign: "center", flex: 1 }}>
-        <h1
+        <h1 className="font-SolaimanLipi"
           style={{
             fontSize: "22px",
             fontWeight: 800,
             margin: 0,
             color: C.text,
-            fontFamily: "serif",
           }}
         >
           {institutionName}
@@ -421,7 +455,7 @@ export default function TeacherResultSheet({ reportData }) {
             backgroundColor: "#fff",
           }}
         >
-          {t.title}
+          {compact ? t.compactTitle : t.title}
         </div>
       </div>
 
@@ -449,6 +483,61 @@ export default function TeacherResultSheet({ reportData }) {
       </tr>
     </thead>
   );
+
+  /* ── compact: সারির নিজের কন্ডিশনের ডিভিশন সেল; কলাম কম হলে শেষেরটা বাকি জায়গা নেয় ── */
+  const renderConditionCells = (Cell, style, values) => {
+    const cells = values.length ? values : ["—"];
+    return cells.map((value, i) => (
+      <Cell
+        key={i}
+        colSpan={i === cells.length - 1 ? maxDivisions - cells.length + 1 : 1}
+        style={style}
+      >
+        {value}
+      </Cell>
+    ));
+  };
+
+  // উচ্চতা ঠিক ROW_H, যাতে পেজ ভাগের হিসাব মেলে
+  const headCell = { ...th, padding: "0 6px", height: `${ROW_H}px`, lineHeight: `${ROW_H - 2}px` };
+
+  const renderConditionHead = (calc, key) => (
+    <tr key={key} style={{ height: `${ROW_H}px` }}>
+      <th style={{ ...headCell, width: "1%" }}>{t.sl}</th>
+      <th style={headCell}>{t.subClassName}</th>
+      <th style={headCell}>{t.subject}</th>
+      <th style={{ ...headCell, width: "1%" }}>{t.examinees}</th>
+      {renderConditionCells("th", { ...headCell, minWidth: "50px" }, calc.columns.map(divisionLabel))}
+      <th style={{ ...headCell, width: "1%" }}>
+        {calc.failColumns.map(divisionLabel).join(" / ") || t.fail}
+      </th>
+    </tr>
+  );
+
+  // সংখ্যা + ওই সারির পরীক্ষার্থীর শতকরা হার: "২৭(৫৫.১০%)"; শূন্য হলে শুধু "০"
+  const withPercent = (count, examinees) =>
+    showPercent && count > 0 && examinees > 0
+      ? `${num(count)}(${num(((count / examinees) * 100).toFixed(2))}%)`
+      : num(count);
+  // শতকরা সহ লেখা লম্বা, তাই একটু ছোট ফন্ট ও কম প্যাডিং
+  const percentCell = showPercent ? { fontSize: "11px", padding: "0 4px" } : {};
+
+  // "মোট" ও "সর্বমোট" সারি: পরীক্ষার্থী ও প্রতিটি ডিভিশন কলাম বরাবর যোগফল
+  const renderConditionTotal = (calc, key, label) => {
+    const cell = { ...td, fontWeight: 800, ...bg(C.soft) };
+    return (
+      <tr key={key} style={{ height: `${ROW_H}px` }}>
+        <td colSpan={3} style={cell}>{label}</td>
+        <td style={cell}>{num(calc.examinees)}</td>
+        {renderConditionCells(
+          "td",
+          { ...cell, ...percentCell },
+          calc.counts.map((c) => withPercent(c, calc.examinees))
+        )}
+        <td style={{ ...cell, ...percentCell }}>{withPercent(calc.fail, calc.examinees)}</td>
+      </tr>
+    );
+  };
 
   /* ── Rows ── */
   const renderTeacherRow = (tch, key) => {
@@ -485,18 +574,22 @@ export default function TeacherResultSheet({ reportData }) {
         <td style={td}>{num(idx + 1)}</td>
         <td style={textCell}>{className}</td>
         <td style={{ ...textCell, fontWeight: 500 }}>{subjectName}</td>
-        <td style={td}>{num(row.maxNumber)}</td>
-        <td style={td}>{num(row.passNumber)}</td>
+        {!compact && <td style={td}>{num(row.maxNumber)}</td>}
+        {!compact && <td style={td}>{num(row.passNumber)}</td>}
         <td style={{ ...td, fontWeight: 700 }}>{num(examinees)}</td>
-        {divisionColumns.map((d) => (
-          <td key={d.id} style={td}>{num(counts[Number(d.id)] || 0)}</td>
-        ))}
-        <td style={td}>{num(fail)}</td>
-        <td style={{ ...td, fontWeight: 700 }}>{num(rate.toFixed(2))}%</td>
+        {compact
+          ? renderConditionCells("td", { ...td, ...percentCell }, counts.map((c) => withPercent(c, examinees)))
+          : divisionColumns.map((d) => (
+            <td key={d.id} style={td}>{num(counts[Number(d.id)] || 0)}</td>
+          ))}
+        {compact
+          ? <td style={{ ...td, ...percentCell }}>{withPercent(fail, examinees)}</td>
+          : <td style={td}>{num(fail)}</td>}
+        {!compact && <td style={{ ...td, fontWeight: 700 }}>{num(rate.toFixed(2))}%</td>}
       </tr>
     );
   };
-
+//  
   const renderTotalRow = (key) => (
     <tr key={key} style={{ height: `${ROW_H}px` }}>
       <td
@@ -517,12 +610,13 @@ export default function TeacherResultSheet({ reportData }) {
   );
 
   /* ── Signature ── */
+  const signLine = smallSign ? { lineHeight: "16px" } : {};
   const renderSignature = () => (
     <div
       className="signature-section"
       style={{
         marginTop: "auto",
-        paddingTop: "30px",
+        paddingTop: smallSign ? "8px" : "30px",
         display: "flex",
         justifyContent: "flex-end",
       }}
@@ -533,13 +627,13 @@ export default function TeacherResultSheet({ reportData }) {
             <img
               src={principal}
               alt="signature"
-              style={{ height: "40px", marginBottom: "5px" }}
+              style={smallSign ? { height: "28px" } : { height: "40px", marginBottom: "5px" }}
             />
           </div>
         )}
         <div style={{ borderTop: "1px dashed #000", width: "160px", margin: "0 auto" }} />
-        <p style={{ margin: "4px 0 0", fontSize: "12px", fontWeight: 700 }}>{t.principalTitle}</p>
-        <p style={{ margin: "2px 0 0", fontSize: "12px" }}>
+        <p style={{ margin: "4px 0 0", fontSize: "12px", fontWeight: 700, ...signLine }}>{t.principalTitle}</p>
+        <p style={{ margin: "2px 0 0", fontSize: "12px", ...signLine }}>
           {t.date}: {dateText}
         </p>
       </div>
@@ -550,7 +644,7 @@ export default function TeacherResultSheet({ reportData }) {
   const renderPage = (pageItems, isFirst, isLast) => {
     const first = pageItems[0];
     // পেজ শুরুতে সারি থাকলে (শিক্ষকের হেডার ছাড়া) শিক্ষকের নাম আবার দেখাও
-    const needsContinuation = !isFirst && first && first.type === "row";
+    const needsContinuation = !isFirst && ["row", "head", "subtotal"].includes(first?.type);
 
     return (
       <>
@@ -564,10 +658,15 @@ export default function TeacherResultSheet({ reportData }) {
             flexShrink: 0,
           }}
         >
-          {renderTableHead()}
+          {!compact && renderTableHead()}
           <tbody>
             {needsContinuation && renderTeacherRow(first.teacher, "cont")}
+            {compact && needsContinuation && first.type !== "head" &&
+              renderConditionHead(first.row?.calc || first.calc, "cont-head")}
             {pageItems.map((it, i) => {
+              if (it.type === "head") return renderConditionHead(it.calc, `h-${i}`);
+              if (it.type === "subtotal") return renderConditionTotal(it.calc, `s-${i}`, t.total);
+              if (it.type === "grandTotal") return renderConditionTotal(it.calc, `gt-${i}`, t.grandTotal);
               if (it.type === "teacher") return renderTeacherRow(it.teacher, `t-${i}`);
               if (it.type === "total") return renderTotalRow(`total-${i}`);
               return renderSubjectRow(it.teacher, it.row, it.idx, `r-${i}`);
@@ -582,6 +681,7 @@ export default function TeacherResultSheet({ reportData }) {
 
   const pageBox = {
     position: "relative",
+    fontFamily: SHEET_FONT,
     width: `${PAGE_W}px`,
     minHeight: `${PAGE_H}px`,
     boxSizing: "border-box",

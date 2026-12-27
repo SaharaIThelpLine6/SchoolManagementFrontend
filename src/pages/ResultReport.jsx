@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import Loading from '../components/Loading/Loading';
 import useTranslate from '../utils/Translate';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import DefaultSelect from '../components/Forms/DefaultSelect';
-import { languageResultReport, resultReports } from '../Data/userReportsData';
+import { resultReportLanguages, resultReports } from '../Data/userReportsData';
 import { useGetClassListQuery } from '../features/class/classQuerySlice';
 import {
   useGetExamFilterExamsQuery,
@@ -35,7 +35,11 @@ const REPORT_REQUIRED = {
   6: ['session_id', 'exam_id', 'subclass_id'],
   7: ['session_id', 'exam_id', 'subclass_id'],
   8: ['session_id', 'exam_id', 'subclass_id'],
+  9: ['session_id', 'exam_id'],
 };
+
+// ✅ Report 9 (শিক্ষকের কিতাব রিপোর্ট) API থেকে Report 5 এর ডেটাই নেয়, শুধু শিট ও ফিল্টার আলাদা
+const API_REPORT_ID = { 9: 5 };
 
 // ✅ যেসব রিপোর্টে আবাসিক ফিল্টার চলবে
 const RESIDENTIAL_REPORTS = [1, 2, 6, 7, 8];
@@ -68,6 +72,27 @@ const isSpecificResidential = (v) => {
   return Number.isFinite(n) && n > 0 && n !== RESIDENTIAL_ALL_ID;
 };
 
+// ✅ Report 9: ভাষা অনুযায়ী নাম (1 = বাংলা, 2 = العربية, 3 = English), না থাকলে অন্য ভাষার নাম
+const pickName = (languageId, bn, en, ar) => {
+  const order = { 2: [ar, bn, en], 3: [en, bn, ar] }[Number(languageId)] || [bn, en, ar];
+  return order.find((v) => typeof v === 'string' && v.trim() !== '')?.trim() || '';
+};
+
+// ✅ Report 9: শতকরা হার দেখানো/লুকানো — পছন্দটা এই ব্রাউজারে মনে রাখা হয়
+const LS_SHOW_PERCENT = 'teacherReportShowPercent';
+const loadShowPercent = () => {
+  try {
+    return localStorage.getItem(LS_SHOW_PERCENT) !== '0';
+  } catch {
+    return true;
+  }
+};
+
+const sameId = (a, b) => String(a) === String(b);
+
+// ✅ ডুপ্লিকেট বাদ দিয়ে নাম অনুযায়ী সাজানো dropdown option
+const toOptions = (list) => [...new Map(list.map((o) => [String(o.id), { ...o, name: o.name || `#${o.id}` }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'bn'));
+
 const ResultReport = () => {
   const translate = useTranslate();
   const dispatch = useDispatch();
@@ -93,6 +118,18 @@ const ResultReport = () => {
   const RDID = useWatch({ control, name: 'RDID' });
   const languageFormValue = useWatch({ control, name: 'LanguageID' });
   const statusID = useWatch({ control, name: 'StatusID' });
+  // ✅ Report 9 এর ফিল্টার (খালি = সকল)
+  const teacherID = useWatch({ control, name: 'TeacherID' });
+  const teacherSubClassID = useWatch({ control, name: 'TeacherSubClassID' });
+  const [showPercent, setShowPercent] = useState(loadShowPercent);
+  const handleShowPercent = (checked) => {
+    setShowPercent(checked);
+    try {
+      localStorage.setItem(LS_SHOW_PERCENT, checked ? '1' : '0');
+    } catch {
+      // localStorage বন্ধ থাকলে শুধু মনে রাখা হবে না
+    }
+  };
   const [jointExamIDs, setJointExamIDs] = useState([]);
   const [jointRankingMode, setJointRankingMode] = useState('auto');
 
@@ -153,6 +190,15 @@ const ResultReport = () => {
     setJointRankingMode('auto');
   }, [subClassID]);
 
+  // ✅ Report 9: রিপোর্ট/পরীক্ষা/শিক্ষক বদলালে তার নিচের ফিল্টারগুলো রিসেট
+  useEffect(() => {
+    setValue('TeacherID', '');
+  }, [selectedReportID, setValue]);
+
+  useEffect(() => {
+    setValue('TeacherSubClassID', '');
+  }, [selectedReportID, sessionID, examID, teacherID, setValue]);
+
   const queryParams = (() => {
     if (!selectedReportID) return null;
 
@@ -161,7 +207,7 @@ const ResultReport = () => {
     if (!required) return null;
 
     const params = {
-      report_data: selectedReportID,
+      report_data: API_REPORT_ID[rid] ?? selectedReportID,
       session_id: sessionID,
       exam_id: examID,
       ...(SUBCLASS_REPORTS.includes(rid) ? { subclass_id: subClassID } : {}),
@@ -195,6 +241,45 @@ const ResultReport = () => {
 
   // console.log(reportData, "reportData")
 
+  // ✅ Report 9: API সব শিক্ষকের ডেটা একসাথে দেয়, তাই ফিল্টার এখানেই হয় (নতুন request লাগে না)
+  const teacherFilter = useMemo(() => {
+    const all =
+      Number(reportData?.reportid) === 5 && Array.isArray(reportData?.teachers)
+        ? reportData.teachers
+        : [];
+
+    const byTeacher = isEmpty(teacherID)
+      ? all
+      : all.filter((tch) => sameId(tch.teacherID, teacherID));
+    const teacherRows = byTeacher.flatMap((tch) => tch.rows || []);
+    const matchClass = (row) =>
+      isEmpty(teacherSubClassID) || sameId(row.subClassID, teacherSubClassID);
+
+    return {
+      teacherOptions: toOptions(
+        all.map((tch) => ({
+          id: tch.teacherID,
+          name: pickName(resultLanguageId, tch.teacherName, tch.teacherNameEn, tch.teacherNameAr),
+        }))
+      ),
+      classOptions: toOptions(
+        teacherRows.map((row) => ({
+          id: row.subClassID,
+          name: pickName(resultLanguageId, row.subClassName, row.subClassNameEn, row.subClassNameAr),
+        }))
+      ),
+      reportData: {
+        ...reportData,
+        teachers: byTeacher
+          .map((tch) => ({
+            ...tch,
+            rows: (tch.rows || []).filter((row) => matchClass(row)),
+          }))
+          .filter((tch) => tch.rows.length > 0),
+      },
+    };
+  }, [reportData, teacherID, teacherSubClassID, resultLanguageId]);
+
   const shouldShowFields = (fieldName) => {
     switch (Number(selectedReportID)) {
       case 1:
@@ -213,6 +298,8 @@ const ResultReport = () => {
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'Status'].includes(fieldName);
       case 8:
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'JointExams'].includes(fieldName);
+      case 9:
+        return ['ReportID', 'SessionID', 'ExamID', 'TeacherFilters', "LAN"].includes(fieldName);
       default:
         return false;
     }
@@ -313,6 +400,15 @@ const ResultReport = () => {
         return <SubjectWiseResultSheet {...props} />;
       case 5:
         return <TeacherResultSheet {...props} />;
+      case 9:
+        return (
+          <TeacherResultSheet
+            {...props}
+            reportData={teacherFilter.reportData}
+            compact
+            showPercent={showPercent}
+          />
+        );
       case 6:
         return <SubjectAttendanceSheet {...props} />;
       case 7:
@@ -415,7 +511,7 @@ const ResultReport = () => {
 
             <div
               className={`${filtersOpen ? 'grid' : 'hidden'} lg:grid mt-3 gap-3 items-end
-                grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6`}
+                grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${shouldShowFields('TeacherFilters') ? 'xl:grid-cols-7' : 'xl:grid-cols-6'}`}
             >
               <div className="min-w-0">
                 <DefaultSelect
@@ -516,6 +612,35 @@ const ResultReport = () => {
                   />
                 </div>
               )}
+              {/* ✅ Report 9: শিক্ষক ও সাব ক্লাস (রিপোর্ট লোড হলে চালু হয়) */}
+              {shouldShowFields('TeacherFilters') && (
+                <>
+                  <div className="min-w-0">
+                    <DefaultSelect
+                      label={translate('Teacher')}
+                      nameField="name"
+                      registerKey="TeacherID"
+                      valueField="id"
+                      options={showReport ? teacherFilter.teacherOptions : []}
+                      require={false} // খালি = সকল
+                      defaultValue="সকল শিক্ষক"
+                      disabled={!showReport}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <DefaultSelect
+                      label={translate('Sub Class')}
+                      nameField="name"
+                      registerKey="TeacherSubClassID"
+                      valueField="id"
+                      options={showReport ? teacherFilter.classOptions : []}
+                      require={false} // খালি = সকল
+                      defaultValue="সকল সাব ক্লাস"
+                      disabled={!showReport}
+                    />
+                  </div>
+                </>
+              )}
               {shouldShowFields('LAN') && (
                 <div className="min-w-0">
                   <DefaultSelect
@@ -523,11 +648,22 @@ const ResultReport = () => {
                     nameField="name"
                     registerKey="LanguageID"
                     valueField="id"
-                    options={languageResultReport}
+                    options={resultReportLanguages}
                     type="number"
                   // require="This Field is required"
                   />
                 </div>
+              )}
+              {shouldShowFields('TeacherFilters') && (
+                <label className="min-w-0 h-11 flex items-center gap-2 px-3 rounded-lg border border-gray-300 bg-white hover:border-gray-400 cursor-pointer select-none font-SolaimanLipi text-sm font-bold text-black">
+                  <input
+                    type="checkbox"
+                    checked={showPercent}
+                    onChange={(e) => handleShowPercent(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                  />
+                  শতকরা হার (%)
+                </label>
               )}
 
             </div>
