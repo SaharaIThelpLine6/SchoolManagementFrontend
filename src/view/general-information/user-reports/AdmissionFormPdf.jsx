@@ -194,6 +194,11 @@ const AdmissionFormPdf = ({ student, admissionStatus, SubClassID, SessionID }) =
   const policeStation = conv(student?.PoliceStationName);
   const district = conv(student?.PermanentDistrictName);
 
+  const transientVill = conv(student?.TransientVill);
+  const transientPost = conv(student?.TransientPost);
+  const transientThana = conv(student?.TransientPoliceStationName);
+  const transientDistrict = conv(student?.TransientDistrictName);
+
   return (
     <>
       <style>
@@ -524,19 +529,19 @@ const AdmissionFormPdf = ({ student, admissionStatus, SubClassID, SessionID }) =
             <div className="af-row" style={{ padding: "4px 8px", alignItems: "center", fontSize: "16px" }}>
               <span className="af-label" style={{ width: "75px" }}>গ্রাম/মহল্লা</span>
               <span style={{ width: "8px", textAlign: "center" }}>:</span>
-              <span style={{ width: "90px", paddingLeft: "4px" }}></span>
+              <span style={{ width: "90px", paddingLeft: "4px" }}>{transientVill}</span>
               <span className="af-label" style={{ width: "40px", paddingLeft: "8px" }}>থানা</span>
               <span style={{ width: "8px", textAlign: "center" }}>:</span>
-              <span style={{ flex: 1, paddingLeft: "4px" }}></span>
+              <span style={{ flex: 1, paddingLeft: "4px" }}>{transientThana}</span>
             </div>
 
             <div className="af-row" style={{ padding: "0 8px 4px 8px", alignItems: "center", fontSize: "16px" }}>
               <span className="af-label" style={{ width: "75px" }}>ডাক</span>
               <span style={{ width: "8px", textAlign: "center" }}>:</span>
-              <span style={{ width: "90px", paddingLeft: "4px" }}></span>
+              <span style={{ width: "90px", paddingLeft: "4px" }}>{transientPost}</span>
               <span className="af-label" style={{ width: "40px", paddingLeft: "8px" }}>জেলা</span>
               <span style={{ width: "8px", textAlign: "center" }}>:</span>
-              <span style={{ flex: 1, paddingLeft: "4px" }}></span>
+              <span style={{ flex: 1, paddingLeft: "4px" }}>{transientDistrict}</span>
             </div>
           </div>
         </div>
@@ -646,7 +651,7 @@ const AdmissionFormPdf = ({ student, admissionStatus, SubClassID, SessionID }) =
           <span className="af-section-label !text-base">প্রদেয় টাকার পরিমাণ</span>
         </div>
         <div className="af-row" style={{ marginTop: "2px", border: "1px solid #000", fontSize: "16px" }}>
-          {["ভর্তি ফ্রি :", "মাসিক বেতন :", "আবাসিক ফ্রি :", "অন্যান্য ফ্রি :"].map(
+          {["ভর্তি ফি :", "মাসিক বেতন :", "আবাসিক ফি :", "অন্যান্য ফি :"].map(
             (label, i) => (
               <div
                 key={i}

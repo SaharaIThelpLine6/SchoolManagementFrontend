@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 import { setPageName } from "../../../features/auth/authSlice";
 import SortableTable from "../../../components/Tables/SortableTable";
 import useTranslate from "../../../utils/Translate";
+import { toEnglishDigits } from "../../../helper/mobileNumber";
 import Input from "../../../components/Input/Input";
 import SvgIcon from "../../../components/icons/SvgIcon";
 import DefaultPagination from "../../../components/Pagination/DefaultPagination";
@@ -42,7 +43,7 @@ const OthersTable = ({ pageTitle, setMobileNumbers, mobileNumbers }) => {
   // Handle mobile number input change
   const handleMobileChange = (index, value) => {
     // Allow only numbers and limit to 11 characters
-    const cleanedValue = value.replace(/\D/g, "").substring(0, 11);
+    const cleanedValue = toEnglishDigits(value).replace(/\D/g, "").substring(0, 11);
 
     const newNumbers = [...mobileNumbers];
     newNumbers[index] = cleanedValue;

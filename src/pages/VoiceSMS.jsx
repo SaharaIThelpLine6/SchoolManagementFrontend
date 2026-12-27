@@ -19,6 +19,7 @@ import {
 } from '../features/sms/smsSlice';
 import { clearAllUsersData, clearParentsData } from '../features/student/studentSlice';
 import { setPageName } from '../features/auth/authSlice';
+import { mobileOf, toEnglishDigits, toSmsNumber } from '../helper/mobileNumber';
 import VoiceRecording from '../components/VoiceRecording';
 
 // voice_sms_README.md 4.6: "Send voice call — Coming soon".
@@ -185,7 +186,7 @@ const VoiceSMS = ({ pageTitle }) => {
   };
 
   const handleMobileChange = (event) => {
-    const value = event.target.value.replace(/\D/g, '').substring(0, 11);
+    const value = toEnglishDigits(event.target.value).replace(/\D/g, '').substring(0, 11);
     setMobileNumbers([value]);
     setMobileError(value && !isValidMobile(value) ? translate('Invalid mobile number. Must start with 013, 014, 015, 016, 017, 018, or 019') : '');
   };
@@ -200,13 +201,13 @@ const VoiceSMS = ({ pageTitle }) => {
 
   const getReceivers = () => {
     if (selectedRecipient === 'single') return mobileNumbers;
-    if (selectedRecipient === 'guardian') return parentsData.map((student) => student.Mobile1);
-    if (selectedRecipient === 'all_users') return allUsers.map((user) => user.Mobile1);
+    if (selectedRecipient === 'guardian') return parentsData.map(mobileOf);
+    if (selectedRecipient === 'all_users') return allUsers.map(mobileOf);
     return othersMobileNumbers;
   };
 
   const handleSend = async () => {
-    const receivers = [...new Set(getReceivers().filter(isValidMobile))];
+    const receivers = [...new Set(getReceivers().map(toSmsNumber).filter(Boolean))];
     if (!audioUrl) {
       Swal.fire({ icon: 'warning', title: 'আগে ভয়েস রেকর্ড করে সেভ করুন' });
       return;
