@@ -14,6 +14,7 @@ const useTranslate = () => {
     'Book List': 'বুক লিস্ট',
     'Surname Entry': 'পদবী এন্ট্রি',
     'List of Candidates': 'পরীক্ষার্থীর তালিকা',
+    'Teacher gate pass and leave': 'শিক্ষকদের গেইটপাশ ও ছুটি',
     Status: 'স্ট্যাটাস',
     Reset: 'রিসেট',
     Delete: 'ডিলিট',
@@ -1421,10 +1422,10 @@ const useTranslate = () => {
     "Editing one subject. Changes apply only to this subject.": "একটি কিতাব এডিট করছেন। পরিবর্তন শুধু এই কিতাবেই প্রযোজ্য হবে।",
     "Cancel edit": "এডিট বাতিল",
 
-  "Landing Page": "ল্যান্ডিং পেজ",
-  "Feature List": "ফিচার লিস্ট",
-  "Landing Page Management": "ল্যান্ডিং পেজ ম্যানেজমেন্ট",
-  "Manage Photo, Icon, Title and Content for Landing Page": "ম্যানেজ ফটো, আইকন, টাইটেল অ্যান্ড কনটেন্ট ফর ল্যান্ডিং পেজ",
+    "Landing Page": "ল্যান্ডিং পেজ",
+    "Feature List": "ফিচার লিস্ট",
+    "Landing Page Management": "ল্যান্ডিং পেজ ম্যানেজমেন্ট",
+    "Manage Photo, Icon, Title and Content for Landing Page": "ম্যানেজ ফটো, আইকন, টাইটেল অ্যান্ড কনটেন্ট ফর ল্যান্ডিং পেজ",
 
 
   };

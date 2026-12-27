@@ -105,21 +105,20 @@ export const menuData = [
     icon: 'PiStudentBold',
     subMenu: [
       {
-        id: '11',
-        name: 'Class',
-        route: 'students/class',
-        icon: 'SubBook',
-      },
-      {
         id: '1',
-        name: 'Sub Class',
+        name: 'Class & Sub Class List',
         route: 'students/class-section',
         icon: 'SubBook',
       },
       // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
       // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
-      // students/section) সরাসরি খুললে এখনও কাজ করবে।  
-      
+      // students/section) সরাসরি খুললে এখনও কাজ করবে।
+      // {
+      //   id: '1',
+      //   name: 'Class',
+      //   route: 'students/class',
+      //   icon: 'SubBook',
+      // },
       // {
       //   id: '2',
       //   name: 'Sub Class',
@@ -613,10 +612,17 @@ export const menuData = [
       },
       {
         id: '4',
+        name: 'Teacher gate pass and leave',
+        route: 'darul-ikama/teacher-leave',
+        icon: 'SubGatePass',
+      },
+      {
+        id: '5',
         name: 'All Tutorials Darulikama',
         route: 'darul-ikama/all-tutorials-darul-ikama',
         icon: 'SubVideo',
       },
+
     ],
   },
 
