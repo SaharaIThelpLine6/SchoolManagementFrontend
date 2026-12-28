@@ -14,7 +14,7 @@ export const resultSilce = createApi({
       return headers;
     },
   }),
-  tagTypes: ["ExamList", "Result", "getResultReportData", "StudentMarksheetNote", "ExamDivisionNameResult", "ExamDivisionSetting", "MarkSheetSettings"],
+  tagTypes: ["ExamList", "Result", "getResultReportData", "StudentMarksheetNote", "ExamDivisionNameResult", "ExamDivisionSetting", "MarkSheetSettings", "ResultAttendanceRange"],
   endpoints: (builder) => ({
     getExamList: builder.query({
       query: ({ session_id, exam_id, subclass_id } = {}) => {
@@ -75,6 +75,20 @@ export const resultSilce = createApi({
         body: body,
       }),
       invalidatesTags: ["Result", "getResultReportData"],
+    }),
+    // হাজিরা রেজিস্টার থেকে পুরো জামাতের কর্মদিবস ও উপস্থিতি
+    fillResultAttendance: builder.mutation({
+      query: (body) => ({
+        url: "attendance_fill",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["Result", "getResultReportData", "ResultAttendanceRange"] : []),
+    }),
+    // আগে যে তারিখের হাজিরা সেভ করা হয়েছে (না থাকলে null)
+    getResultAttendanceRange: builder.query({
+      query: (params) => ({ url: "attendance_range", params }),
+      providesTags: ["ResultAttendanceRange"],
     }),
     getUserSingleResult: builder.query({
       query: ({ session_id, exam_id, class_id, user_id }) => {
@@ -327,6 +341,8 @@ export const {
   useSetJointResultExamMutation,
   useDeleteJointResultSetupMutation,
   useUpdateAndPostResultMutation,
+  useFillResultAttendanceMutation,
+  useGetResultAttendanceRangeQuery,
   useGetUserSingleResultQuery,
   useGetResultReportDataQuery,
   useGetMarkSheetQuery,

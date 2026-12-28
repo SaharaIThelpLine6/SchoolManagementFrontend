@@ -55,6 +55,36 @@ const mockPaginatedData = [
   },
 ];
 const API_URL = import.meta.env.VITE_SERVER_URL;
+
+// querymanage এর সব API তে login token লাগে
+const authHeaders = () => ({
+  Authorization: `Bearer ${localStorage.getItem("token")}`,
+});
+
+// সাধারণ লিংকে token পাঠানো যায় না, তাই fetch করে ফাইল নামাতে হয়
+const downloadExport = async (item) => {
+  try {
+    const res = await fetch(`${API_URL}${item.downloadUrl}`, {
+      headers: authHeaders(),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.message || `HTTP ${res.status}`);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = item.file;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) {
+    console.error("Download error:", err);
+    alert(`Download failed (${item.db}): ${err.message}`);
+  }
+};
+
 const QueryManage = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -67,18 +97,26 @@ const QueryManage = ({ pageTitle }) => {
   const [showStudentFeeGroup, setShowStudentFeeGroup] = useState(false);
   const [dataList, setDataList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   console.log(selectedRows);
   useEffect(() => {
     // Fetch data when component mounts
-    fetch(`${API_URL}/api/querymanage/database_list`)
-      .then((res) => res.json())
+    fetch(`${API_URL}/api/querymanage/database_list`, { headers: authHeaders() })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data)) {
+          throw new Error(data?.message || `HTTP ${res.status}`);
+        }
+        return data;
+      })
       .then((data) => {
         setDataList(data);
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Error fetching users:', err);
+        console.error('Error fetching databases:', err);
+        setLoadError(err.message);
         setLoading(false);
       });
   }, []);
@@ -135,6 +173,7 @@ const QueryManage = ({ pageTitle }) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...authHeaders(),
           },
           body: JSON.stringify({
             query: query,
@@ -193,6 +232,7 @@ const QueryManage = ({ pageTitle }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify({
           query: query,
@@ -206,16 +246,11 @@ const QueryManage = ({ pageTitle }) => {
         setDisableButton(false);
         console.log("Query Result:", result);
         setQueryResult(result.results || []);
-        (result.results || []).forEach((item) => {
+        for (const item of result.results || []) {
           if (item.status === 'success' && item.downloadUrl) {
-            const link = document.createElement('a');
-            link.href = `${API_URL}${item.downloadUrl}`;
-            link.download = item.file;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            await downloadExport(item);
           }
-        });
+        }
       } else {
         setDisableButton(false)
         console.error("Server Error:", result);
@@ -306,12 +341,13 @@ const QueryManage = ({ pageTitle }) => {
                             <td>{item.status}</td>
                             <td>
                               {item.status === 'success' && item.downloadUrl ? (
-                                <a
-                                  href={`${API_URL}${item.downloadUrl}`}
+                                <button
+                                  type="button"
+                                  onClick={() => downloadExport(item)}
                                   className="text-blue-600 underline"
                                 >
                                   Download SQL
-                                </a>
+                                </button>
                               ) : (
                                 item.error || '-'
                               )}
@@ -378,8 +414,8 @@ const QueryManage = ({ pageTitle }) => {
             ))}
             {dataList.length === 0 && (
               <tr>
-                <td colSpan="6" className="text-center p-4">
-                  {translate("No data found")}
+                <td colSpan="8" className="text-center p-4">
+                  {loadError || translate(loading ? "Loading..." : "No data found")}
                 </td>
               </tr>
             )}

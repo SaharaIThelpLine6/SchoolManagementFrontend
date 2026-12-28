@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { setPageName } from '../features/auth/authSlice';
@@ -25,6 +25,7 @@ import {
   useGetExamListQuery,
 } from '../features/result/resultSilce';
 import { ViewPermission } from '../Routes/ViewPermission';
+import ResultAttendanceModal from '../view/result/ResultAttendanceModal';
 
 const PAGE_SIZE = 10;
 
@@ -36,6 +37,10 @@ const PointBasedResultEntry = ({ pageTitle }) => {
   const { watch, handleSubmit } = methods;
 
   const [currentPage, setCurrentPage] = useState(1);
+  // হাজিরার মোডাল কোন সারির জন্য খোলা (null = বন্ধ)
+  const [attendanceRow, setAttendanceRow] = useState(null);
+  // শিক্ষক (permissionType 6) হাজিরার সংখ্যা বদলাতে পারবেন না
+  const isTeacher = useSelector((state) => Number(state.auth.user?.permissionType) === 6);
 
   const [postExamFeeSetting] = usePostExamFeeSettingMutation();
   const [updateExamFeeSetting] = useUpdateExamFeeSettingMutation();
@@ -171,6 +176,21 @@ const PointBasedResultEntry = ({ pageTitle }) => {
               }
             />
           </ViewPermission>
+          {/* {!isTeacher && (
+            <ViewPermission
+              permissionId={permissionsDataList.result_entry}
+              permissionType="insert"
+              empty={true}
+            >
+              <button
+                type="button"
+                onClick={() => setAttendanceRow(row)}
+                className="h-8 rounded-md bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
+              >
+                হাজিরা
+              </button>
+            </ViewPermission>
+          )} */}
           {/* ⭐ প্রিন্ট বাটনটি বাদ দেওয়া হয়েছে */}
         </div>
       ),
@@ -273,6 +293,14 @@ const PointBasedResultEntry = ({ pageTitle }) => {
           
         </div>
       </div>
+
+      {attendanceRow && (
+        <ResultAttendanceModal
+          key={attendanceRow.ID}
+          exam={attendanceRow}
+          onClose={() => setAttendanceRow(null)}
+        />
+      )}
     </div>
   );
 };

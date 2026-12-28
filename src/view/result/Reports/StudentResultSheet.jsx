@@ -2710,6 +2710,8 @@ const TRANSLATIONS = {
         gpa: "জিপিএ",
         grade: "গ্রেড",
         position: "স্থান",
+        present: "উপস্থিত",
+        absent: "অনুপস্থিত",
         average: "গড়",
         totalExaminees: "মোট পরীক্ষার্থী",
         subjectsTitle: (n, top, prod) => `মোট বিষয় ${n}টি পূর্ণমান ${top} × ${n} = ${prod}`,
@@ -2747,6 +2749,8 @@ const TRANSLATIONS = {
         gpa: "GPA",
         grade: "Grade",
         position: "Pos.",
+        present: "Present",
+        absent: "Absent",
         average: "Avg.",
         subjectsTitle: (n, top, prod) => `Total ${n} subjects, full marks ${top} × ${n} = ${prod}`,
         resultTitle: "Result (Mark Sheet)",
@@ -2774,6 +2778,8 @@ const TRANSLATIONS = {
         gpa: "المعدل",
         grade: "التقدير",
         position: "الترتيب",
+        present: "الحضور",
+        absent: "الغياب",
         average: "المتوسط",
         subjectsTitle: (n, top, prod) => `إجمالي المواد ${n}، الدرجة الكاملة ${top} × ${n} = ${prod}`,
         resultTitle: "النتيجة (كشف الدرجات)",
@@ -3081,11 +3087,21 @@ export const RESULT_COLUMNS = [
     { key: "gpa", label: "গড়" },
     { key: "grade", label: "গ্রেড" },
     { key: "pos", label: "স্থান" },
+    { key: "present", label: "উপস্থিত" },
+    { key: "absent", label: "অনুপস্থিত" },
 ];
 
 export const DEFAULT_VISIBLE_COLUMNS = Object.fromEntries(
-    RESULT_COLUMNS.map((c) => [c.key, true])
+    // হাজিরার কলাম শুরুতে বন্ধ, দরকার হলে টিক দিয়ে চালু
+    RESULT_COLUMNS.map((c) => [c.key, c.key !== "present" && c.key !== "absent"])
 );
+
+// ফলাফল তালিকার হাজিরা মোডাল থেকে সেভ করা; সংখ্যা না থাকলে ফাঁকা
+const getPresentDays = (result) => result?.Present ?? "";
+const getAbsentDays = (result) =>
+    result?.WorkDay == null || result?.Present == null
+        ? ""
+        : Math.max(0, result.WorkDay - result.Present);
 
 export const NAME_EXTRA_OPTIONS = [
     {
@@ -3399,9 +3415,9 @@ const CELL_FONT = 14;
 const TH_FONT = 13;
 
 // ল্যান্ডস্কেপ কলামের মাপ
-const COL_LANDSCAPE = { sl: 36, admission: 46, id: 84, total: 46, gpa: 52, grade: 96, pos: 38 };
+const COL_LANDSCAPE = { sl: 36, admission: 46, id: 84, total: 46, gpa: 52, grade: 96, pos: 38, present: 38, absent: 38 };
 // ✅ পোর্ট্রেট কলামের মাপ — ফন্ট বড় থাকায় চওড়া কম, তাই কলাম একটু চাপা
-const COL_PORTRAIT = { sl: 30, admission: 40, id: 70, total: 42, gpa: 48, grade: 80, pos: 34 };
+const COL_PORTRAIT = { sl: 30, admission: 40, id: 70, total: 42, gpa: 48, grade: 80, pos: 34, present: 32, absent: 32 };
 
 // ✅ নামের ফন্ট বড় হওয়ায় ল্যান্ডস্কেপে নামের কলাম ১৯০ → ২১৫
 const NAME_W_NORMAL = 215;
@@ -3794,6 +3810,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             (showCol.gpa ? COL.gpa : 0) +
             (showCol.grade ? COL.grade : 0) +
             (showCol.pos ? COL.pos : 0) +
+            (showCol.present ? COL.present : 0) +
+            (showCol.absent ? COL.absent : 0) +
             (showCol.name ? nameW : 0);
 
         const share = Math.floor((PAGE_W - 8 - fixed) / n);
@@ -3802,6 +3820,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         isLandscape, subjectPassNumbers.length, PAGE_W, COL, JOINT_LABEL_W, hasJoint, hasExamTotal, nameW,
         showCol.sl, showCol.admission, showCol.id, showCol.name,
         showCol.total, showCol.gpa, showCol.grade, showCol.pos,
+        showCol.present, showCol.absent,
     ]);
 
     const nameColW = useMemo(() => {
@@ -3815,13 +3834,16 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             (showCol.total ? COL.total : 0) +
             (showCol.gpa ? COL.gpa : 0) +
             (showCol.grade ? COL.grade : 0) +
-            (showCol.pos ? COL.pos : 0);
+            (showCol.pos ? COL.pos : 0) +
+            (showCol.present ? COL.present : 0) +
+            (showCol.absent ? COL.absent : 0);
         // pageBox এর দুই পাশে ৩px প্যাডিং
         const rest = PAGE_W - 6 - fixedNoName - (subjectColW || 0) * subjectPassNumbers.length;
         return Math.max(nameW, rest);
     }, [
         isLandscape, nameW, PAGE_W, COL, JOINT_LABEL_W, hasJoint, hasExamTotal, subjectColW, subjectPassNumbers.length,
         showCol.sl, showCol.admission, showCol.id, showCol.total, showCol.gpa, showCol.grade, showCol.pos,
+        showCol.present, showCol.absent,
     ]);
 
     const studentResultsDetails = Array.isArray(transformedData?.studentResults)
@@ -4312,6 +4334,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             {showCol.gpa && <col style={{ width: `${COL.gpa}px` }} />}
             {showCol.grade && <col style={{ width: `${COL.grade}px` }} />}
             {showCol.pos && <col style={{ width: `${COL.pos}px` }} />}
+            {showCol.present && <col style={{ width: `${COL.present}px` }} />}
+            {showCol.absent && <col style={{ width: `${COL.absent}px` }} />}
         </colgroup>
     );
 
@@ -4348,6 +4372,14 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             {showCol.gpa && <th style={thStrong}>{LABELS.gpa}</th>}
             {showCol.grade && <th style={thStrong}>{LABELS.grade}</th>}
             {showCol.pos && <th style={thStrong}>{LABELS.position}</th>}
+            {["present", "absent"].filter((key) => showCol[key]).map((key) => (
+                <th key={key} style={{ ...thStrong, padding: "4px 1px" }}>
+                    <span style={{
+                        display: "inline-block", writingMode: "vertical-rl", transform: "rotate(180deg)",
+                        height: `${THEAD_H - 12}px`, lineHeight: 1.2, textAlign: "center", overflow: "hidden",
+                    }}>{t[key]}</span>
+                </th>
+            ))}
         </tr>
     );
 
@@ -4601,6 +4633,12 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                     {isFirst && showCol.pos && (
                         <td rowSpan={span} style={{ ...spanTd, ...bg(rowBg) }}>{renderPosition(studentResult)}</td>
                     )}
+                    {isFirst && showCol.present && (
+                        <td rowSpan={span} style={{ ...spanTd, ...bg(rowBg) }}>{num(getPresentDays(studentResult))}</td>
+                    )}
+                    {isFirst && showCol.absent && (
+                        <td rowSpan={span} style={{ ...spanTd, ...bg(rowBg) }}>{num(getAbsentDays(studentResult))}</td>
+                    )}
                 </tr>
             );
         })}</Fragment>;
@@ -4774,6 +4812,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             },
             { key: "grade", label: gradeText.trim() || (labels?.GradeLabel ?? tUI.grade) },
             { key: "pos", label: labels?.PositionLabel ?? tUI.position },
+            { key: "present", label: tUI.present },
+            { key: "absent", label: tUI.absent },
         ],
         [labels, tUI, gpaLabelMode, gpaText, gradeText]
     );
