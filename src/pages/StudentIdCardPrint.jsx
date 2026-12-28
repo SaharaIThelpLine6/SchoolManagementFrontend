@@ -24,12 +24,19 @@ import { ResizableBox } from "react-resizable";
 import { Buffer } from 'buffer';
 import StudentIdCardGeneratePos from './StudentIdCardGeneratePos';
 import SvgIcon from '../components/icons/SvgIcon';
+import { FiCreditCard, FiPlus, FiSettings } from 'react-icons/fi';
 // ✅ কার্ডের QR — প্রিন্টের মতো প্রিভিউতেও একই কম্পোনেন্ট
 import StudentCardQr, { getSchoolCode } from './StudentCardQr';
+import TemplatePicker from './StudentIdCard/TemplatePicker';
+import CardPrint from './StudentIdCard/CardPrint';
+import PrintButton from './StudentIdCard/PrintButton';
+import { bn, imageSource, kindOf, toStudent } from './StudentIdCard/cardOptions';
 const PAGE_SIZE = 10;
 
 // কার্ডে সর্বোচ্চ কয়টি এন্ট্রি — QR চালু থাকলে সেটাও একটা এন্ট্রি
 const MAX_CARD_ENTRIES = 5;
+
+const READY_TEMPLATES = kindOf('student').ready;
 
 const StudentIdCardPrint = ({ pageTitle }) => {
   const navigate = useNavigate()
@@ -72,6 +79,37 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
   console.log(institutionInfo, "institutionInfo =========================================")
 
+  // "ডিজাইন যুক্ত করুন" থেকে বাছলে সেই ডিজাইনের সামনে-পেছনের টেমপ্লেট বসে।
+  // 1189-এর কার্ড প্রিন্টারের আলাদা মাপ আছে, তাই শুধু সেখানে আগের ব্যবস্থাই চলে (cardTemplate = null)।
+  const [cardTemplate, setCardTemplate] = useState(null);
+  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [printing, setPrinting] = useState(false);
+  const pickedLayout = location.state?.layoutId;
+  const isLegacy = !cardTemplate && pickedLayout != null;
+  useEffect(() => {
+    if (pickedLayout == null || !institutionInfo) return;
+    if (institutionInfo.InstitutionCode == 1189) {
+      setCardTemplate(null);
+      return;
+    }
+    setCardTemplate(READY_TEMPLATES.find((t) => t.key === `ready-card${pickedLayout}`) ?? READY_TEMPLATES[0]);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.key, location.pathname, pickedLayout, institutionInfo, navigate]);
+  const cardStudents = useMemo(() => selectedRows.map(toStudent), [selectedRows]);
+  const cardInst = useMemo(
+    () => ({
+      name: institutionInfo?.InstitutionName || 'প্রতিষ্ঠানের নাম',
+      arabicName: institutionInfo?.AraInstitutionName || '',
+      address: institutionInfo?.Address || '',
+      phone: institutionInfo?.ContactNumber || '',
+      email: institutionInfo?.Email || '',
+      website: institutionInfo?.Website || '',
+      logo: imageSource(institutionInfo?.Logo),
+      sign: imageSource(institutionInfo?.SignaturePrincipal),
+    }),
+    [institutionInfo]
+  );
+
   const SessionID = watch('SessionID');
   const ClassID = watch('ClassID');
   const SubClassID = watch('SubClassID');
@@ -83,7 +121,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
   const SchoolAddressColor = watch(`schooladdress_color_field_${selectedLayout}`) || "#ffffff";
 
   const selectedLayoutFromState = location.state?.layoutId != null ? String(location.state.layoutId) : null;
-  useEffect(()=>{
+  useEffect(() => {
     console.log(selectedLayoutFromState);
     setSelectedLayout(selectedLayoutFromState)
   }, [selectedLayoutFromState])
@@ -109,7 +147,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
     }
   );
 
-  console.log(searchStudentInfo, "searchStudentInfo");
+  console.log(searchStudentInfo, "seatestrchStudentInfo");
   useEffect(() => {
     if (pageTitle) dispatch(setPageName(pageTitle));
   }, [dispatch, pageTitle]);
@@ -185,6 +223,11 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           title: 'শিক্ষার্থী সিলেক্ট করুন',
           text: 'অনুগ্রহ করে সাব ক্লাস নির্বাচন করুন এবং অন্তত একজন শিক্ষার্থী সিলেক্ট করুন।',
         });
+        return;
+      }
+
+      if (cardTemplate) {
+        setPrinting(true);
         return;
       }
 
@@ -267,10 +310,10 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           }
         }
       `;
-      if(institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189) {
-          document.head.appendChild(style);
+      if (institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189) {
+        document.head.appendChild(style);
       }
-      
+
       /**
        * 
        * position: fixed;
@@ -420,27 +463,64 @@ const StudentIdCardPrint = ({ pageTitle }) => {
     return customizeableFields[fieldId]?.includes(String(layoutId));
   };
 
-  const handleIdCardModal = ()=>{
-    showModal("STUDENT ID CARD TEMPLATE", "STUDENT_ID_CARD", null, {closeOnOutSide: true})
+  const handleIdCardModal = () => {
+    showModal("STUDENT ID CARD TEMPLATE", "STUDENT_ID_CARD", null, { closeOnOutSide: true })
   }
 
   return (
     <div>
       <div className="font-SolaimanLipi bg-white p-6 md:p-4 rounded-xl shadow-lg hidden_in_print">
 
-        <div className="quick_action bg-white font-default grid grid-cols-[1fr_auto_1fr] gap-3 items-center">
-          <div className="flex items-center justify-start gap-2">
-            <button className='border border-blue-600 text-blue-600 rounded-[10px] py-1 px-4 flex items-center gap-1 whitespace-nowrap' onClick={handleIdCardModal}> <SvgIcon name={"TbPlus"} />  {translate("Add Design")}</button>
+        <header className="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
+              <FiCreditCard size={24} />
+            </span>
+            <div>
+              <h1 className="text-[22px] font-bold leading-tight text-white">{translate(pageTitle)}</h1>
+              <p className="text-[14px] text-indigo-50">টেমপ্লেট বাছাই করুন, শিক্ষার্থী নির্বাচন করুন, তারপর প্রিন্ট করুন</p>
+            </div>
           </div>
-
-          <div className="flex flex-col items-center justify-center gap-2">
-            <h2 className="text-[16px] text-center font-bold">{translate(pageTitle)}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* সব ডিজাইন এখন নিচের তালিকায় আছে, তাই বোতামটা লুকানো; 1189-এর আলাদা প্রিন্টারের জন্য শুধু সেখানে থাকে */}
+            {institutionInfo?.InstitutionCode == 1189 && (
+              <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/40 bg-white/15 px-4 py-2 text-[14px] font-bold text-white transition hover:bg-white/25" onClick={handleIdCardModal}>
+                <SvgIcon name={"TbPlus"} /> {translate("Add Design")}
+              </button>
+            )}
+            <span className="whitespace-nowrap rounded-lg bg-white/15 px-3 py-2 text-[14px] text-white">
+              বাছাই <b className="text-[17px]">{bn(selectedRows.length)}</b> জন
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingTemplate({ isNew: true, name: '', options: (cardTemplate || READY_TEMPLATES[0]).options })}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
+            >
+              <FiPlus size={17} /> নতুন টেমপ্লেট
+            </button>
+            <button
+              type="button"
+              disabled={!cardTemplate}
+              onClick={() => setEditingTemplate(cardTemplate)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/50 bg-white/15 px-4 py-2 text-[14px] font-bold text-white transition hover:bg-white/30 disabled:opacity-40"
+            >
+              <FiSettings size={16} /> টেমপ্লেট সেটিং
+            </button>
           </div>
-        </div>
+        </header>
 
+        <TemplatePicker
+          value={cardTemplate}
+          onChange={setCardTemplate}
+          editing={editingTemplate}
+          onEdit={setEditingTemplate}
+          legacy={isLegacy}
+          student={cardStudents[0]}
+          inst={cardInst}
+          schoolCode={schoolCode}
+        />
 
-
-        <div className='flex gap-[50px] flex-nowrap lg:flex-wrap pt-[20px] w-full overflow-x-auto'>
+        <div className={`${cardTemplate ? 'hidden' : 'flex'} gap-[50px] flex-nowrap lg:flex-wrap pt-[20px] w-full overflow-x-auto`}>
           {layouts.map((layout) => (
             <button
               key={layout.id}
@@ -1162,9 +1242,9 @@ const StudentIdCardPrint = ({ pageTitle }) => {
 
         <FormProvider {...methods}>
           <form className="w-full space-y-4 hidden_in_print" onSubmit={handleSubmit(onSubmit)}>
-            <p className='mt-4 font-bold text-[18px]'>{selectedEntryCount == 0 ? "সর্বাধিক ৫টি এন্ট্রি নির্বাচন করুন" : !isEntryLimitReached ? `আরও ${convertToBanglaDisplay(String(MAX_CARD_ENTRIES - selectedEntryCount))}টি ফিল্ড নির্বাচন করতে পারবেন` : "সর্বোচ্চ এন্ট্রি নির্বাচন করা হয়েছে"}
+            <p className={`mt-4 font-bold text-[18px] ${cardTemplate ? 'hidden' : ''}`}>{selectedEntryCount == 0 ? "সর্বাধিক ৫টি এন্ট্রি নির্বাচন করুন" : !isEntryLimitReached ? `আরও ${convertToBanglaDisplay(String(MAX_CARD_ENTRIES - selectedEntryCount))}টি ফিল্ড নির্বাচন করতে পারবেন` : "সর্বোচ্চ এন্ট্রি নির্বাচন করা হয়েছে"}
             </p>
-            <div className='flex flex-wrap gap-4 mt-[40px] mb-[40px]'>
+            <div className={`${cardTemplate ? 'hidden' : 'flex'} flex-wrap gap-4 mt-[40px] mb-[40px]`}>
               {[
                 { ID: "StudentCode", Name: "Student Code" },
                 { ID: "StudentName", Name: "User Name" },
@@ -1263,14 +1343,16 @@ const StudentIdCardPrint = ({ pageTitle }) => {
                 unicode={true}
               />
 
-              <div className="pt-7 w-full">
+              <div className="pt-6 w-full">
                 <ViewPermission
                   permissionId={permissionsDataList.student_group_setting}
                   permissionType="insert"
                 >
-                  <Button type="submit" className="w-full md:w-auto">
-                    {translate('Preview')}
-                  </Button>
+                  {cardTemplate ? (
+                    <PrintButton type="submit" count={selectedRows.length} printing={printing} disabled={printing} />
+                  ) : (
+                    <Button type="submit" className="w-full md:w-auto">{translate('Preview')}</Button>
+                  )}
                 </ViewPermission>
               </div>
 
@@ -1345,12 +1427,15 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           onPageChange={setCurrentPage}
         />
       </div>
+      {printing && cardTemplate && (
+        <CardPrint students={cardStudents} inst={cardInst} options={cardTemplate.options} schoolCode={schoolCode} onDone={() => setPrinting(false)} />
+      )}
       {/* print-only */}
       <div className='print-only'>
         {
           institutionInfo?.InstitutionCode && institutionInfo?.InstitutionCode == 1189 ? <StudentIdCardGeneratePos layoutId={selectedLayout} fields={checkboxState} showQr={showQr} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} /> : <StudentIdCardGenerate layoutId={selectedLayout} fields={checkboxState} showQr={showQr} data={testData} inName={institutionInfo?.InstitutionName} inAdress={institutionInfo?.Address} />
         }
-        
+
 
       </div>
     </div>

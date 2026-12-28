@@ -190,7 +190,6 @@
    - আলাদা পাতায় / শুধু সামনে: A4 খাড়া, প্রতি পাতায় ৯টা কার্ড
    পাতার মাপ (@page) TeacherIdCard.jsx প্রিন্টের সময় বসায়
    ===================================================================== */
-#teacher-id-card-print { display: none; }
 
 .tic-sheet {
   box-sizing: border-box; overflow: hidden;
@@ -207,9 +206,3 @@
 .tic-pair { display: flex; flex-direction: column; gap: 6mm; }
 .tic-pair .tic-card { outline: 0.2mm dashed #cbd5e1; outline-offset: 0.6mm; }
 .tic-sheet__label { margin-top: 4mm; font: 3mm 'SolaimanLipi', sans-serif; color: #9ca3af; }
-
-@media print {
-  body.tic-printing > *:not(#teacher-id-card-print) { display: none !important; }
-  body.tic-printing { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-  body.tic-printing #teacher-id-card-print { display: block !important; }
-}

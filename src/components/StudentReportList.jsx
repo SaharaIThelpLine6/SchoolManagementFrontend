@@ -31,7 +31,7 @@ const StudentReportList = ({
     classID: reportParams.classID || undefined,
     SessionID: reportParams.SessionID || undefined,
   });
-
+console.log("test")
   // Reset filter when reportParams change
   useEffect(() => {
     setFilterDate(null);

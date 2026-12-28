@@ -278,8 +278,8 @@ export const SalarySettingsModal = ({ isOpen, onClose, heads, onSaved }) => {
       const cleared = (res?.cleared ?? []).filter((c) => c.Amount > 0);
       if (cleared.length) {
         salaryAlert.warning(
-          `এখন থেকে হাজিরা দেখে কাটবে। আগে কাঠামোতে ছিল:\n${cleared.map((c) => `${c.UserName}: ৳ ${bnAmount(c.Amount)}`).join('\n')}`,
-          'কাঠামোর টাকা শূন্য করা হয়েছে'
+          `এখন থেকে হাজিরা দেখে কাটবে। আগে বেতন নির্ধারণে ছিল:\n${cleared.map((c) => `${c.UserName}: ৳ ${bnAmount(c.Amount)}`).join('\n')}`,
+          'বেতন নির্ধারণের টাকা শূন্য করা হয়েছে'
         );
       }
     } catch (err) {
@@ -340,7 +340,7 @@ export const SalarySettingsModal = ({ isOpen, onClose, heads, onSaved }) => {
             </select>
             {inStructure > 0 && (
               <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {toBn(inStructure)} জনের বেতন কাঠামোতে এই খাতে টাকা লেখা আছে। সংরক্ষণ দিলে সেগুলো শূন্য হয়ে যাবে, তারপর শুধু হাজিরা দেখে কাটবে।
+                {toBn(inStructure)} জনের বেতন নির্ধারণে এই খাতে টাকা লেখা আছে। সংরক্ষণ দিলে সেগুলো শূন্য হয়ে যাবে, তারপর শুধু হাজিরা দেখে কাটবে।
               </p>
             )}
             {cutHeads.length === 0 && (
