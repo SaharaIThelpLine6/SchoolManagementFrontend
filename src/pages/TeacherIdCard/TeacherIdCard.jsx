@@ -135,14 +135,16 @@ const TeacherIdCard = ({ pageTitle }) => {
           >
             <FiPlus size={17} /> নতুন টেমপ্লেট
           </button>
-          <button
-            type="button"
-            disabled={!template}
-            onClick={() => setEditing(template)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/50 bg-white/15 px-4 py-2 text-[14px] font-bold text-white transition hover:bg-white/30 disabled:opacity-40"
-          >
-            <FiSettings size={16} /> টেমপ্লেট সেটিং
-          </button>
+          {/* তৈরি ডিজাইন বদলানো যায় না, তাই সেটিং শুধু নিজের সেভ করা টেমপ্লেটে */}
+          {template?.TemplateID && (
+            <button
+              type="button"
+              onClick={() => setEditing(template)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/50 bg-white/15 px-4 py-2 text-[14px] font-bold text-white transition hover:bg-white/30"
+            >
+              <FiSettings size={16} /> টেমপ্লেট সেটিং
+            </button>
+          )}
         </div>
       </header>
 
