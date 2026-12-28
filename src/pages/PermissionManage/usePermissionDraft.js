@@ -11,8 +11,6 @@ const COLORS = ['#4F46E5', '#059669', '#0284C7', '#D97706', '#DB2777', '#7C3AED'
 
 export const bn = (value) => String(value).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
-export const countBits = (mask) => PERMISSION_ACTIONS.filter((a) => mask & a.bit).length;
-
 /** দেখা বন্ধ করলে বাকি সব বন্ধ, অন্য কিছু চালু করলে দেখা-ও চালু */
 export const toggleBit = (mask, bit) => {
   if (mask & bit) return bit === VIEW ? 0 : mask & ~bit;
@@ -29,6 +27,9 @@ const buildModules = (items) => {
   ].filter((m) => m.items.length);
 };
 
+/** Users Admin (৫) ও Users (৬)-এর পদবী লাগবেই, তার ওপরের ভূমিকায় লাগে না */
+export const needsDesignation = (typeId) => typeId >= 5;
+
 const NONE = [];
 
 /** একবারে একজন ইউজার বা একটা পদবীর বদল জমা থাকে, "সংরক্ষণ" চাপলে তবেই যায় */
@@ -40,8 +41,10 @@ const usePermissionDraft = (data) => {
     [data]
   );
   const users = data?.users ?? NONE;
+  /** ভূমিকার নাম database থেকে আসে, পুরনো "ব্যবহারকারীর ভূমিকা" পেজের মতো */
+  const typeName = (id) => data?.types?.find((t) => t.id === id)?.name ?? '';
 
-  const [target, setTargetState] = useState({ type: 'role', id: null });
+  const [target, setTargetState] = useState({ type: 'user', id: null });
   const [draft, setDraft] = useState(null);
 
   const isUser = target.type === 'user';
@@ -56,7 +59,7 @@ const usePermissionDraft = (data) => {
   const getMask = (id) => {
     if (!current) return 0;
     if (!isUser) return current.perms[id] ?? 0;
-    return current.locked === 'owner' ? ALL_BITS : current.own[id] ?? baseOf(id);
+    return current.own[id] ?? baseOf(id);
   };
   /** ইউজারের এই কাজটা পদবী থেকে আলাদা কি না */
   const isOwn = (id) => managed && current.own[id] !== undefined;
@@ -75,14 +78,28 @@ const usePermissionDraft = (data) => {
     patch({ [field]: next });
   };
 
-  /** ক্ষমতা ঠিক করা আছে এমন পদবী দিলে সেটাই বসে; না থাকলে এখনকার ক্ষমতা যেমন আছে থাকে */
+  /** পদবী থেকে আলাদা করা কাজগুলো আবার পদবীর মতো হয় */
+  const resetOwn = (list) => {
+    if (!managed || locked) return;
+    const own = { ...current.own };
+    list.forEach((i) => delete own[i.id]);
+    patch({ own });
+  };
+
+  /** ক্ষমতা ঠিক করা আছে এমন পদবী দিলে সেটাই বসে, আলাদা করা কাজগুলো থাকে; না থাকলে এখনকার ক্ষমতা যেমন আছে থাকে */
   const setUserRole = (roleId) => {
     const next = roles.find((r) => r.id === roleId);
-    if (next?.configured) return patch({ roleId, managed: true, own: {} });
+    if (roleId === saved.roleId) return patch({ roleId, managed: saved.managed, own: saved.own });
+    if (next?.configured) {
+      const kept = managed ? Object.entries(current.own).filter(([id, mask]) => mask !== (next.perms[id] ?? 0)) : [];
+      return patch({ roleId, managed: true, own: Object.fromEntries(kept) });
+    }
     return patch({ roleId, managed: false, own: Object.fromEntries(items.map((i) => [i.id, getMask(i.id)])) });
   };
 
-  const differs = () => {
+  const loginChanged = isUser && draft?.login !== undefined && draft.login.trim() !== saved?.login;
+  const activeChanged = isUser && draft?.active !== undefined && draft.active !== saved?.active;
+  const permsDiffer = () => {
     const field = isUser ? 'own' : 'perms';
     if (isUser && draft.roleId !== undefined && draft.roleId !== saved.roleId) return true;
     const now = draft[field] ?? saved[field];
@@ -91,11 +108,14 @@ const usePermissionDraft = (data) => {
     );
   };
 
+  const permsChanged = Boolean(saved && draft) && permsDiffer();
+
   return {
     items,
     modules,
     roles,
     users,
+    typeName,
     target,
     /** সংরক্ষণ না করা বদল থাকলে অন্যটায় যাওয়ার আগে পেজ নিজে আটকায় */
     setTarget: (next) => {
@@ -110,9 +130,19 @@ const usePermissionDraft = (data) => {
     isOwn,
     setMasks,
     setUserRole,
-    dirty: Boolean(saved && draft) && differs(),
+    savedRoleId: isUser ? saved?.roleId ?? null : null,
+    setLogin: (login) => patch({ login }),
+    setActive: (active) => patch({ active }),
+    resetOwn,
+    dirty: permsChanged || loginChanged || activeChanged,
+    /** শুধু যা বদলেছে, তাই লগইন নাম বদলালে পারমিশন নতুন করে লেখা হয় না */
+    userChanges: () => ({
+      id: current.id,
+      ...(loginChanged && { loginName: current.login.trim() }),
+      ...(activeChanged && { active: current.active }),
+      ...(permsChanged && { roleId: current.roleId, own: current.own }),
+    }),
     discard: () => setDraft(null),
-    resetToRole: () => patch({ own: {} }),
     ownCount: managed ? Object.keys(current.own).length : 0,
     usersOf: (roleId) => users.filter((u) => u.roleId === roleId),
   };

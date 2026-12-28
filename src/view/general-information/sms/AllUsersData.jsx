@@ -18,6 +18,7 @@ import SvgIcon from "../../../components/icons/SvgIcon";
 import DefaultPagination from "../../../components/Pagination/DefaultPagination";
 // import { isEqual } from "lodash";
 import { isEqual } from "../../../utils/isEqual";
+import { toEnglishDigits } from "../../../helper/mobileNumber";
 import { convertOnLanguageChange } from "../../../utils/conveter";
 
 const PAGE_SIZE = 5;
@@ -142,7 +143,7 @@ const AllUsersData = ({ pageTitle }) => {
       field: "Mobile1",
       hozAlign: "center",
       render: (row) => (
-        <React.Fragment>{convertOnLanguageChange(row?.Mobile1)}</React.Fragment>
+        <React.Fragment>{toEnglishDigits(row?.Mobile1)}</React.Fragment>
       )
     },
   ];

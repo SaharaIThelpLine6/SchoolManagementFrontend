@@ -23,6 +23,7 @@ import {
   setSuccessAndErrorMessage,
 } from '../features/sms/smsReducersSlice';
 import { setPageName } from '../features/auth/authSlice';
+import { mobileOf, toEnglishDigits, toSmsNumber } from '../helper/mobileNumber';
 
 const SMS = ({ pageTitle }) => {
   const translate = useTranslate();
@@ -41,8 +42,8 @@ const SMS = ({ pageTitle }) => {
 
   const { data: checkBalanceData } = useGetCheckBalanceQuery();
 
-  const parentsNumbers = parentsData.map((student) => student.Mobile1);
-  const allUserNumbers = allUsers.map((student) => student.Mobile1);
+  const parentsNumbers = parentsData.map(mobileOf);
+  const allUserNumbers = allUsers.map(mobileOf);
 
   const [selectedRecipient, setSelectedRecipient] = useState('single');
   const [mobileNumbers, setMobileNumbers] = useState(['']);
@@ -106,7 +107,7 @@ const SMS = ({ pageTitle }) => {
   };
 
   const handleMobileChange = (e) => {
-    const value = e.target.value.replace(/\D/g, '').substring(0, 11);
+    const value = toEnglishDigits(e.target.value).replace(/\D/g, '').substring(0, 11);
     setMobileNumbers([value]);
     setMobileError(validateMobileNumber(value));
   };
@@ -171,8 +172,15 @@ const SMS = ({ pageTitle }) => {
       receivers = allUserNumbers;
     }
 
+    // gateway শুধু ইংরেজি অঙ্ক নেয়; খালি বা ভুল নম্বর বাদ
+    receivers = receivers.map(toSmsNumber).filter(Boolean);
+
     if (!receivers.length || !message?.trim()) {
       setErrorMessage(translate('Please provide all required information'));
+      Swal.fire({
+        icon: 'warning',
+        title: receivers.length ? 'মেসেজ লিখুন' : 'অন্তত একটি সঠিক মোবাইল নম্বর দিন',
+      });
       return;
     }
 

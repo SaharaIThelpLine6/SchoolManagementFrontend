@@ -19,6 +19,7 @@ import {
 import SvgIcon from "../../../components/icons/SvgIcon";
 import DefaultPagination from "../../../components/Pagination/DefaultPagination";
 import { isEqual } from "../../../utils/isEqual";
+import { toEnglishDigits } from "../../../helper/mobileNumber";
 import bnBijoy2Unicode, { convertOnLanguageChange } from "../../../utils/conveter";
 
 const PAGE_SIZE = 5;
@@ -155,7 +156,7 @@ const ParentsAndAllUserTable = ({ pageTitle, checkedValue }) => {
       title: translate("Mobile Number"),
       hozAlign: "center",
       render: (row) => (
-        <React.Fragment>{convertOnLanguageChange(row?.User.Mobile1)}</React.Fragment>
+        <React.Fragment>{toEnglishDigits(row?.User.Mobile1)}</React.Fragment>
       )
     },
   ];
