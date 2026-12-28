@@ -393,7 +393,7 @@ export const GenerateSalaryPage = () => {
       const kept = toNum(res?.keptCount);
       addToast(
         'success',
-        `${toBengaliDigits(res?.updated ?? 0)} টি খসড়া শিট কাঠামো থেকে আপডেট হয়েছে` +
+        `${toBengaliDigits(res?.updated ?? 0)} টি খসড়া শিট বেতন নির্ধারণ থেকে আপডেট হয়েছে` +
         (kept ? ` · হাতে লেখা ${toBengaliDigits(kept)} টি টাকা রাখা হয়েছে` : '') +
         (skipped ? ` · ${toBengaliDigits(skipped)} টি বাদ (নিট < পরিশোধিত)` : '')
       );
@@ -574,7 +574,7 @@ export const GenerateSalaryPage = () => {
                 onClick={handleGenerate}
                 disabled={isBusy || !selectedYearId || !selectedMonthId}
                 className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-indigo-700 bg-white border border-indigo-100 rounded-lg shadow hover:bg-indigo-50 transition-colors whitespace-nowrap disabled:opacity-60"
-                title="যাদের এই মাসের শিট নেই, শুধু তাদের জন্য কাঠামো থেকে নতুন শিট তৈরি হবে"
+                title="যাদের এই মাসের শিট নেই, শুধু তাদের জন্য বেতন নির্ধারণ থেকে নতুন শিট তৈরি হবে"
               >
                 <Icon size={16} d={IC.file} />
                 <span>{isGenerating ? '...' : LABELS.generatePage.generateBtn}</span>
@@ -585,10 +585,10 @@ export const GenerateSalaryPage = () => {
                 onClick={() => setSyncConfirmOpen(true)}
                 disabled={isBusy || draftCount === 0}
                 className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-                title="সব খসড়া শিটে কাঠামোর বর্তমান টাকা আবার বসানো হবে"
+                title="সব খসড়া শিটে বেতন নির্ধারণের বর্তমান টাকা আবার বসানো হবে"
               >
                 <Icon size={16} d={IC.refresh} />
-                <span>{isSyncing ? '...' : 'কাঠামো থেকে আপডেট করুন'}</span>
+                <span>{isSyncing ? '...' : 'বেতন নির্ধারণ আপডেট করুন'}</span>
               </button>
 
               <button
@@ -818,8 +818,8 @@ export const GenerateSalaryPage = () => {
         isOpen={syncConfirmOpen}
         onClose={() => setSyncConfirmOpen(false)}
         onConfirm={handleConfirmSync}
-        title="কাঠামো থেকে আপডেট"
-        message={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)} এর ${toBengaliDigits(draftCount)} টি খসড়া শিটে বেতন কাঠামোর বর্তমান টাকা বসানো হবে। যে খাত কাঠামোতে নেই (যেমন অনুপস্থিতি কর্তন, বোনাস) তার হাতে লেখা টাকা থেকে যাবে। কাঠামোর খাতে হাতে করা পরিবর্তন মুছে যাবে। চূড়ান্ত শিট বদলাবে না।`}
+        title="বেতন নির্ধারণ আপডেট"
+        message={`${selectedMonthName} ${toBengaliDigits(selectedYearValue)} এর ${toBengaliDigits(draftCount)} টি খসড়া শিটে বেতন নির্ধারণের বর্তমান টাকা বসানো হবে। যে খাত বেতন নির্ধারণে নেই (যেমন অনুপস্থিতি কর্তন, বোনাস) তার হাতে লেখা টাকা থেকে যাবে। বেতন নির্ধারণের খাতে হাতে করা পরিবর্তন মুছে যাবে। চূড়ান্ত শিট বদলাবে না।`}
         variant="warning"
       />
 

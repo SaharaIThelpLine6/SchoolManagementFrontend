@@ -463,7 +463,7 @@ export const SalaryHeadsPage = () => {
             </div>
             <div>
               <h3 className="text-base font-bold leading-tight sm:text-[20px]">
-                {LABELS.headsPage.colName}
+                {LABELS.nav.heads}
               </h3>
               <p className="text-xs text-white/80 sm:text-sm">
                 {LABELS.headsPage.subtitle}
@@ -791,7 +791,7 @@ export const SalaryHeadsPage = () => {
                 <span className="text-sm">
                   <span className="font-semibold text-slate-800">এটাই মূল বেতন (শতাংশের ভিত্তি)</span>
                   <span className="block text-xs text-slate-500 mt-0.5">
-                    বেতন কাঠামোতে অন্য খাত "%" দিলে এই খাতের টাকা থেকে হিসাব হবে। যেমন মূল বেতন ১০,০০০ হলে চিকিৎসা ভাতা ২% = ২০০।
+                    বেতন নির্ধারণে অন্য খাত "%" দিলে এই খাতের টাকা থেকে হিসাব হবে। যেমন মূল বেতন ১০,০০০ হলে চিকিৎসা ভাতা ২% = ২০০।
                   </span>
                   {isBase && currentBase && (
                     <span className="block text-xs text-amber-800 mt-1">

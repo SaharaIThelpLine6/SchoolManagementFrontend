@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types';
 import QRCode from 'react-qr-code';
-import { buildStudentQrValue } from '../StudentCardQr';
 import useTrimmedImage from '../../utils/useTrimmedImage';
 import './teacherIdCard.css';
 
@@ -14,12 +13,6 @@ export const CARD_COLORS = [
   { id: 'gold', name: 'সোনালি', c: '#B45309', c2: '#451A03' },
 ];
 
-export const CARD_TEMPLATES = [
-  { id: 'royal', name: 'রাজকীয়' },
-  { id: 'modern', name: 'আধুনিক' },
-  { id: 'minimal', name: 'সাধারণ' },
-];
-
 const bn = (v) => String(v ?? '').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 export const formatDate = (value) => {
@@ -30,7 +23,7 @@ export const formatDate = (value) => {
   return bn(`${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`);
 };
 
-const Logo = ({ src, name }) =>
+export const Logo = ({ src, name }) =>
   src ? (
     <img className="tic-logo" src={src} alt="" />
   ) : (
@@ -38,7 +31,7 @@ const Logo = ({ src, name }) =>
   );
 Logo.propTypes = { src: PropTypes.string, name: PropTypes.string };
 
-const Photo = ({ teacher }) =>
+export const Photo = ({ teacher }) =>
   teacher.Photo ? (
     <img className="tic-photo" src={teacher.Photo} alt="" />
   ) : (
@@ -46,7 +39,7 @@ const Photo = ({ teacher }) =>
   );
 Photo.propTypes = { teacher: PropTypes.object.isRequired };
 
-const Qr = ({ value }) =>
+export const Qr = ({ value }) =>
   value ? (
     <div className="tic-qr">
       {/* level M: প্রিন্ট একটু ঝাপসা হলেও পড়া যায় */}
@@ -55,7 +48,7 @@ const Qr = ({ value }) =>
   ) : null;
 Qr.propTypes = { value: PropTypes.string };
 
-const Sign = ({ src, label }) => {
+export const Sign = ({ src, label }) => {
   const trimmed = useTrimmedImage(src);
   return (
     <div className="tic-sign">
@@ -66,16 +59,7 @@ const Sign = ({ src, label }) => {
 };
 Sign.propTypes = { src: PropTypes.string, label: PropTypes.string };
 
-/** কার্ডে যে তথ্যগুলো দেখানো হবে (বন্ধ করা বা খালি ঘর বাদ) */
-const infoRows = (t, show) =>
-  [
-    ['আইডি নং', bn(t.UserCode), true],
-    ['রক্তের গ্রুপ', t.BloodGroup, show.blood],
-    ['মোবাইল', bn(t.Mobile1), show.mobile],
-    ['যোগদান', formatDate(t.JoiningDate), show.joining],
-  ].filter(([, value, on]) => on && String(value ?? '').trim());
-
-const Rows = ({ rows, className = '' }) => (
+export const Rows = ({ rows, className = '' }) => (
   <dl className={`tic-rows ${className}`}>
     {rows.map(([label, value]) => (
       <div key={label}>
@@ -88,13 +72,16 @@ const Rows = ({ rows, className = '' }) => (
 );
 Rows.propTypes = { rows: PropTypes.array.isRequired, className: PropTypes.string };
 
+/* শিক্ষার্থী ও শিক্ষকের কার্ড (pages/StudentIdCard/StudentCard) এগুলো ব্যবহার করে;
+   কী দেখাবে তা toCard বানিয়ে দেয়: teacher.rows/backRows, teacher.qrFront/qrBack, options.colors */
+
 /* ------------------------------------------------------------ সামনের দিক */
-export const CardFront = ({ teacher, inst, options, schoolCode }) => {
-  const color = CARD_COLORS.find((c) => c.id === options.color) || CARD_COLORS[0];
+export const CardFront = ({ teacher, inst, options }) => {
+  const color = options.colors;
   const style = { '--c': color.c, '--c2': color.c2 };
-  const qr = options.show.qr ? buildStudentQrValue(schoolCode, teacher.UserCode) : '';
-  const rows = infoRows(teacher, options.show);
-  const role = teacher.Designation || 'শিক্ষক';
+  const qr = teacher.qrFront;
+  const { rows } = teacher;
+  const role = teacher.Designation;
 
   if (options.template === 'modern') {
     return (
@@ -137,7 +124,7 @@ export const CardFront = ({ teacher, inst, options, schoolCode }) => {
         </div>
         <h3 className="tic-name">{teacher.UserName}</h3>
         <span className="tic-role">{role}</span>
-        <Rows rows={rows.slice(1)} className="tic-minimal__rows" />
+        <Rows rows={rows} className="tic-minimal__rows" />
         <div className="tic-minimal__foot">
           {qr ? <Qr value={qr} /> : <span className="tic-minimal__code">আইডি নং<b>{bn(teacher.UserCode)}</b></span>}
           <Sign src={inst.sign} label={options.signLabel} />
@@ -177,9 +164,9 @@ export const CardFront = ({ teacher, inst, options, schoolCode }) => {
 };
 
 /* ------------------------------------------------------------ পেছনের দিক */
-export const CardBack = ({ teacher, inst, options, schoolCode }) => {
-  const color = CARD_COLORS.find((c) => c.id === options.color) || CARD_COLORS[0];
-  const qr = options.show.qr ? buildStudentQrValue(schoolCode, teacher.UserCode) : '';
+export const CardBack = ({ teacher, inst, options }) => {
+  const color = options.colors;
+  const qr = teacher.qrBack;
   const contact = [
     ['ফোন', bn(inst.phone)],
     ['ইমেইল', inst.email],
@@ -197,8 +184,9 @@ export const CardBack = ({ teacher, inst, options, schoolCode }) => {
       <div className="tic-back__code">
         আইডি নং <b>{bn(teacher.UserCode)}</b>
       </div>
+      {teacher.backRows?.length > 0 && <Rows rows={teacher.backRows} className="tic-back__rows" />}
       <p className="tic-back__note">{options.backNote}</p>
-      {contact.length > 0 && (
+      {!options.hideContact && contact.length > 0 && (
         <div className="tic-back__contact">
           {contact.map(([k, v]) => (
             <div key={k}>
@@ -218,7 +206,6 @@ const cardProps = {
   teacher: PropTypes.object.isRequired,
   inst: PropTypes.object.isRequired,
   options: PropTypes.object.isRequired,
-  schoolCode: PropTypes.string,
 };
 CardFront.propTypes = cardProps;
 CardBack.propTypes = cardProps;

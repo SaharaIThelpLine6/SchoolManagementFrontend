@@ -1,4 +1,8 @@
-export const menuData = [
+import { isTestSite } from '../../utils/site';
+
+/* testOnly: true দিলে মেনুটা শুধু টেস্ট সাইটে দেখায়, মেইনে নয়।
+   মেইনে দিতে চাইলে শুধু testOnly লেখাটা মুছুন, comment করার দরকার নেই। */
+const allMenu = [
   {
     id: '1',
     name: 'Dashboard',
@@ -26,14 +30,14 @@ export const menuData = [
         icon: 'SubCalendar',
       },
 
-      // test site
 
-      // {
-      //   id: '2',
-      //   name: 'New User',
-      //   route: 'general-info/users-info',
-      //   icon: 'SubUser'
-      // },
+      {
+        id: '2',
+        name: 'New User',
+        route: 'general-info/users-info',
+        icon: 'SubUser',
+        testOnly: true,
+      },
 
 
       {
@@ -105,7 +109,7 @@ export const menuData = [
     icon: 'PiStudentBold',
     subMenu: [
       {
-        id: '11',
+        id: '16',
         name: 'Class',
         route: 'students/class',
         icon: 'SubBook',
@@ -116,10 +120,8 @@ export const menuData = [
         route: 'students/class-section',
         icon: 'SubBook',
       },
-      // আলাদা ক্লাস / সাব ক্লাস পাতা মেনু থেকে লুকানো — দুটোই এখন
-      // "ক্লাস ও সাব ক্লাস তালিকা" পাতায়। পুরোনো লিংক (students/class,
-      // students/section) সরাসরি খুললে এখনও কাজ করবে।  
-      
+      // সাব ক্লাসের পুরোনো আলাদা পাতা (students/section) মেনু থেকে লুকানো,
+      // সরাসরি লিংক খুললে এখনও কাজ করবে।
       // {
       //   id: '2',
       //   name: 'Sub Class',
@@ -133,19 +135,20 @@ export const menuData = [
         icon: 'SubUser',
       },
 
-      // test site
-      // {
-      //   id: '4',
-      //   name: 'Multiple Students Admisison',
-      //   route: 'students/class-change',
-      //   icon: 'SubBook',
-      // },
-      // {
-      //   id: '5',
-      //   name: 'Admission Lists',
-      //   route: 'students/admission-lists',
-      //   icon: 'SubUser',
-      // },
+      {
+        id: '4',
+        name: 'Multiple Students Admisison',
+        route: 'students/class-change',
+        icon: 'SubBook',
+        testOnly: true,
+      },
+      {
+        id: '5',
+        name: 'Admission Lists',
+        route: 'students/admission-lists',
+        icon: 'SubUser',
+        testOnly: true,
+      },
 
 
       {
@@ -290,12 +293,13 @@ export const menuData = [
         route: 'parent-panel/complaint-box-terms-and-conditions',
         icon: 'SubRules',
       },
-      // test site
-      // {
-      //   id: '7',
-      //   name: 'Online Admission',
-      //   route: '/parent-panel/online-admission',
-      // },
+      {
+        id: '7',
+        name: 'Online Admission',
+        route: '/parent-panel/online-admission',
+        icon: 'SubUser',
+        testOnly: true,
+      },
       {
         id: '8',
         name: 'User Notice',
@@ -336,56 +340,63 @@ export const menuData = [
         icon: 'SubUser',
       },
 
-      // test site
 
-      // {
-      //   id: "3",
-      //   name: "Salary Head Management",
-      //   route: "/teacherinfo/payRole",
-      //   icon: "LuWallet",
-      // },
-      // {
-      //   id: "4",
-      //   name: "Salary Structure Management",
-      //   route: "/teacherinfo/payStructure",
-      //   icon: "LuLayers",
-      // },
-      // {
-      //   id: "12",
-      //   name: "Salary Increment",
-      //   route: "/teacherinfo/salaryIncrement",
-      //   icon: "LuTrendingUp",
-      // },
-      // {
-      //   id: "11",
-      //   name: "Teacher Loan",
-      //   route: "/teacherinfo/teacherLoan",
-      //   icon: "LuWallet",
-      // },
-      // {
-      //   id: "5",
-      //   name: "Monthly Salary Generation",
-      //   route: "/teacherinfo/monthlySalary",
-      //   icon: "LuCalculator",
-      // },
-      // {
-      //   id: "6",
-      //   name: "Salary Payment Management",
-      //   route: "/teacherinfo/salaryPayment",
-      //   icon: "LuBanknote",
-      // },
-      // {
-      //   id: "10",
-      //   name: "Provident Fund",
-      //   route: "/teacherinfo/providentFund",
-      //   icon: "LuPiggyBank",
-      // },
-      // {
-      //   id: "7",
-      //   name: "Salary Reports",
-      //   route: "/teacherinfo/salaryReport",
-      //   icon: "FaChartLine",
-      // },
+      {
+        id: "3",
+        name: "Salary Head Management",
+        route: "/teacherinfo/payRole",
+        icon: "LuWallet",
+        testOnly: true,
+      },
+      {
+        id: "4",
+        name: "Salary Structure Management",
+        route: "/teacherinfo/payStructure",
+        icon: "LuLayers",
+        testOnly: true,
+      },
+      {
+        id: "12",
+        name: "Salary Increment",
+        route: "/teacherinfo/salaryIncrement",
+        icon: "LuTrendingUp",
+        testOnly: true,
+      },
+      {
+        id: "11",
+        name: "Teacher Loan",
+        route: "/teacherinfo/teacherLoan",
+        icon: "LuWallet",
+        testOnly: true,
+      },
+      {
+        id: "5",
+        name: "Monthly Salary Generation",
+        route: "/teacherinfo/monthlySalary",
+        icon: "LuCalculator",
+        testOnly: true,
+      },
+      {
+        id: "6",
+        name: "Salary Payment Management",
+        route: "/teacherinfo/salaryPayment",
+        icon: "LuBanknote",
+        testOnly: true,
+      },
+      {
+        id: "10",
+        name: "Provident Fund",
+        route: "/teacherinfo/providentFund",
+        icon: "LuPiggyBank",
+        testOnly: true,
+      },
+      {
+        id: "7",
+        name: "Salary Reports",
+        route: "/teacherinfo/salaryReport",
+        icon: "FaChartLine",
+        testOnly: true,
+      },
       {
         id: '9',
         name: 'Teacher ID Card',
@@ -853,13 +864,13 @@ export const menuData = [
         icon: 'SubRole',
       },
 
-      // test site
-      // {
-      //   id: '7',
-      //   name: 'Permission Management',
-      //   route: 'settings/permission-manage',
-      //   icon: 'SubRole',
-      // },
+      {
+        id: '7',
+        name: 'Permission Management',
+        route: 'settings/permission-manage',
+        icon: 'SubRole',
+        testOnly: true,
+      },
       // {
       //   id: '6',
       //   name: 'Notice Board',
@@ -913,3 +924,10 @@ export const menuData = [
     ],
   },
 ];
+
+const forMain = (items) =>
+  items
+    .filter((item) => !item.testOnly)
+    .map((item) => (Array.isArray(item.subMenu) ? { ...item, subMenu: forMain(item.subMenu) } : item));
+
+export const menuData = isTestSite ? allMenu : forMain(allMenu);

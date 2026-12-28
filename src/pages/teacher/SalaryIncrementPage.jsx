@@ -58,7 +58,7 @@ const HistoryModal = ({ teacher, onClose }) => {
                     <td className="px-3 py-2 text-right">{bnMoney(r.OldAmount)}</td>
                     <td className="px-3 py-2 text-right font-semibold">{bnMoney(r.NewAmount)}</td>
                     <td className={`px-3 py-2 text-right whitespace-nowrap ${diff < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{diff > 0 ? '+' : ''}{bnMoney(diff)}</td>
-                    <td className="px-3 py-2 text-slate-600">{r.Remarks || (r.Source === 'EDIT' ? 'কাঠামো পাতা থেকে' : '')}</td>
+                    <td className="px-3 py-2 text-slate-600">{r.Remarks || (r.Source === 'EDIT' ? 'বেতন নির্ধারণ পাতা থেকে' : '')}</td>
                   </tr>
                 );
               })}
@@ -121,7 +121,7 @@ export const SalaryIncrementPage = () => {
     <div className="space-y-4">
       <div className="rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-4 py-4 text-white shadow-lg sm:px-5">
         <h3 className="text-base font-bold leading-tight sm:text-[20px]">বেতন বৃদ্ধি</h3>
-        <p className="text-xs text-white/80 sm:text-sm">মূল বেতন বাড়লে কাঠামোতে সাথে সাথে বসে, মূল বেতনের শতাংশে থাকা খাতও বাড়ে</p>
+        <p className="text-xs text-white/80 sm:text-sm">মূল বেতন বাড়লে বেতন নির্ধারণে সাথে সাথে বসে, মূল বেতনের শতাংশে থাকা খাতও বাড়ে</p>
       </div>
 
       {error ? (
@@ -154,7 +154,7 @@ export const SalaryIncrementPage = () => {
               <p className={`text-xs ${future ? 'text-red-600' : 'text-slate-500'}`}>
                 {future
                   ? 'আগামী তারিখ দেওয়া যাবে না, কারণ বেতন সাথে সাথে বদলায়'
-                  : 'আগে তৈরি খসড়া শিটে নতুন বেতন আনতে মাসিক বেতন পাতায় “কাঠামো থেকে আপডেট করুন” চাপুন। পুরনো তারিখ দিলে আগের মাসের বকেয়া নিজে থেকে যোগ হয় না।'}
+                  : 'আগে তৈরি খসড়া শিটে নতুন বেতন আনতে মাসিক বেতন পাতায় “বেতন নির্ধারণ আপডেট করুন” চাপুন। পুরনো তারিখ দিলে আগের মাসের বকেয়া নিজে থেকে যোগ হয় না।'}
               </p>
               <button type="button" className={primaryBtn} disabled={!chosen.length || !okValue || !date || future || saving} onClick={apply}>
                 {saving ? '…' : `${toBn(chosen.length)} জনের বেতন বাড়ান`}
@@ -206,7 +206,7 @@ export const SalaryIncrementPage = () => {
                         <p className="font-semibold text-slate-800">{r.UserName}</p>
                         <p className="text-xs text-slate-500">কোড {toBn(r.UserCode ?? '')}</p>
                       </td>
-                      <td className="px-3 py-2.5 text-right">{r.Base > 0 ? bnMoney(r.Base) : <span className="text-xs text-amber-700">কাঠামোতে দেওয়া নেই</span>}</td>
+                      <td className="px-3 py-2.5 text-right">{r.Base > 0 ? bnMoney(r.Base) : <span className="text-xs text-amber-700">বেতন নির্ধারণে দেওয়া নেই</span>}</td>
                       <td className="px-3 py-2.5 text-right font-bold text-emerald-700">{add > 0 ? bnMoney(r.Base + add) : ''}</td>
                       <td className="px-3 py-2.5 text-xs text-slate-600">
                         {r.Last ? `${bnDate(r.Last.Date)}: ${bnMoney(r.Last.OldAmount)} থেকে ${bnMoney(r.Last.NewAmount)}` : '-'}

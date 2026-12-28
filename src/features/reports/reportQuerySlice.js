@@ -51,6 +51,27 @@ export const reportQuerySlice = createApi({
       invalidatesTags: ['ReportTemplate'],
     }),
 
+    // ---------- টেমপ্লেটের ছবি (RustFS) ----------
+    uploadCardImage: builder.mutation({
+      query: (file) => {
+        const body = new FormData();
+        body.append('folder', 'idcards'); // image-এর আগে থাকতে হবে
+        body.append('image', file);
+        return { url: `${API_URL}/api/storage/upload`, method: 'POST', body };
+      },
+      transformResponse: (response) => response.data.key,
+    }),
+
+    /** [key] → { key: অস্থায়ী URL }; যে ছবি পাওয়া যায় না সেটা বাদ থাকে */
+    getCardImageUrls: builder.query({
+      queryFn: async (keys, api, extra, baseQuery) => {
+        const results = await Promise.all(
+          keys.map((key) => baseQuery({ url: `${API_URL}/api/storage/signed-url`, params: { key } }))
+        );
+        return { data: Object.fromEntries(keys.map((key, i) => [key, results[i].data?.data?.url]).filter(([, url]) => url)) };
+      },
+    }),
+
     // ---------- Filter dropdown options ----------
     getReportFilters: builder.query({
       query: () => '/student_report_filters',
@@ -105,6 +126,8 @@ export const {
   useAddReportTemplateMutation,
   useUpdateReportTemplateMutation,
   useDeleteReportTemplateMutation,
+  useUploadCardImageMutation,
+  useGetCardImageUrlsQuery,
   useGetReportFiltersQuery,
   useGetStudentReportListQuery,
   useGetExamRoutineReportQuery,
