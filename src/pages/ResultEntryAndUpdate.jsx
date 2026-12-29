@@ -17,6 +17,7 @@ import {
   useGetUserResultQuery,
   useUpdateAndPostResultMutation,
   useUpdateStudentAttendanceMutation,
+  useUpdateStudentPositionMutation,
 } from "../features/result/resultSilce";
 import bnBijoy2Unicode, { convertOnLanguageChange } from "../utils/conveter";
 import Loading from "../components/Loading/Loading";
@@ -33,6 +34,16 @@ const ATTENDANCE_FIELDS = [
   { field: "WorkDay", label: "মোট কর্মদিবস" },
   { field: "Present", label: "উপস্থিত" },
 ];
+
+// ResultEntryType: 1 = বিভাগ হাতে দেওয়া, 2 = মেধাস্থান হাতে দেওয়া, 3 = দুটোই
+const isManualDivision = (type) => (Number(type) & 1) === 1;
+const isManualPosition = (type) => (Number(type) & 2) === 2;
+
+// স্থান না থাকলে ফাঁকা; হাতে ০ দিলে (কোনো স্থান নয়) ০ দেখাবে
+const positionText = (result) =>
+  Number(result.Positions) > 0 || isManualPosition(result.ResultEntryType)
+    ? String(Number(result.Positions))
+    : "";
 
 const ResultEntryAndUpdate = ({ pageTitle }) => {
   const [searchParams] = useSearchParams();
@@ -73,6 +84,11 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
   const attendanceChanged = useRef(false);
   const isPageOpen = useRef(true);
 
+  // মেধাস্থান: শেষ সেভ হওয়া মান ও শিক্ষার্থী প্রতি সেভের সারি
+  const savedPositions = useRef({});
+  const positionQueue = useRef({});
+
+  const [updateStudentPosition] = useUpdateStudentPositionMutation();
   const [updateAndPostResult] = useUpdateAndPostResultMutation();
   const [updateStudentAttendance] = useUpdateStudentAttendanceMutation();
 
@@ -282,7 +298,8 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
             student?.result ??
             null,
           DivisionID: student.DivisionID,
-          ResultEntryType: Number(student.ResultEntryType) === 1 ? 1 : 0,
+          ResultEntryType: Number(student.ResultEntryType) || 0,
+          Position: positionText(student),
           DColor: Number(student.DColor) === 1 ? 1 : 0,
           DColorType: student.DColorType || null,
           WorkDay: student.WorkDay ?? "",
@@ -292,8 +309,15 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
 
       console.log("Formatted students:", formattedStudents);
       setStudents(formattedStudents);
+
+      // রিফ্রেশে স্থান বদলালে ঘরেও নতুন স্থান বসানো
+      formattedStudents.forEach(({ ID, Position }) => {
+        if (savedPositions.current[ID] === Position) return;
+        savedPositions.current[ID] = Position;
+        setValue(`position.${ID}`, Position);
+      });
     }
-  }, [userResultData]);
+  }, [userResultData, setValue]);
 
   // =========================
   // ID RANGE FILTER
@@ -402,6 +426,64 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
     attendanceQueue.current[student.ID] = (attendanceQueue.current[student.ID] ?? Promise.resolve()).then(save);
   };
 
+  const handlePositionBlur = (student, event) => {
+    const Position = event.target.value.trim();
+    const setStatus = (status) =>
+      setCellSaveStatus((previous) => ({ ...previous, [`position.${student.ID}`]: status }));
+
+    const save = async () => {
+      if (Position === savedPositions.current[student.ID]) {
+        setStatus("idle");
+        return;
+      }
+      setStatus("saving");
+      try {
+        const updated = await updateStudentPosition({
+          SessionID: Number(session_id),
+          ExamID: Number(exam_id),
+          SubClassID: Number(subclass_id),
+          UserID: student.UserID,
+          Position,
+        }).unwrap();
+        savedPositions.current[student.ID] = positionText(updated);
+        dispatch(resultSilce.util.updateQueryData(
+          "getUserResult",
+          { session_id, exam_id, subclass_id },
+          (draft) => {
+            const result = draft.find((item) => item.ID === updated.ID);
+            if (!result) return;
+            result.Positions = updated.Positions;
+            result.ResultEntryType = updated.ResultEntryType;
+          }
+        ));
+        setStatus("saved");
+        if (Position === "") {
+          toast.info("হাতে দেওয়া স্থান বাদ হয়েছে। Refresh Results চাপলে স্বয়ংক্রিয় স্থান বসবে।", {
+            toastId: "position-auto",
+          });
+        }
+      } catch (error) {
+        setStatus("failed");
+        toast.error(error?.data?.message || "মেধাস্থান সেভ হয়নি। আবার চেষ্টা করুন।", {
+          toastId: `position-${student.ID}`,
+        });
+      }
+    };
+
+    positionQueue.current[student.ID] = (positionQueue.current[student.ID] ?? Promise.resolve()).then(save);
+  };
+
+  // Tab ও Enter মেধাস্থানের কলামেই নিচে নামে, যাতে নম্বর লেখার Tab এর ক্রম না বদলায়
+  const handlePositionKeyDown = (event) => {
+    if (event.key !== "Enter" && event.key !== "Tab") return;
+    const step = event.key === "Tab" && event.shiftKey ? -1 : 1;
+    const next = document.querySelector(
+      `input[data-position-row="${Number(event.target.dataset.positionRow) + step}"]`
+    );
+    if (next || event.key === "Enter") event.preventDefault();
+    next?.focus();
+  };
+
   const handleDivisionChange = async (student, event) => {
     const currentValue = student.DivisionID == null ? "" : String(student.DivisionID);
     const selectedValue = event.target.value;
@@ -508,6 +590,8 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
     };
 
     try {
+      // এইমাত্র লেখা মেধাস্থান সেভ হওয়ার পরই হিসাব শুরু
+      await Promise.all(Object.values(positionQueue.current));
       const response = await updateAndPostResult(payload).unwrap();
 
       Swal.fire({
@@ -713,6 +797,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                     <th className="w-[150px] min-w-[150px] max-w-[150px] border p-2 whitespace-nowrap">
                       {translate("Division")}
                     </th>
+                    <th className="w-24 min-w-24 border p-2 whitespace-nowrap">মেধাস্থান</th>
                   </tr>
                 </thead>
 
@@ -810,7 +895,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                                 value={student.DivisionID ?? ""}
                                 onChange={(event) => handleDivisionChange(student, event)}
                                 disabled={!examType || isSubmitting || savingDivisionId === student.ID}
-                                className={`w-[132px] min-w-0 max-w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 ${student.ResultEntryType === 1 ? "border-1 border-amber-700" : ""}`}
+                                className={`w-[132px] min-w-0 max-w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 ${isManualDivision(student.ResultEntryType) ? "border-1 border-amber-700" : ""}`}
                               >
                                 <option value="">{student.Division || translate("Select division")}</option>
                                 {student.DivisionID != null && !examDivitions.some((item) => String(item.ID) === String(student.DivisionID)) && (
@@ -821,6 +906,29 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                                 ))}
                               </select>
                        
+                            </div>
+                          )}
+                        </td>
+                        <td className="border bg-white p-1 text-center">
+                          {isTeacher ? (
+                            student.Position === "" ? "-" : convertOnLanguageChange(student.Position)
+                          ) : (
+                            <div
+                              className={`rounded ${isManualPosition(student.ResultEntryType) ? "ring-1 ring-amber-700" : ""}`}
+                              title={isManualPosition(student.ResultEntryType) ? "হাতে দেওয়া স্থান" : undefined}
+                            >
+                              <TableInput
+                                type="number"
+                                min="0"
+                                max="999"
+                                aria-label={`মেধাস্থান - ${student.UserName}`}
+                                defaultValue={student.Position}
+                                data-position-row={rowIndex}
+                                onKeyDown={handlePositionKeyDown}
+                                onBlur={(event) => handlePositionBlur(student, event)}
+                                saveStatus={cellSaveStatus[`position.${student.ID}`]}
+                                registerKey={`position.${student.ID}`}
+                              />
                             </div>
                           )}
                         </td>

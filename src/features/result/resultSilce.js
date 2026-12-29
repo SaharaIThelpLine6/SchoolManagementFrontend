@@ -94,6 +94,15 @@ export const resultSilce = createApi({
       }),
       invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
     }),
+    // একজন শিক্ষার্থীর মেধাস্থান হাতে লেখা (ফাঁকা = আবার স্বয়ংক্রিয়)
+    updateStudentPosition: builder.mutation({
+      query: (body) => ({
+        url: "position_student",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
+    }),
     // আগে যে তারিখের হাজিরা সেভ করা হয়েছে (না থাকলে null)
     getResultAttendanceRange: builder.query({
       query: (params) => ({ url: "attendance_range", params }),
@@ -373,6 +382,7 @@ export const {
   useUpdateAndPostResultMutation,
   useFillResultAttendanceMutation,
   useUpdateStudentAttendanceMutation,
+  useUpdateStudentPositionMutation,
   useGetResultAttendanceRangeQuery,
   useGetUserSingleResultQuery,
   useGetResultReportDataQuery,
