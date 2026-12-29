@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'react-toastify';
 import Loading from '../components/Loading/Loading';
 import useTranslate from '../utils/Translate';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
@@ -11,8 +12,13 @@ import {
   useGetExamFilterSubclassesQuery,
   useGetExamSessionQuery,
 } from '../features/exam/examQuerySlice';
-import { useGetLabelNameListsQuery, useGetResultReportDataQuery } from '../features/result/resultSilce';
-import StudentResultSheet from '../view/result/Reports/StudentResultSheet';
+import {
+  useGetClassWiseResultReportQuery,
+  useGetLabelNameListsQuery,
+  useGetResultReportDataQuery,
+} from '../features/result/resultSilce';
+import StudentResultSheet, { ClassWiseResultSheet } from '../view/result/Reports/StudentResultSheet';
+import { exportClassResultExcel } from '../view/result/Reports/exportClassResultExcel';
 import AttendanceSheet from '../view/result/Reports/AttendanceSheet';
 import ClassDivisionSummarySheet from '../view/result/Reports/ClassDivisionSummarySheet';
 import SubjectWiseResultSheet from '../view/result/Reports/SubjectWiseResultSheet';
@@ -40,6 +46,9 @@ const REPORT_REQUIRED = {
 
 // ✅ Report 9 (শিক্ষকের কিতাব রিপোর্ট) API থেকে Report 5 এর ডেটাই নেয়, শুধু শিট ও ফিল্টার আলাদা
 const API_REPORT_ID = { 9: 5 };
+
+// ✅ Report 10 (মূল ক্লাস ভিত্তিক ফলাফল): মূল ক্লাসের সব সাব ক্লাসের Report 1 এর ডেটা একসাথে আনে
+const CLASS_WISE_REPORT_ID = 10;
 
 // ✅ যেসব রিপোর্টে আবাসিক ফিল্টার চলবে
 const RESIDENTIAL_REPORTS = [1, 2, 6, 7, 8];
@@ -115,6 +124,7 @@ const ResultReport = () => {
   const sessionID = useWatch({ control, name: 'SessionID' });
   const examID = useWatch({ control, name: 'ExamID' });
   const subClassID = useWatch({ control, name: 'SubClassID' });
+  const classID = useWatch({ control, name: 'ClassID' });
   const RDID = useWatch({ control, name: 'RDID' });
   const languageFormValue = useWatch({ control, name: 'LanguageID' });
   const statusID = useWatch({ control, name: 'StatusID' });
@@ -171,6 +181,7 @@ const ResultReport = () => {
   useEffect(() => {
     setValue('ExamID', '');
     setValue('SubClassID', '');
+    setValue('ClassID', '');
     setValue('TeacherID', '');
     setValue('RDID', '');
     setJointExamIDs([]);
@@ -179,6 +190,7 @@ const ResultReport = () => {
 
   useEffect(() => {
     setValue('SubClassID', '');
+    setValue('ClassID', '');
     setValue('TeacherID', '');
     setValue('RDID', '');
     setJointExamIDs([]);
@@ -239,7 +251,50 @@ const ResultReport = () => {
     error,
   } = useGetResultReportDataQuery(queryParams, { skip: !queryParams });
 
-  // console.log(reportData, "reportData")
+  // ✅ Report 10: এই পরীক্ষায় যেসব মূল ক্লাসের সাব ক্লাস আছে শুধু সেগুলো dropdown এ
+  const isClassWise = Number(selectedReportID) === CLASS_WISE_REPORT_ID;
+  const examSubclasses = sessionID && examID && Array.isArray(subclassListData) ? subclassListData : [];
+  const examClassOptions = (classListData ?? []).filter((cls) =>
+    examSubclasses.some((sub) => sameId(sub.ClassID, cls.ClassID))
+  );
+  const classSubclassIDs = isEmpty(classID)
+    ? []
+    : examSubclasses.filter((sub) => sameId(sub.ClassID, classID)).map((sub) => sub.SubClassID);
+  const classWiseParams =
+    isClassWise && classSubclassIDs.length > 0
+      ? {
+        session_id: sessionID,
+        exam_id: examID,
+        subclass_ids: classSubclassIDs,
+        ...(isSpecificResidential(RDID) ? { residential_id: Number(RDID) } : {}),
+      }
+      : null;
+
+  const {
+    currentData: classWiseData,
+    isFetching: isClassWiseFetching,
+    error: classWiseError,
+  } = useGetClassWiseResultReportQuery(classWiseParams, { skip: !classWiseParams });
+
+  // যে সাব ক্লাসে কোনো ফলাফল নেই সেটা বাদ
+  const classWiseReports = useMemo(
+    () => (classWiseData ?? []).filter((report) => report?.studentResults?.length > 0),
+    [classWiseData]
+  );
+  const showClassWise = !!classWiseParams && !classWiseError && classWiseReports.length > 0;
+  const activeError = isClassWise ? classWiseParams && classWiseError : error;
+  const busy = isFetching || isClassWiseFetching;
+
+  const classExportRef = useRef(null);
+  const handleClassExcel = async () => {
+    const className = examClassOptions.find((cls) => sameId(cls.ClassID, classID))?.ClassName;
+    try {
+      await exportClassResultExcel(classExportRef.current?.() ?? [], className);
+    } catch (err) {
+      console.error(err);
+      toast.error('Excel ফাইল তৈরি করা যায়নি');
+    }
+  };
 
   // ✅ Report 9: API সব শিক্ষকের ডেটা একসাথে দেয়, তাই ফিল্টার এখানেই হয় (নতুন request লাগে না)
   const teacherFilter = useMemo(() => {
@@ -300,6 +355,8 @@ const ResultReport = () => {
         return ['ReportID', 'SessionID', 'ExamID', 'SubClassID', 'RDID', 'JointExams'].includes(fieldName);
       case 9:
         return ['ReportID', 'SessionID', 'ExamID', 'TeacherFilters', "LAN"].includes(fieldName);
+      case CLASS_WISE_REPORT_ID:
+        return ['ReportID', 'SessionID', 'ExamID', 'ClassID', 'RDID'].includes(fieldName);
       default:
         return false;
     }
@@ -337,10 +394,10 @@ const ResultReport = () => {
   const showReport = hasReportContent && !error && !!queryParams;
 
   const reportErrorInfo = (() => {
-    if (error) {
+    if (activeError) {
       return {
-        message: error?.data?.message || null,
-        examName: error?.data?.examName || null,
+        message: activeError?.data?.message || null,
+        examName: activeError?.data?.examName || null,
       };
     }
     // Case 2: HTTP 200 kintu success: false
@@ -470,7 +527,16 @@ const ResultReport = () => {
               </div>
 
               <div className="w-full flex items-end justify-end gap-2 lg:col-span-1">
-                {showReport && (
+                {showClassWise && !busy && (
+                  <button
+                    type="button"
+                    onClick={handleClassExcel}
+                    className="flex items-center justify-center rounded-lg shadow-sm transition-all duration-200 h-10 px-4 text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95"
+                  >
+                    Excel
+                  </button>
+                )}
+                {(showReport || showClassWise) && (
                   <button
                     onClick={handlePrintPDF}
                     aria-label="Print"
@@ -558,11 +624,11 @@ const ResultReport = () => {
               {shouldShowFields('ClassID') && (
                 <div className="min-w-0">
                   <DefaultSelect
-                    label={translate('Class')}
+                    label="মূল ক্লাস"
                     nameField="ClassName"
                     registerKey="ClassID"
                     valueField="ClassID"
-                    options={classListData ?? []}
+                    options={examClassOptions}
                     require="This Field is required"
 
                   />
@@ -674,13 +740,13 @@ const ResultReport = () => {
         <main className="mx-auto max-w-[1600px] print:max-w-none">
           {isLoading && <Loading />}
 
-          {isFetching && (
+          {busy && (
             <div className="fixed inset-0 bg-white/60 backdrop-blur-sm z-40 flex items-center justify-center print:hidden">
               <div className="w-10 h-10 border-[3px] border-emerald-500 border-t-transparent rounded-full animate-spin" />
             </div>
           )}
 
-          {reportErrorInfo && !isFetching && (
+          {reportErrorInfo && !busy && (
             <div className="m-3 sm:m-4 lg:m-6 print:hidden">
               <div className="mx-auto max-w-xl rounded-2xl border border-rose-100 bg-white shadow-sm overflow-hidden">
                 {/* top accent */}
@@ -737,7 +803,25 @@ const ResultReport = () => {
             </div>
           )}
 
-          {!showReport && !isLoading && !isFetching && !error && <EmptyState />}
+          {!showReport && !showClassWise && !isLoading && !busy && !activeError && (
+            <EmptyState noResult={!!classWiseParams} />
+          )}
+
+          {showClassWise && (
+            <div className="p-2 sm:p-4 lg:p-6 print:p-0">
+              {/* key: ফিল্টার বদলালে নতুন করে বসে, যাতে প্রিন্টে সাব ক্লাসের ক্রম ঠিক থাকে */}
+              <div className="overflow-x-auto overscroll-x-contain rounded-lg print:overflow-visible">
+                <div className="min-w-fit">
+                  <ClassWiseResultSheet
+                    key={JSON.stringify([classWiseParams, classWiseReports.length])}
+                    reports={classWiseReports}
+                    labels={labels}
+                    exportRef={classExportRef}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {showReport && (
             <div className="p-2 sm:p-4 lg:p-6 print:p-0">
@@ -754,7 +838,7 @@ const ResultReport = () => {
 
 /* ═══════════════ SUB COMPONENTS ═══════════════ */
 
-const EmptyState = () => (
+const EmptyState = ({ noResult = false }) => (
   <div className="flex flex-col items-center justify-center py-12 sm:py-16 lg:py-20 px-4 sm:px-6 text-center print:hidden">
     <div className="relative mb-5">
       <div className="absolute inset-0 bg-emerald-100 rounded-2xl blur-2xl opacity-60" />
@@ -764,9 +848,9 @@ const EmptyState = () => (
         </svg>
       </div>
     </div>
-    <h3 className="text-slate-700 font-semibold text-base mb-1">কোনো রিপোর্ট তৈরি হয়নি</h3>
+    <h3 className="text-slate-700 font-semibold text-base mb-1">{noResult ? 'কোনো ফলাফল পাওয়া যায়নি' : 'কোনো রিপোর্ট তৈরি হয়নি'}</h3>
     <p className="text-slate-400 text-sm max-w-xs">
-      ফিল্টার থেকে তথ্য নির্বাচন করুন
+      {noResult ? 'এই ফিল্টারে কোনো শিক্ষার্থীর ফলাফল নেই' : 'ফিল্টার থেকে তথ্য নির্বাচন করুন'}
     </p>
   </div>
 );

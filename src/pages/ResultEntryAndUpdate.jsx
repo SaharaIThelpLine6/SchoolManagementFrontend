@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FormProvider, useForm } from "react-hook-form";
 import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 import { setPageName } from "../features/auth/authSlice";
 import { useGetSessionsQuery } from "../features/session/sessionSlice";
 import { useGetSubClassListQuery } from "../features/class/classQuerySlice";
@@ -15,6 +16,7 @@ import {
   resultSilce,
   useGetUserResultQuery,
   useUpdateAndPostResultMutation,
+  useUpdateStudentAttendanceMutation,
 } from "../features/result/resultSilce";
 import bnBijoy2Unicode, { convertOnLanguageChange } from "../utils/conveter";
 import Loading from "../components/Loading/Loading";
@@ -25,6 +27,12 @@ import { updateResultCell, updateResultDivision } from "../helper/socket";
 import { useGetExamConditionsQuery, useGetExamDivitionByTypeQuery } from "../features/exam/examQuerySlice";
 
 const PAGE_SIZE = 10;
+
+// হাতে লেখা হাজিরার ঘর (Student_Result এর কলাম)
+const ATTENDANCE_FIELDS = [
+  { field: "WorkDay", label: "মোট কর্মদিবস" },
+  { field: "Present", label: "উপস্থিত" },
+];
 
 const ResultEntryAndUpdate = ({ pageTitle }) => {
   const [searchParams] = useSearchParams();
@@ -59,7 +67,23 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
   // প্রতিটি ঘরের শেষ সেভ হওয়া মান (একই মান বারবার সেভ এড়াতে)
   const lastSavedValues = useRef({});
 
+  // হাজিরা: শেষ সেভ হওয়া মান, শিক্ষার্থী প্রতি সেভের সারি, কিছু সেভ হয়েছে কি না, পেজ খোলা আছে কি না
+  const savedAttendance = useRef({});
+  const attendanceQueue = useRef({});
+  const attendanceChanged = useRef(false);
+  const isPageOpen = useRef(true);
+
   const [updateAndPostResult] = useUpdateAndPostResultMutation();
+  const [updateStudentAttendance] = useUpdateStudentAttendanceMutation();
+
+  // পেজ ছাড়ার সময় পুরোনো তালিকা বাদ, যাতে আবার ঢুকলে নতুন হাজিরা দেখায়
+  useEffect(() => {
+    isPageOpen.current = true;
+    return () => {
+      isPageOpen.current = false;
+      if (attendanceChanged.current) dispatch(resultSilce.util.invalidateTags(["Result"]));
+    };
+  }, [dispatch]);
 
   const { data: sessionData } = useGetSessionsQuery();
   const { data: subClassListData } = useGetSubClassListQuery();
@@ -73,6 +97,8 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
     { skip: !session_id || !exam_id || !subclass_id }
   );
   const examType = examConditions?.[0]?.ExamType;
+  // পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলে হাজিরার ঘর দেখাবে
+  const showAttendance = Boolean(examConditions?.[0]?.ShowAttendance);
   const { currentData: examDivitions = [] } = useGetExamDivitionByTypeQuery(examType, {
     skip: !examType,
   });
@@ -259,6 +285,8 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
           ResultEntryType: Number(student.ResultEntryType) === 1 ? 1 : 0,
           DColor: Number(student.DColor) === 1 ? 1 : 0,
           DColorType: student.DColorType || null,
+          WorkDay: student.WorkDay ?? "",
+          Present: student.Present ?? "",
         };
       });
 
@@ -327,6 +355,51 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
       console.error("Result cell update error:", error.message);
       setCellSaveStatus((previous) => ({ ...previous, [cellKey]: "failed" }));
     }
+  };
+
+  // দুই ঘর একসাথে সেভ হয়, যাতে উপস্থিতি ও কর্মদিবস মিলিয়ে যাচাই করা যায়
+  const handleAttendanceBlur = (student, event) => {
+    const row = event.target.closest("tr");
+    const [WorkDay, Present] = ATTENDANCE_FIELDS.map(({ field }) =>
+      row.querySelector(`input[data-attendance="${field}"]`).value.trim()
+    );
+    const setStatus = (status) =>
+      setCellSaveStatus((previous) => ({ ...previous, [`attendance.${student.ID}`]: status }));
+
+    const save = async () => {
+      const lastSaved = savedAttendance.current[student.ID] ?? {
+        WorkDay: String(student.WorkDay),
+        Present: String(student.Present),
+      };
+      if (WorkDay === lastSaved.WorkDay && Present === lastSaved.Present) {
+        setStatus("idle");
+        return;
+      }
+      setStatus("saving");
+      try {
+        await updateStudentAttendance({
+          SessionID: Number(session_id),
+          ExamID: Number(exam_id),
+          SubClassID: Number(subclass_id),
+          UserID: student.UserID,
+          WorkDay: WorkDay === "" ? null : Number(WorkDay),
+          Present: Present === "" ? null : Number(Present),
+        }).unwrap();
+        savedAttendance.current[student.ID] = { WorkDay, Present };
+        attendanceChanged.current = true;
+        // সেভ শেষ হওয়ার আগেই পেজ ছেড়ে গেলে
+        if (!isPageOpen.current) dispatch(resultSilce.util.invalidateTags(["Result"]));
+        setStatus("saved");
+      } catch (error) {
+        setStatus("failed");
+        toast.error(error?.data?.message || "হাজিরা সেভ হয়নি। আবার চেষ্টা করুন।", {
+          toastId: `attendance-${student.ID}`,
+        });
+      }
+    };
+
+    // একই শিক্ষার্থীর আগের সেভ শেষ হলে পরেরটা, যাতে পুরোনো মান পরে গিয়ে না বসে
+    attendanceQueue.current[student.ID] = (attendanceQueue.current[student.ID] ?? Promise.resolve()).then(save);
   };
 
   const handleDivisionChange = async (student, event) => {
@@ -465,11 +538,12 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
 
     const totalRows = paginatedData.length;
 
-    const visibleSubjectCount =
+    const attendanceCount = showAttendance && !isTeacher ? ATTENDANCE_FIELDS.length : 0;
+    const visibleSubjectCount = attendanceCount + (
       paginatedData[0]?.allSubjects?.filter((subject) => {
         if (effectiveSubject) return subject.SubjectName === effectiveSubject;
         return allowedSubjectNames.includes(subject.SubjectName);
-      }).length ?? 0;
+      }).length ?? 0);
 
     if (isEnter) {
       e.preventDefault();
@@ -626,6 +700,13 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                         </th>
                       ))}
 
+                    {showAttendance &&
+                      ATTENDANCE_FIELDS.map(({ field, label }) => (
+                        <th key={field} className="w-24 min-w-24 border p-2 break-words">
+                          {label}
+                        </th>
+                      ))}
+
                     <th className={`min-w-20 border p-2 whitespace-nowrap ${filteredSubjects.length ? "w-20" : "w-full"}`}>
                       {translate("Total")}
                     </th>
@@ -691,6 +772,30 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                               </td>
                             );
                           })}
+
+                        {showAttendance &&
+                          ATTENDANCE_FIELDS.map(({ field, label }, index) => (
+                            <td key={field} className="border bg-white text-center">
+                              {isTeacher ? (
+                                student[field] === "" ? "-" : convertOnLanguageChange(student[field])
+                              ) : (
+                                <TableInput
+                                  type="number"
+                                  min="0"
+                                  max="366"
+                                  aria-label={`${label} - ${student.UserName}`}
+                                  defaultValue={student[field]}
+                                  data-row={rowIndex}
+                                  data-col={visibleSubjects.length + index}
+                                  data-attendance={field}
+                                  onKeyDown={handleKeyboardNavigation}
+                                  onBlur={(event) => handleAttendanceBlur(student, event)}
+                                  saveStatus={cellSaveStatus[`attendance.${student.ID}`]}
+                                  registerKey={`attendance.${student.ID}.${field}`}
+                                />
+                              )}
+                            </td>
+                          ))}
 
                         <td className="p-2 border text-center whitespace-nowrap bg-white">
                           {student.Total ?? "-"}

@@ -2630,7 +2630,7 @@
    ⛔ পুরনো StudentResultSheet.jsx (ব্যাকআপ — কমেন্ট করা, চালু নেই)
    যৌথ "সমন্বিত গড়" এ গড় = সব পরীক্ষার মোট ÷ বিষয় সংখ্যা দেখাত (২২৫.৮৮)।
    ====================================================================== */
-import { Fragment, useMemo, useState, useEffect, useId } from "react";
+import { Fragment, useMemo, useState, useEffect, useId, useRef, useImperativeHandle } from "react";
 import { createPortal } from "react-dom";
 import { useGetInstitutionInfoQuery } from "../../../features/settings/settingsQuerySlice";
 import bnBijoy2Unicode, { convertOnLanguageChange } from "../../../utils/conveter";
@@ -3581,14 +3581,8 @@ function SignatureSection({ C, fs, scale, height, dateText, dateLabel, NajemName
     );
 }
 
-/* ═══════════════════════════════════════════════════════════
-   MAIN
-   ═══════════════════════════════════════════════════════════ */
-export default function StudentResultSheet({ reportData, query, labels, jointSettings = null }) {
-    // console.log(reportData, "reportData");
-    const { data: institutionInfo } = useGetInstitutionInfoQuery();
-    const [principal, setPrincipal] = useState(null);
-    const [najem, setNajem] = useState(null);
+// ✅ শিটের সব সেটিং এক জায়গায় — Report 1 ও মূল ক্লাস ভিত্তিক রিপোর্ট দুটোই এটা ব্যবহার করে
+export function useSheetSettings() {
     const [visibleColumns, setVisibleColumns] = useState(() => loadObj(LS_VISIBLE, DEFAULT_VISIBLE_COLUMNS));
     const [nameExtras, setNameExtras] = useState(() => loadObj(LS_NAME_EXTRAS, DEFAULT_NAME_EXTRAS));
     const [resultOptions, setResultOptions] = useState(() =>
@@ -3629,7 +3623,273 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     useEffect(() => { localStorage.setItem(LS_NAME_WEIGHT, nameWeight); }, [nameWeight]);
     useEffect(() => { localStorage.setItem(LS_NAME_SIZE, String(nameSize)); }, [nameSize]);
     useEffect(() => { localStorage.setItem(LS_SHORT_ADDR, String(showShortAddr)); }, [showShortAddr]);
+    useEffect(() => { localStorage.setItem(LS_BN_ADDR_TYPE, bnAddrType); }, [bnAddrType]);
 
+    return {
+        visibleColumns, setVisibleColumns, nameExtras, setNameExtras, resultOptions, setResultOptions, colorMode, setColorMode,
+        lang, setLang, gpaLabelMode, setGpaLabelMode, gpaText, setGpaText, gradeText, setGradeText, pageOptions, setPageOptions,
+        paperSize, setPaperSize, orientation, setOrientation, fontScale, setFontScale, signScale, setSignScale,
+        nameWeight, setNameWeight, nameSize, setNameSize, showShortAddr, setShowShortAddr, bnAddrType, setBnAddrType,
+    };
+}
+
+// ✅ বাম পাশের সেটিং প্যানেল
+export function SheetSettingsPanels({ settings, labels, jointSettings = null, hidePosition = false }) {
+    const {
+        visibleColumns, setVisibleColumns, resultOptions, setResultOptions, colorMode, setColorMode,
+        lang, setLang, gpaLabelMode, setGpaLabelMode, gpaText, setGpaText, gradeText, setGradeText, pageOptions, setPageOptions,
+        paperSize, setPaperSize, orientation, setOrientation, fontScale, setFontScale, signScale, setSignScale,
+        nameWeight, setNameWeight, nameSize, setNameSize, showShortAddr, setShowShortAddr, bnAddrType, setBnAddrType,
+    } = settings;
+    const tUI = TRANSLATIONS.bn;
+    const numUI = useMemo(() => makeNum("bn"), []);
+
+    const dynamicColumns = useMemo(
+        () => [
+            { key: "sl", label: labels?.SerialLabel ?? tUI.sl },
+            { key: "admission", label: labels?.AdmissionIDLabel ?? "সিট নং" },
+            { key: "id", label: labels?.StudentIDLabel ?? tUI.studentId },
+            { key: "name", label: labels?.StudentNameLabel ?? tUI.name },
+            { key: "total", label: labels?.TotalLabel ?? tUI.total },
+            {
+                key: "gpa",
+                label: gpaText.trim() || (gpaLabelMode === "gpa"
+                    ? (labels?.GPALabel ?? tUI.gpa)
+                    : (labels?.AverageLabel ?? tUI.average)),
+            },
+            { key: "grade", label: gradeText.trim() || (labels?.GradeLabel ?? tUI.grade) },
+            { key: "pos", label: labels?.PositionLabel ?? tUI.position },
+            { key: "present", label: tUI.present },
+            { key: "absent", label: tUI.absent },
+        ].filter((c) => !(hidePosition && c.key === "pos")),
+        [labels, tUI, gpaLabelMode, gpaText, gradeText, hidePosition]
+    );
+
+    const toggleColumn = (key) => setVisibleColumns((p) => ({ ...p, [key]: !p[key] }));
+    const selectResultOption = (key) =>
+        setResultOptions(
+            Object.fromEntries(ORDERED_RESULT_KEYS.map((k) => [k, k === key]))
+        );
+    const setAllColumns = (value) =>
+        setVisibleColumns((p) => ({ ...p, ...Object.fromEntries(dynamicColumns.map((c) => [c.key, value])) }));
+
+    const togglePageOption = (key) =>
+        setPageOptions((p) => ({ ...p, [key]: !p[key] }));
+
+    const changeFontScale = (delta) => setFontScale((p) => clampFont(p + delta));
+    const resetFontScale = () => setFontScale(DEFAULT_FONT_SCALE);
+
+    const changeSignScale = (value) => setSignScale(clampSign(value));
+
+    const changeNameSize = (delta) => setNameSize((p) => clampNameSize(p + delta));
+    const resetNameSettings = () => {
+        setNameSize(DEFAULT_NAME_SIZE);
+        setNameWeight(DEFAULT_NAME_WEIGHT);
+    };
+
+    return (
+        <>
+            <LanguageSelector t={tUI} value={lang} onChange={setLang} />
+            {jointSettings && (
+                <JointReportSettings settings={jointSettings} />
+            )}
+            <ColumnSelector
+                t={tUI}
+                num={numUI}
+                value={visibleColumns}
+                onToggle={toggleColumn}
+                onSetAll={setAllColumns}
+                columns={dynamicColumns}
+            />
+            <HeadingSettings
+                t={tUI}
+                mode={gpaLabelMode}
+                onModeChange={setGpaLabelMode}
+                gpaText={gpaText}
+                onGpaText={setGpaText}
+                gradeText={gradeText}
+                onGradeText={setGradeText}
+            />
+            <NameSettings
+                t={tUI}
+                num={numUI}
+                weight={nameWeight}
+                onWeightChange={setNameWeight}
+                size={nameSize}
+                onSizeChange={changeNameSize}
+                onReset={resetNameSettings}
+            />
+            <ShortAddressSettings
+                t={tUI}
+                show={showShortAddr}
+                onToggle={() => setShowShortAddr((p) => !p)}
+                bnType={bnAddrType}
+                onBnTypeChange={setBnAddrType}
+            />
+            <ResultOptionsSelector t={tUI} value={resultOptions} onSelect={selectResultOption} />
+            <PageOptionsSettings
+                t={tUI}
+                value={pageOptions}
+                onToggle={togglePageOption}
+            />
+            <FontSizeSettings
+                t={tUI}
+                num={numUI}
+                value={fontScale}
+                onChange={changeFontScale}
+                onReset={resetFontScale}
+            />
+            <SignatureSizeSettings t={tUI} num={numUI} value={signScale} onChange={changeSignScale} />
+            <PrintSettings
+                t={tUI}
+                colorMode={colorMode}
+                onColorChange={setColorMode}
+                paperSize={paperSize}
+                onPaperChange={setPaperSize}
+                orientation={orientation}
+                onOrientationChange={setOrientation}
+            />
+        </>
+    );
+}
+
+// ✅ বামে সেটিং, ডানে স্ক্রল করা যায় এমন প্রিভিউ
+export function SheetLayout({ panels, children }) {
+    return (
+        <div className="flex items-start w-full">
+            <aside
+                className="hidden lg:flex flex-col w-[300px] shrink-0 bg-white border-r border-slate-200 sticky top-0 print:hidden"
+                style={{ height: "calc(100vh - 100px)", overflow: "hidden" }}
+            >
+                <div className="p-5 border-b border-slate-100 shrink-0">
+                    <div className="flex items-center gap-2 mb-1">
+                        <div className="w-6 h-6 rounded-md bg-emerald-50 flex items-center justify-center">
+                            <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <h2 className="text-sm font-bold text-slate-800">{TRANSLATIONS.bn.settings}</h2>
+                    </div>
+                    <p className="text-xs text-slate-400">{TRANSLATIONS.bn.settingsSub}</p>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                    {panels}
+                </div>
+
+                <div className="p-4 border-t border-slate-100 bg-slate-50/50 shrink-0">
+                    <p className="text-[10px] text-slate-400 text-center">{TRANSLATIONS.bn.footer}</p>
+                </div>
+            </aside>
+
+            <div className="flex-1 min-w-0 w-full">
+                <div className="lg:hidden p-4 pb-0 print:hidden">
+                    <div className="bg-white rounded-xl p-4 shadow-sm space-y-3">
+                        {panels}
+                    </div>
+                </div>
+
+                <div
+                    className="result-sheet-wrapper w-full overflow-x-hidden"
+                    style={{ height: "700px", overflowY: "auto" }}
+                >
+                    {children}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+const isPointBasedReport = (reportData) => Number(reportData?.conditionAverage?.ExamType) === 4;
+
+// গড়/জিপিএ কলামের হেডিং পরীক্ষার ধরন দেখে নিজে থেকেই বাছাই হয়:
+// ExamType 4 → জিপিএ, বাকি সব → গড়। প্রতিবার নতুন পরীক্ষা লোড হলে
+// একবার বসে; তারপর সেটিংস থেকে হাতে বদলালে সেটাই থাকে।
+const useAutoGpaLabel = (reportData, setGpaLabelMode) => {
+    const condition = reportData?.conditionAverage;
+    const isPointBased = isPointBasedReport(reportData);
+    const examTypeKey = condition?.ExamType != null
+        ? `${condition.SessionID}-${condition.ExamID}-${condition.SubClassID}-${condition.ExamType}`
+        : null;
+    useEffect(() => {
+        if (!examTypeKey) return;
+        setGpaLabelMode(isPointBased ? "gpa" : "avg");
+    }, [examTypeKey, isPointBased, setGpaLabelMode]);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN
+   ═══════════════════════════════════════════════════════════ */
+export default function StudentResultSheet({ reportData, labels, jointSettings = null }) {
+    const settings = useSheetSettings();
+    useAutoGpaLabel(reportData, settings.setGpaLabelMode);
+
+    return (
+        <SheetLayout
+            panels={
+                <SheetSettingsPanels
+                    settings={settings}
+                    labels={labels}
+                    jointSettings={Number(reportData?.reportid) === 8 ? jointSettings : null}
+                />
+            }
+        >
+            <ResultSheetPages reportData={reportData} labels={labels} settings={settings} />
+        </SheetLayout>
+    );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   মূল ক্লাস ভিত্তিক ফলাফল — এক মূল ক্লাসের সব সাব ক্লাস পরপর
+   reports = প্রতিটি সাব ক্লাসের Report 1 এর ডেটা। মেধা স্থান দেখানো হয় না।
+   exportRef.current() → Excel এর জন্য প্রতিটি সাব ক্লাসের অংশ
+   ═══════════════════════════════════════════════════════════ */
+export function ClassWiseResultSheet({ reports, labels, exportRef }) {
+    const settings = useSheetSettings();
+    const first = reports[0];
+    useAutoGpaLabel(first, settings.setGpaLabelMode);
+
+    const sectionRefs = useRef([]);
+    useImperativeHandle(exportRef, () => () =>
+        reports.map((_, i) => sectionRefs.current[i]?.()).filter(Boolean),
+        [reports]
+    );
+
+    return (
+        <SheetLayout panels={<SheetSettingsPanels settings={settings} labels={labels} hidePosition />}>
+            {reports.map((report, i) => {
+                const pointBased = isPointBasedReport(report);
+                // সাব ক্লাসের পরীক্ষার ধরন আলাদা হলে তার নিজের হেডিং (গড়/জিপিএ)
+                const sheetSettings = pointBased === isPointBasedReport(first)
+                    ? settings
+                    : { ...settings, gpaLabelMode: pointBased ? "gpa" : "avg" };
+                return (
+                    <ResultSheetPages
+                        key={report.conditionAverage?.SubClassID ?? i}
+                        reportData={report}
+                        labels={labels}
+                        settings={sheetSettings}
+                        hidePosition
+                        isLastSheet={i === reports.length - 1}
+                        exportRef={(fn) => { sectionRefs.current[i] = fn; }}
+                    />
+                );
+            })}
+        </SheetLayout>
+    );
+}
+
+// ✅ একটি সাব ক্লাসের পেজগুলো (প্রিভিউ + প্রিন্ট)
+function ResultSheetPages({ reportData, labels, settings, hidePosition = false, isLastSheet = true, exportRef = null }) {
+    const {
+        visibleColumns, nameExtras, resultOptions, colorMode, lang, gpaLabelMode, gpaText, gradeText,
+        pageOptions, paperSize, orientation, fontScale, signScale, nameWeight, nameSize,
+        showShortAddr, bnAddrType,
+    } = settings;
+    const { data: institutionInfo } = useGetInstitutionInfoQuery();
+    const [principal, setPrincipal] = useState(null);
+    const [najem, setNajem] = useState(null);
     // SolaimanLipi লোড হওয়ার আগে মাপলে fallback ফন্টের মাপ আসে — লোড শেষে আবার রেন্ডার
     const [fontsReadyTick, setFontsReadyTick] = useState(0);
     useEffect(() => {
@@ -3637,7 +3897,6 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         document.fonts?.ready?.then(() => { if (alive) setFontsReadyTick((n) => n + 1); }).catch(() => { });
         return () => { alive = false; };
     }, []);
-    useEffect(() => { localStorage.setItem(LS_BN_ADDR_TYPE, bnAddrType); }, [bnAddrType]);
 
     const fs = (px) => `${(px * fontScale) / 100}px`;
 
@@ -3657,9 +3916,6 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     const SHORT_NAME_W = Math.floor(
         (SHORT_TABLE_W - SHORT_COL.id - SHORT_COL.avg - SHORT_COL.division) / 2
     );
-
-    const tUI = TRANSLATIONS.bn;
-    const numUI = useMemo(() => makeNum("bn"), []);
 
     const t = { ...TRANSLATIONS.bn, ...(TRANSLATIONS[lang] || {}) };
     const dir = lang === "ar" ? "rtl" : "ltr";
@@ -3773,6 +4029,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     const className = getClassName(conditionAverage?.SubClass, lang);
 
     const show = { ...DEFAULT_VISIBLE_COLUMNS, ...(visibleColumns || {}) };
+    if (hidePosition) show.pos = false;
     const extrasState = { ...DEFAULT_NAME_EXTRAS, ...(nameExtras || {}) };
     const activeExtras = NAME_EXTRA_OPTIONS.filter((o) => extrasState[o.key]);
     const hasExtras = show.name && activeExtras.length > 0;
@@ -3863,17 +4120,6 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
     }, [conditionAverage, subjectPassNumbers]);
 
     const isPointBased = Number(conditionAverage?.ExamType) === 4;
-
-    // গড়/জিপিএ কলামের হেডিং পরীক্ষার ধরন দেখে নিজে থেকেই বাছাই হয়:
-    // ExamType 4 → জিপিএ, বাকি সব → গড়। প্রতিবার নতুন পরীক্ষা লোড হলে
-    // একবার বসে; তারপর সেটিংস থেকে হাতে বদলালে সেটাই থাকে।
-    const examTypeKey = conditionAverage?.ExamType != null
-        ? `${conditionAverage?.SessionID}-${conditionAverage?.ExamID}-${conditionAverage?.SubClassID}-${conditionAverage?.ExamType}`
-        : null;
-    useEffect(() => {
-        if (!examTypeKey) return;
-        setGpaLabelMode(isPointBased ? "gpa" : "avg");
-    }, [examTypeKey, isPointBased]);
 
     const summarySubjectCount = useMemo(() => {
         if (isPointBased) return subjectCount;
@@ -4498,19 +4744,11 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
 
     // যৌথ ফলাফলে একজন শিক্ষার্থী = একাধিক সারি (প্রতিটি যুক্ত পরীক্ষা + চূড়ান্ত);
     // ক্রমিক, আইডি, নাম, মোট, গড়, বিভাগ, স্থান rowSpan দিয়ে একত্রিত।
-    const renderRow = (studentResult, globalIndex, rowH) => {
-        const span = jointSpan;
-        const subH = rowH / span;
-        const zebra = globalIndex % 2 === 1;
-        const rowBg = zebra ? C.primaryFaint : "#fff";
+    // একজন শিক্ষার্থীর মোট, গড়/জিপিএ ও বিভাগ (প্রিভিউ, প্রিন্ট ও Excel একই হিসাব ব্যবহার করে)
+    const getStudentSummary = (studentResult) => {
         const total = calcTotal(studentResult, subjectPassNumbers);
         const avg = total / Number(conditionAverage?.AverageSubsonkha || 1);
         const gpaValue = getGpaValue(studentResult, avg);
-        const gc = getGradeColor(studentResult, avg);
-        const gradeBg = gc.bg;
-        const gradeFg = gc.fg;
-        const subjectCount = conditionAverage?.SubSonkha || 0;
-        const userJointMarks = hasJoint ? jointResult?.marks?.[studentResult?.UserID] : null;
         // মোট কলাম: percentage mode এ weighted subject total, অন্য mode এ পুরোনো যৌথ মোট
         const backendJointTotal = hasJoint ? jointResult?.totals?.[studentResult?.UserID] : null;
         const displayTotal = hasJoint &&
@@ -4534,6 +4772,104 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         const displayDivisionID = displayDivision?.id ?? null;
         const displayDivisionName = displayDivision?.name
             ?? getDivisionName(studentResult?.Division, lang);
+        return { total, avg, gpaValue, displayTotal, displayGpa, displayDivisionID, displayDivisionName };
+    };
+
+    // ✅ Excel এর একটি অংশ: স্ক্রিনে যে কলাম, ক্রম ও ভাষা আছে সেটাই; সংখ্যা সংখ্যা হিসেবেই যায়
+    const buildExportSection = () => {
+        const cell = (v) => {
+            if (!isFilled(v)) return "";
+            const text = String(v).trim();
+            // 0012 এর মতো আইডির সামনের শূন্য যেন না হারায়
+            return text !== "" && !/^0\d/.test(text) && Number.isFinite(Number(text)) ? Number(text) : v;
+        };
+        const round2 = (v) => Math.round(v * 100) / 100;
+        const nameWithAddr = (s) =>
+            [getStudentName(s?.User, lang), getShortAddrText(s)].filter(Boolean).join(" - ");
+        const nameWidth = hasExtras || showShortAddr ? 40 : 28;
+        const fatherOpt = NAME_EXTRA_OPTIONS.find((o) => o.key === "father");
+
+        const columns = isShort
+            ? [
+                { label: LABELS.studentId, width: 12, value: (s) => cell(s?.User?.UserCode) },
+                { label: LABELS.name, width: nameWidth, value: nameWithAddr },
+                { label: LABELS.father, width: 28, value: (s) => getExtraValue(s, fatherOpt) },
+                { label: LABELS.gpa, width: 10, value: (s, i, sum) => round2(sum.gpaValue) },
+                { label: LABELS.grade, width: 16, value: (s) => getDivisionName(s?.Division, lang) },
+            ]
+            : [
+                showCol.sl && { label: LABELS.sl, width: 8, value: (s, i) => i + 1 },
+                showCol.admission && {
+                    label: LABELS.admission, width: 10,
+                    value: (s) => cell(s?.User?.Admission?.[0]?.AdmissionSerial),
+                },
+                showCol.id && { label: LABELS.studentId, width: 12, value: (s) => cell(s?.User?.UserCode) },
+                showCol.name && {
+                    label: nameHeaderLabel, width: nameWidth,
+                    value: (s) => [nameWithAddr(s), ...activeExtras.map((o) => getExtraValue(s, o))]
+                        .filter(Boolean).join(" - "),
+                },
+                ...subjectPassNumbers.flatMap((subject, mi) => {
+                    const label = getSubjectLabel(subject, lang, t.subjectFallback);
+                    return [
+                        // যৌথ ফলাফল: যুক্ত পরীক্ষাগুলোর নম্বর আলাদা কলামে
+                        ...(hasJoint ? jointExams : []).map((_, k) => ({
+                            label: `${label} (${jointRowLabels[k]})`, width: 14,
+                            value: (s) => cell(jointResult?.marks?.[s?.UserID]?.[mi]?.[k]),
+                        })),
+                        {
+                            label: hasJoint ? `${label} (${jointRowLabels[jointExams.length]})` : label,
+                            width: hasJoint ? 14 : 11,
+                            highest: showHighest ? highestMarks[mi] : null,
+                            value: (s) => cell(s[`SubVal${mi + 1}`]),
+                        },
+                    ];
+                }),
+                showCol.total && { label: LABELS.total, width: 9, value: (s, i, sum) => round2(sum.displayTotal) },
+                showCol.gpa && { label: LABELS.gpa, width: 9, value: (s, i, sum) => round2(sum.displayGpa) },
+                showCol.grade && { label: LABELS.grade, width: 16, value: (s, i, sum) => sum.displayDivisionName },
+                showCol.present && { label: t.present, width: 9, value: (s) => cell(getPresentDays(s)) },
+                showCol.absent && { label: t.absent, width: 9, value: (s) => cell(getAbsentDays(s)) },
+            ].filter(Boolean);
+
+        const rows = studentResultsDetails.map((s, i) => {
+            const sum = getStudentSummary(s);
+            return columns.map((c) => c.value(s, i, sum));
+        });
+        if (showHighest) {
+            const firstMark = columns.findIndex((c) => c.highest !== undefined);
+            rows.push(columns.map((c, i) =>
+                i === 0 && firstMark > 0 ? t.highestMark : (c.highest ?? "")
+            ));
+        }
+
+        return {
+            institutionName,
+            institutionAddress,
+            title: `${t.resultTitle} — ${[examName, sessionName].filter(Boolean).join(" — ")}`,
+            heading: `${t.classLabel} : ${className}   |   ${t.totalExaminees} : ${num(totalExaminees)}`,
+            stats: divisionStats.rows.map((d) => `${d.label} = ${num(d.count)}`).join("   |   "),
+            rtl: lang === "ar",
+            header: columns.map((c) => c.label),
+            widths: columns.map((c) => c.width),
+            rows,
+        };
+    };
+    useImperativeHandle(exportRef, () => buildExportSection);
+
+    const renderRow = (studentResult, globalIndex, rowH) => {
+        const span = jointSpan;
+        const subH = rowH / span;
+        const zebra = globalIndex % 2 === 1;
+        const rowBg = zebra ? C.primaryFaint : "#fff";
+        const {
+            total, avg, displayTotal, displayGpa, displayDivisionID, displayDivisionName,
+        } = getStudentSummary(studentResult);
+        const gc = getGradeColor(studentResult, avg);
+        const gradeBg = gc.bg;
+        const gradeFg = gc.fg;
+        const subjectCount = conditionAverage?.SubSonkha || 0;
+        const userJointMarks = hasJoint ? jointResult?.marks?.[studentResult?.UserID] : null;
         const displayGradeColor = displayDivisionID != null
             ? (gradeColorMap[displayDivisionID] || getGradeColor(studentResult, displayGpa))
             : gc;
@@ -4842,167 +5178,20 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         padding: "3px",
     };
 
-    const dynamicColumns = useMemo(
-        () => [
-            { key: "sl", label: labels?.SerialLabel ?? tUI.sl },
-            { key: "admission", label: labels?.AdmissionIDLabel ?? "সিট নং" },
-            { key: "id", label: labels?.StudentIDLabel ?? tUI.studentId },
-            { key: "name", label: labels?.StudentNameLabel ?? tUI.name },
-            { key: "total", label: labels?.TotalLabel ?? tUI.total },
-            {
-                key: "gpa",
-                label: gpaText.trim() || (gpaLabelMode === "gpa"
-                    ? (labels?.GPALabel ?? tUI.gpa)
-                    : (labels?.AverageLabel ?? tUI.average)),
-            },
-            { key: "grade", label: gradeText.trim() || (labels?.GradeLabel ?? tUI.grade) },
-            { key: "pos", label: labels?.PositionLabel ?? tUI.position },
-            { key: "present", label: tUI.present },
-            { key: "absent", label: tUI.absent },
-        ],
-        [labels, tUI, gpaLabelMode, gpaText, gradeText]
-    );
-
-    const toggleColumn = (key) => setVisibleColumns((p) => ({ ...p, [key]: !p[key] }));
-    const selectResultOption = (key) =>
-        setResultOptions(
-            Object.fromEntries(ORDERED_RESULT_KEYS.map((k) => [k, k === key]))
-        );
-    const setAllColumns = (value) =>
-        setVisibleColumns(Object.fromEntries(dynamicColumns.map((c) => [c.key, value])));
-
-    const togglePageOption = (key) =>
-        setPageOptions((p) => ({ ...p, [key]: !p[key] }));
-
-    const changeFontScale = (delta) => setFontScale((p) => clampFont(p + delta));
-    const resetFontScale = () => setFontScale(DEFAULT_FONT_SCALE);
-
-    const changeSignScale = (value) => setSignScale(clampSign(value));
-
-    const changeNameSize = (delta) => setNameSize((p) => clampNameSize(p + delta));
-    const resetNameSettings = () => {
-        setNameSize(DEFAULT_NAME_SIZE);
-        setNameWeight(DEFAULT_NAME_WEIGHT);
-    };
-
-    const renderSettingsPanels = () => (
-        <>
-            <LanguageSelector t={tUI} value={lang} onChange={setLang} />
-            {Number(reportData?.reportid) === 8 && jointSettings && (
-                <JointReportSettings settings={jointSettings} />
-            )}
-            <ColumnSelector
-                t={tUI}
-                num={numUI}
-                value={visibleColumns}
-                onToggle={toggleColumn}
-                onSetAll={setAllColumns}
-                columns={dynamicColumns}
-            />
-            <HeadingSettings
-                t={tUI}
-                mode={gpaLabelMode}
-                onModeChange={setGpaLabelMode}
-                gpaText={gpaText}
-                onGpaText={setGpaText}
-                gradeText={gradeText}
-                onGradeText={setGradeText}
-            />
-            <NameSettings
-                t={tUI}
-                num={numUI}
-                weight={nameWeight}
-                onWeightChange={setNameWeight}
-                size={nameSize}
-                onSizeChange={changeNameSize}
-                onReset={resetNameSettings}
-            />
-            <ShortAddressSettings
-                t={tUI}
-                show={showShortAddr}
-                onToggle={() => setShowShortAddr((p) => !p)}
-                bnType={bnAddrType}
-                onBnTypeChange={setBnAddrType}
-            />
-            <ResultOptionsSelector t={tUI} value={resultOptions} onSelect={selectResultOption} />
-            <PageOptionsSettings
-                t={tUI}
-                value={pageOptions}
-                onToggle={togglePageOption}
-            />
-            <FontSizeSettings
-                t={tUI}
-                num={numUI}
-                value={fontScale}
-                onChange={changeFontScale}
-                onReset={resetFontScale}
-            />
-            <SignatureSizeSettings t={tUI} num={numUI} value={signScale} onChange={changeSignScale} />
-            <PrintSettings
-                t={tUI}
-                colorMode={colorMode}
-                onColorChange={setColorMode}
-                paperSize={paperSize}
-                onPaperChange={setPaperSize}
-                orientation={orientation}
-                onOrientationChange={setOrientation}
-            />
-        </>
-    );
-
     return (
-        <div className="flex items-start w-full">
-            <aside
-                className="hidden lg:flex flex-col w-[300px] shrink-0 bg-white border-r border-slate-200 sticky top-0 print:hidden"
-                style={{ height: "calc(100vh - 100px)", overflow: "hidden" }}
-            >
-                <div className="p-5 border-b border-slate-100 shrink-0">
-                    <div className="flex items-center gap-2 mb-1">
-                        <div className="w-6 h-6 rounded-md bg-emerald-50 flex items-center justify-center">
-                            <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
+        <>
+            <div className="no-print p-4">
+                <ScaledPreview designWidth={PAGE_W} key={`${paperSize}-${orientation}`}>
+                    {pages.map((students, pageIndex) => (
+                        <div key={pageIndex} dir={dir} style={{
+                            ...pageBox,
+                            boxShadow: "0 1px 6px rgba(15,23,42,0.18)",
+                            marginBottom: "24px",
+                        }}>
+                            {renderPage(pageIndex, students)}
                         </div>
-                        <h2 className="text-sm font-bold text-slate-800">{tUI.settings}</h2>
-                    </div>
-                    <p className="text-xs text-slate-400">{tUI.settingsSub}</p>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                    {renderSettingsPanels()}
-                </div>
-
-                <div className="p-4 border-t border-slate-100 bg-slate-50/50 shrink-0">
-                    <p className="text-[10px] text-slate-400 text-center">{tUI.footer}</p>
-                </div>
-            </aside>
-
-            <div className="flex-1 min-w-0 w-full">
-                <div className="lg:hidden p-4 pb-0 print:hidden">
-                    <div className="bg-white rounded-xl p-4 shadow-sm space-y-3">
-                        {renderSettingsPanels()}
-                    </div>
-                </div>
-
-                <div
-                    className="result-sheet-wrapper w-full overflow-x-hidden"
-                    style={{ height: "700px", overflowY: "auto" }}
-                >
-                    <div className="no-print p-4">
-                        <ScaledPreview designWidth={PAGE_W} key={`${paperSize}-${orientation}`}>
-                            {pages.map((students, pageIndex) => (
-                                <div key={pageIndex} dir={dir} style={{
-                                    ...pageBox,
-                                    boxShadow: "0 1px 6px rgba(15,23,42,0.18)",
-                                    marginBottom: "24px",
-                                }}>
-                                    {renderPage(pageIndex, students)}
-                                </div>
-                            ))}
-                        </ScaledPreview>
-                    </div>
-                </div>
+                    ))}
+                </ScaledPreview>
             </div>
 
             {/* ── প্রিন্ট পোর্টাল ──
@@ -5026,8 +5215,8 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                                 display: "flex",
                                 alignItems: "flex-start",
                                 justifyContent: "center",
-                                pageBreakAfter: pageIndex < pages.length - 1 ? "always" : "auto",
-                                breakAfter: pageIndex < pages.length - 1 ? "page" : "auto",
+                                pageBreakAfter: pageIndex < pages.length - 1 || !isLastSheet ? "always" : "auto",
+                                breakAfter: pageIndex < pages.length - 1 || !isLastSheet ? "page" : "auto",
                                 pageBreakInside: "avoid",
                                 breakInside: "avoid",
                             }}
@@ -5111,7 +5300,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
           table { border-collapse: collapse !important; }
         }
       `}</style>
-        </div>
+        </>
     );
 }
 

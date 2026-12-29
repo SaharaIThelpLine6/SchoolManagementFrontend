@@ -62,6 +62,8 @@ const PointBasedResultEntry = ({ pageTitle }) => {
     { session_id, exam_id, subclass_id },
     {
       skip: session_id === null && exam_id === null && subclass_id === null,
+      // কনডিশনে হাজিরা চালু বা বন্ধ করে এলে যেন সাথে সাথে বোঝা যায়
+      refetchOnMountOrArgChange: true,
     }
   );
 
@@ -177,7 +179,8 @@ const PointBasedResultEntry = ({ pageTitle }) => {
               }
             />
           </ViewPermission>
-          {!isTeacher && (
+          {/* পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলে */}
+          {row.ShowAttendance && !isTeacher && (
             <ViewPermission
               permissionId={permissionsDataList.result_entry}
               permissionType="insert"
@@ -185,6 +188,8 @@ const PointBasedResultEntry = ({ pageTitle }) => {
             >
               <button
                 type="button"
+                title="হাজিরা"
+                aria-label="হাজিরা"
                 onClick={() => setAttendanceRow(row)}
                 className="h-8 rounded-md bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
               >
