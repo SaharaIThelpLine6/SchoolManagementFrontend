@@ -211,7 +211,9 @@ export const fillBody = (text, row, lang) => {
           parts.push({ text: pron[key] });
         } else {
           const v = row?.[key];
-          const s = v === undefined || v === null ? '' : String(v).trim();
+          let s = v === undefined || v === null ? '' : String(v).trim();
+          // "দ্বিতীয় সাময়িক পরীক্ষা পরীক্ষায়" না হয়ে "দ্বিতীয় সাময়িক পরীক্ষায়"
+          if (key === 'exam' && /^\s*পরীক্ষা/.test(para.slice(idx + m.length))) s = s.replace(/\s+পর[ীি]ক্ষা$/, '');
           parts.push(s ? { value: s } : { value: '', empty: true });
         }
         last = idx + m.length;

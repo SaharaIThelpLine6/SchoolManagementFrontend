@@ -876,6 +876,7 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                       <th className="p-3 text-start">{ui('father')}</th>
                       <th className="p-3 text-start">{ui('className')}</th>
                       <th className="p-3 text-start">{ui('session')}</th>
+                      <th className="p-3 text-start">{ui('exam')}</th>
                       <th className="p-3 text-start">{ui('total')}</th>
                       <th className="p-3 text-start">{ui('division')}</th>
                       <th className="p-3 text-start">{ui('date')}</th>
@@ -902,8 +903,9 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                             nameOf(lookups.classes, 'ClassID', 'ClassName', c.ClassIDTo)}
                         </td>
                         <td className="p-3 text-gray-700">{nameOf(lookups.sessions, 'SessionID', 'SessionName', c.SessionID)}</td>
+                        <td className="p-3 text-gray-700">{nameOf(lookups.exams, 'ExamID', 'ExamName', c.ExamID) || '—'}</td>
                         <td className="p-3 text-gray-700">{Number(c.TotalMark) ? num(c.TotalMark) : '—'}</td>
-                        <td className="p-3 text-gray-700">{c.DivisionName || '—'}</td>
+                        <td className="p-3 text-gray-700">{c.DivisionName ? num(c.DivisionName) : '—'}</td>
                         <td className="p-3 text-gray-700">{formatDate(c.CreateAt, lang)}</td>
                         <td className="p-3">
                           <div className="flex items-center justify-center gap-1.5">
@@ -945,7 +947,7 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
 
                     {!pageRows.length ? (
                       <tr>
-                        <td colSpan="10" className="p-12 text-center">
+                        <td colSpan="11" className="p-12 text-center">
                           <p className="text-[15px] font-semibold text-gray-600">{listFetching ? ui('loading') : ui('empty')}</p>
                           {listFetching ? null : <p className="mt-1 text-[13px] text-gray-400">{ui('emptyHint')}</p>}
                         </td>

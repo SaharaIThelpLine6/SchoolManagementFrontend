@@ -18,7 +18,7 @@ import bnBijoy2Unicode from '../../utils/conveter';
 import { showModal } from '../../utils/ModalControlar';
 import useTranslate from '../../utils/Translate';
 
-import { formatDate, getStudentPhoto, toEnDigit } from '../../Data/certificateConfig';
+import { formatDate, getStudentPhoto, toEnDigit, toLangDigit } from '../../Data/certificateConfig';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 const REQUIRED = 'This Field is required';
@@ -42,6 +42,9 @@ const buildAddress = (u = {}) =>
   ]
     .filter(Boolean)
     .join(', ');
+
+const bnNum = (v) => toLangDigit(v ?? '', 'bn');
+const resultKeyOf = (...ids) => ids.map((v) => String(v ?? '')).join('|');
 
 /** সার্চের ফল থেকে ঠিক কোডের শিক্ষার্থীটাই — না মিললে প্রথমটা */
 const pickStudent = (list, code) => {
@@ -76,8 +79,9 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
   const [debounced, setDebounced] = useState('');
   const [typing, setTyping] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  // ফলাফল থেকে শেষবার যে মান অটো বসেছিল — হাতে লেখা মান চিনতে
+  // ফলাফল থেকে শেষবার যে মান বসেছিল, আর কোন বাছাইয়ের (শিক্ষার্থী + শিক্ষাবর্ষ + জামাত + পরীক্ষা) জন্য
   const autoRef = useRef({ total: '', division: '' });
+  const filledKeyRef = useRef('');
 
   // টাইপ থামার ২৫০ms পরে সার্চ — প্রতি অক্ষরে API ডাকে না
   useEffect(() => {
@@ -104,6 +108,8 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
   useEffect(() => {
     if (!open) return;
     autoRef.current = { total: '', division: '' };
+    // সম্পাদনায় সেভ করা মান থাকে; পরীক্ষা বা জামাত বদলালে তবেই নতুন ফলাফল বসে
+    filledKeyRef.current = editing ? resultKeyOf(editCode, cert.SessionID, cert.ClassIDTo, cert.ExamID) : '';
     setTyping(false);
     setShowSuggestions(false);
     if (editing) {
@@ -164,8 +170,8 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
   const userId = student?.UserID ?? u?.UserID ?? cert?.UserID;
 
   /* ---- পরীক্ষার ফলাফল থেকে মোট নম্বর ও বিভাগ অটো বসানো
-     শিক্ষার্থী + শিক্ষাবর্ষ + পরীক্ষা (+ জামাত) বাছলেই আনে। হাতে লেখা মান
-     মুছে দেয় না — ঘর ফাঁকা থাকলে বা আগের অটো মানটাই থাকলে তবেই বসায়। */
+     শিক্ষার্থী + শিক্ষাবর্ষ + পরীক্ষা (+ জামাত) বাছলেই আসল ফলাফল বসে, আগে যা-ই লেখা থাকুক।
+     বসার পর হাতে বদলালে সেটাই থাকে, তবে ফলাফলের সাথে না মিললে জানায়। */
   const examId = watch('ExamID');
   const classId = watch('ClassID');
   const resultArgs = {
@@ -180,19 +186,37 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
       refetchOnFocus: false,
     });
 
+  const resultKey = resultKeyOf(u.UserCode, resultArgs.SessionID, classId, examId);
+  const resultTotal = Number(examResult?.data?.TotalMark) || 0;
+  const resultDivision = bn(examResult?.data?.DivisionName).trim();
+  const hasResult = resultTotal > 0; // নম্বর না উঠলে (স্থগিত) ফলাফল নেই ধরা হয়
+
+  const fillResult = useCallback(() => {
+    setValue('totalMarks', String(resultTotal));
+    setValue('division', resultDivision);
+    autoRef.current = { total: String(resultTotal), division: resultDivision };
+  }, [resultTotal, resultDivision, setValue]);
+
   useEffect(() => {
-    const d = examResult?.data;
-    if (!d) return;
-    const total = d.TotalMark !== null && d.TotalMark !== undefined ? String(d.TotalMark) : '';
-    const division = d.DivisionName || '';
-    // একই মান আগেই বসানো হলে কিছু করি না
-    if (total === autoRef.current.total && division === autoRef.current.division) return;
-    const cur = getValues();
-    const free = (v, last) => !String(v ?? '').trim() || String(v) === last;
-    if (total && free(cur.totalMarks, autoRef.current.total)) setValue('totalMarks', total);
-    if (division && free(cur.division, autoRef.current.division)) setValue('division', division);
-    autoRef.current = { total, division };
-  }, [examResult, getValues, setValue]);
+    if (!open || filledKeyRef.current === resultKey) return;
+    if (hasResult) {
+      filledKeyRef.current = resultKey;
+      fillResult();
+    } else if (examResult || examResultError) {
+      // এই পরীক্ষায় ফলাফল নেই, তাই আগের পরীক্ষা থেকে বসা মান সরাই; হাতে লেখা মান থাকে
+      filledKeyRef.current = resultKey;
+      const { total, division } = autoRef.current;
+      if (total && String(getValues('totalMarks')) === total) setValue('totalMarks', '');
+      if (division && getValues('division') === division) setValue('division', '');
+      autoRef.current = { total: '', division: '' };
+    }
+  }, [open, resultKey, hasResult, examResult, examResultError, fillResult, getValues, setValue]);
+
+  const typedTotal = Number(toEnDigit(watch('totalMarks')).replace(/[^\d.]/g, '')) || 0;
+  const typedDivision = String(watch('division') || '').trim();
+  const mismatch = hasResult && (typedTotal !== resultTotal || (resultDivision && bn(typedDivision) !== resultDivision));
+  const examName = bn((lookups?.exams || []).find((x) => String(x.ExamID) === String(examId))?.ExamName);
+  const className = bn((lookups?.classes || []).find((x) => String(x.ClassID) === String(classId))?.ClassName);
 
   // watch() রেন্ডারেই নতুন মান দেয়, তাই memo ছাড়াই
   const sessionId = watch('SessionID');
@@ -203,6 +227,21 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
     if (!userId) {
       Swal.fire('ত্রুটি', 'আগে শিক্ষার্থী নির্বাচন করুন', 'warning');
       return;
+    }
+    // ভুল মান যেন না দেখে সেভ না হয়
+    const numberDivision = /^[\d.]+$/.test(toEnDigit(typedDivision));
+    if (mismatch || numberDivision) {
+      const { isConfirmed } = await Swal.fire({
+        icon: 'warning',
+        title: mismatch ? 'ফলাফলের সাথে মিলছে না' : 'বিভাগের ঘরে শুধু সংখ্যা আছে',
+        text: mismatch
+          ? `আসল ফলাফল: মোট ${bnNum(resultTotal)}${resultDivision ? `, বিভাগ ${resultDivision}` : ''}। আপনি লিখেছেন: মোট ${bnNum(typedTotal)}, বিভাগ ${bnNum(typedDivision) || 'ফাঁকা'}। তবুও সেভ করবেন?`
+          : `বিভাগ "${bnNum(typedDivision)}" লেখা আছে, সাধারণত এখানে মুমতাজ বা মাকবুলের মতো নাম থাকে। তবুও সেভ করবেন?`,
+        showCancelButton: true,
+        confirmButtonText: 'হ্যাঁ, সেভ করুন',
+        cancelButtonText: 'না, ঠিক করব',
+      });
+      if (!isConfirmed) return;
     }
     const body = {
       UserID: userId,
@@ -365,22 +404,32 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
                 </div>
 
                 {/* ফলাফল খোঁজার অবস্থা */}
-                {u.UserCode && watch('SessionID') && examId ? (
-                  <p
-                    className={`rounded-lg px-3 py-2 text-[13px] font-medium ${examResultLoading
+                {u.UserCode && resultArgs.SessionID && examId ? (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-medium ${examResultLoading
                       ? 'bg-gray-50 text-gray-500'
-                      : examResult?.data
+                      : hasResult && !mismatch
                         ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                        : 'bg-amber-50 text-amber-800'
                       }`}
                   >
-                    {examResultLoading
-                      ? 'ফলাফল খোঁজা হচ্ছে...'
-                      : examResult?.data
-                        ? `✓ ফলাফল থেকে বসানো হয়েছে — মোট ${bn(String(examResult.data.TotalMark))}${examResult.data.DivisionName ? `, বিভাগ: ${bn(examResult.data.DivisionName)}` : ''
-                        }${examResult.data.position ? `, স্থান: ${bn(String(examResult.data.position))}` : ''}`
-                        : examResultError?.data?.message || 'এই পরীক্ষায় ফলাফল পাওয়া যায়নি — নম্বর ও বিভাগ হাতে লিখুন'}
-                  </p>
+                    <span>
+                      {examResultLoading
+                        ? 'ফলাফল খোঁজা হচ্ছে...'
+                        : hasResult
+                          ? `${mismatch ? 'ঘরের লেখা ফলাফলের সাথে মিলছে না। আসল ফলাফল' : '✓ ফলাফলের সাথে মিলেছে'}: মোট ${bnNum(resultTotal)}${resultDivision ? `, বিভাগ ${resultDivision}` : ''}${examResult.data.position ? `, স্থান ${bnNum(examResult.data.position)}` : ''}`
+                          : examResultError?.status === 403
+                            ? 'ফলাফল দেখার অনুমতি নেই, তাই নিজে থেকে বসেনি। ফলাফল দেখে নম্বর ও বিভাগ লিখুন'
+                            : examResult?.data
+                              ? `এই পরীক্ষার নম্বর এখনো নেই${resultDivision ? ` (${resultDivision})` : ''}, নম্বর ও বিভাগ হাতে লিখুন`
+                              : examResultError?.data?.message || 'এই পরীক্ষায় ফলাফল পাওয়া যায়নি, নম্বর ও বিভাগ হাতে লিখুন'}
+                    </span>
+                    {mismatch && !examResultLoading ? (
+                      <button type="button" onClick={fillResult} className="rounded-md bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700">
+                        আসল ফলাফল বসান
+                      </button>
+                    ) : null}
+                  </div>
                 ) : null}
 
                 {/* বাক্যের প্রিভিউ — যা সার্টিফিকেটে বসবে */}
@@ -388,8 +437,9 @@ const CertificateForm = ({ open, mode = 'create', cert = null, lookups, onClose,
                   ভর্তি রেজিস্ট্রি অনুযায়ী তার কোড নং{' '}
                   <b>{u.UserCode ? bn(String(u.UserCode)) : '……'}</b> এবং জন্ম তারিখ{' '}
                   <b>{formatDate(u.DateOfBirth, 'bn') || '……'}</b>। সে অত্র প্রতিষ্ঠানে{' '}
-                  <b>{sessionName || '……'}</b> শিক্ষাবর্ষে অধ্যয়ন করেছে এবং মোট{' '}
-                  <b>{watch('totalMarks') || '……'}</b> নম্বর পেয়ে <b>{watch('division') || '……'}</b> বিভাগে
+                  <b>{sessionName || '……'}</b> শিক্ষাবর্ষে <b>{className || '……'}</b> জামাতে অধ্যয়ন করেছে এবং{' '}
+                  <b>{examName.replace(/\s*পর[ীি]ক্ষা$/, '') || '……'}</b> পরীক্ষায় মোট{' '}
+                  <b>{bnNum(watch('totalMarks')) || '……'}</b> নম্বর পেয়ে <b>{bnNum(watch('division')) || '……'}</b> বিভাগে
                   উত্তীর্ণ হয়েছে।
                 </div>
 
