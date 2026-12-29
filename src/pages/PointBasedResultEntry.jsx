@@ -26,6 +26,7 @@ import {
 } from '../features/result/resultSilce';
 import { ViewPermission } from '../Routes/ViewPermission';
 import ResultAttendanceModal from '../view/result/ResultAttendanceModal';
+import SvgIcon from '../components/icons/SvgIcon';
 
 const PAGE_SIZE = 10;
 
@@ -176,7 +177,7 @@ const PointBasedResultEntry = ({ pageTitle }) => {
               }
             />
           </ViewPermission>
-          {/* {!isTeacher && (
+          {!isTeacher && (
             <ViewPermission
               permissionId={permissionsDataList.result_entry}
               permissionType="insert"
@@ -187,10 +188,10 @@ const PointBasedResultEntry = ({ pageTitle }) => {
                 onClick={() => setAttendanceRow(row)}
                 className="h-8 rounded-md bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
               >
-                হাজিরা
+                <SvgIcon name={"FaCalendar"} size={18} />
               </button>
             </ViewPermission>
-          )} */}
+          )}
           {/* ⭐ প্রিন্ট বাটনটি বাদ দেওয়া হয়েছে */}
         </div>
       ),

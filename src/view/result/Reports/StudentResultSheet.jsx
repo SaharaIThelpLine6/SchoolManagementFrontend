@@ -2712,6 +2712,7 @@ const TRANSLATIONS = {
         position: "স্থান",
         present: "উপস্থিত",
         absent: "অনুপস্থিত",
+        highestMark: "সর্বোচ্চ নম্বর",
         average: "গড়",
         totalExaminees: "মোট পরীক্ষার্থী",
         subjectsTitle: (n, top, prod) => `মোট বিষয় ${n}টি পূর্ণমান ${top} × ${n} = ${prod}`,
@@ -2729,6 +2730,7 @@ const TRANSLATIONS = {
         pageOptions: "পেজ অপশন",
         everyPageHeader: "প্রতি পেজে হেডার দেখাও",
         everyPageSignature: "প্রতি পেজে সিগনেচার দেখাও",
+        showHighestMark: "প্রতি বিষয়ের সর্বোচ্চ নম্বর দেখাও",
         pageOptionsNote: "বন্ধ থাকলে শুধু প্রথম পেজে হেডার ও শেষ পেজে সিগনেচার থাকবে। ফাঁকা জায়গায় অটো বেশি সারি বসবে।",
         fontSize: "ফন্ট সাইজ",
         fontSizeNote: "প্রিভিউ ও প্রিন্টের সব লেখা একসাথে ছোট/বড় হবে।",
@@ -2751,6 +2753,7 @@ const TRANSLATIONS = {
         position: "Pos.",
         present: "Present",
         absent: "Absent",
+        highestMark: "Highest Marks",
         average: "Avg.",
         subjectsTitle: (n, top, prod) => `Total ${n} subjects, full marks ${top} × ${n} = ${prod}`,
         resultTitle: "Result (Mark Sheet)",
@@ -2780,6 +2783,7 @@ const TRANSLATIONS = {
         position: "الترتيب",
         present: "الحضور",
         absent: "الغياب",
+        highestMark: "أعلى درجة",
         average: "المتوسط",
         subjectsTitle: (n, top, prod) => `إجمالي المواد ${n}، الدرجة الكاملة ${top} × ${n} = ${prod}`,
         resultTitle: "النتيجة (كشف الدرجات)",
@@ -3279,6 +3283,7 @@ const getPageDims = (paper, orientation) => {
 export const DEFAULT_PAGE_OPTIONS = {
     everyPageHeader: true,
     everyPageSignature: true,
+    highestMark: false,
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -3404,6 +3409,7 @@ const SIGNATURE_MARGIN = 14;
 const ROW_H_NORMAL = 24;
 const ROW_H_EXTRA = 32;
 const JOINT_SUB_ROW_H = 20; // যৌথ ফলাফলে প্রতিটি পরীক্ষার সারির উচ্চতা
+const HIGHEST_ROW_H = 26; // শেষ পেজে তালিকার নিচে "সর্বোচ্চ নম্বর" সারি
 const JOINT_LABEL_W_LANDSCAPE = 115;
 const JOINT_LABEL_W_PORTRAIT = 80;
 const MAX_STRETCH = 1.5;
@@ -3880,6 +3886,20 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         [subjectPassNumbers]
     );
 
+    // প্রতি বিষয়ে সর্বোচ্চ নম্বর (সংক্ষিপ্ত ফলাফলে বিষয় নেই, তাই সেখানে লাগে না)
+    const showHighest = !!pageOptions.highestMark && !isShort && studentResultsDetails.length > 0;
+    const highestMarks = useMemo(() => {
+        if (!showHighest) return [];
+        return Array.from({ length: subjectCount }, (_, i) => {
+            const marks = studentResultsDetails
+                .map((s) => s[`SubVal${i + 1}`])
+                .filter(isFilled)
+                .map(Number)
+                .filter(Number.isFinite);
+            return marks.length ? Math.max(...marks) : null;
+        });
+    }, [showHighest, subjectCount, studentResultsDetails]);
+
     const divisionScale = useMemo(
         () => buildDivisionScale(conditionAverage, subjectPassNumbers, divisionList, t.divisionFallback, lang),
         [conditionAverage, subjectPassNumbers, divisionList, t.divisionFallback, lang]
@@ -4064,9 +4084,13 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
             let availUsed;
             let isLast = false;
 
-            if (remaining.length <= capWith) {
+            // শেষ পেজে "সর্বোচ্চ নম্বর" সারির জায়গা রাখা
+            const availLast = availWith - (showHighest ? HIGHEST_ROW_H : 0);
+            const capLast = showHighest ? capOf(remaining, availLast) : capWith;
+
+            if (remaining.length <= capLast) {
                 take = remaining.length;
-                availUsed = availWith;
+                availUsed = availLast;
                 isLast = true;
             } else if (sigOn) {
                 take = capWith;
@@ -4078,13 +4102,15 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                 take = remaining.length <= capNo ? capWith : capNo;
                 availUsed = availNo;
             }
+            // সারিটির জায়গা না হলে অন্তত একজন পরের পেজে যাবে, যাতে সারিটি তালিকার সাথেই থাকে
+            if (!isLast) take = Math.min(take, remaining.length - 1);
             take = Math.max(1, take);
 
             const students = remaining.slice(0, take);
             remaining = remaining.slice(take);
 
             const baseHs = students.map(heightOf);
-            const full = !isLast || take === capWith;
+            const full = !isLast || take === capLast;
 
             let perCol = take;
             let colSum = baseHs.reduce((a, b) => a + b, 0);
@@ -4106,7 +4132,7 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         }
 
         return infos;
-    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize, signScale]);
+    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize, signScale, showHighest]);
 
     const pages = useMemo(() => pagesInfo.map((p) => p.students), [pagesInfo]);
 
@@ -4644,6 +4670,22 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
         })}</Fragment>;
     };
 
+    const renderHighestRow = () => {
+        const labelSpan = ["sl", "admission", "id", "name"].filter((key) => showCol[key]).length + (hasJoint ? 1 : 0);
+        const restSpan = ["total", "gpa", "grade", "pos", "present", "absent"].filter((key) => showCol[key]).length + (hasExamTotal ? 1 : 0);
+        const cell = {
+            ...styles.td, ...bg(colorMode === "bw" ? "#fff" : "#ffff00"),
+            height: `${HIGHEST_ROW_H}px`, lineHeight: `${HIGHEST_ROW_H - 2}px`, fontWeight: 700,
+        };
+        return (
+            <tr style={{ height: `${HIGHEST_ROW_H}px` }}>
+                {labelSpan > 0 && <td colSpan={labelSpan} style={cell}>{t.highestMark}</td>}
+                {highestMarks.map((mark, i) => <td key={i} style={cell}>{num(mark)}</td>)}
+                {restSpan > 0 && <td colSpan={restSpan} />}
+            </tr>
+        );
+    };
+
     const shortTh = { ...styles.th, height: `${SHORT_THEAD_H}px`, fontSize: fs(TH_FONT) };
 
     const renderShortRow = (studentResult, globalIndex, rowH) => {
@@ -4781,7 +4823,10 @@ export default function StudentResultSheet({ reportData, query, labels, jointSet
                 <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
                     {renderColGroup()}
                     <thead>{renderColumnHeaderRow()}</thead>
-                    <tbody>{students.map((s, i) => renderRow(s, offset + i, info.rowHs[i] ?? ROW_H))}</tbody>
+                    <tbody>
+                        {students.map((s, i) => renderRow(s, offset + i, info.rowHs[i] ?? ROW_H))}
+                        {showHighest && pageIndex === pages.length - 1 && renderHighestRow()}
+                    </tbody>
                 </table>
                 {signature}
                 {pageFooter}
@@ -5379,6 +5424,7 @@ const PageOptionsSettings = ({ t, value, onToggle }) => {
     const items = [
         { key: "everyPageHeader", label: t.everyPageHeader },
         { key: "everyPageSignature", label: t.everyPageSignature },
+        { key: "highestMark", label: t.showHighestMark },
     ];
     return (
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
