@@ -2712,6 +2712,7 @@ const TRANSLATIONS = {
         position: "স্থান",
         present: "উপস্থিত",
         absent: "অনুপস্থিত",
+        workDays: "মোট কর্মদিবস",
         highestMark: "সর্বোচ্চ নম্বর",
         average: "গড়",
         totalExaminees: "মোট পরীক্ষার্থী",
@@ -2753,6 +2754,7 @@ const TRANSLATIONS = {
         position: "Pos.",
         present: "Present",
         absent: "Absent",
+        workDays: "Working Days",
         highestMark: "Highest Marks",
         average: "Avg.",
         subjectsTitle: (n, top, prod) => `Total ${n} subjects, full marks ${top} × ${n} = ${prod}`,
@@ -2783,6 +2785,7 @@ const TRANSLATIONS = {
         position: "الترتيب",
         present: "الحضور",
         absent: "الغياب",
+        workDays: "أيام الدوام",
         highestMark: "أعلى درجة",
         average: "المتوسط",
         subjectsTitle: (n, top, prod) => `إجمالي المواد ${n}، الدرجة الكاملة ${top} × ${n} = ${prod}`,
@@ -3106,6 +3109,19 @@ const getAbsentDays = (result) =>
     result?.WorkDay == null || result?.Present == null
         ? ""
         : Math.max(0, result.WorkDay - result.Present);
+
+// পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলেই রিপোর্টে হাজিরা দেখাবে
+const isAttendanceOn = (reportData) => Boolean(reportData?.conditionAverage?.ShowAttendance);
+
+// হেডারের মোট কর্মদিবস: বেশিরভাগ শিক্ষার্থীর যেটা (সমান হলে বড়টা); কারো না থাকলে null
+const getClassWorkDays = (results) => {
+    const counts = new Map();
+    (results || []).forEach(({ WorkDay }) => {
+        if (WorkDay != null) counts.set(Number(WorkDay), (counts.get(Number(WorkDay)) || 0) + 1);
+    });
+    const [top] = [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+    return top ? top[0] : null;
+};
 
 export const NAME_EXTRA_OPTIONS = [
     {
@@ -3634,7 +3650,7 @@ export function useSheetSettings() {
 }
 
 // ✅ বাম পাশের সেটিং প্যানেল
-export function SheetSettingsPanels({ settings, labels, jointSettings = null, hidePosition = false }) {
+export function SheetSettingsPanels({ settings, labels, jointSettings = null, hidePosition = false, showAttendance = false }) {
     const {
         visibleColumns, setVisibleColumns, resultOptions, setResultOptions, colorMode, setColorMode,
         lang, setLang, gpaLabelMode, setGpaLabelMode, gpaText, setGpaText, gradeText, setGradeText, pageOptions, setPageOptions,
@@ -3661,8 +3677,11 @@ export function SheetSettingsPanels({ settings, labels, jointSettings = null, hi
             { key: "pos", label: labels?.PositionLabel ?? tUI.position },
             { key: "present", label: tUI.present },
             { key: "absent", label: tUI.absent },
-        ].filter((c) => !(hidePosition && c.key === "pos")),
-        [labels, tUI, gpaLabelMode, gpaText, gradeText, hidePosition]
+        ].filter((c) =>
+            !(hidePosition && c.key === "pos") &&
+            (showAttendance || (c.key !== "present" && c.key !== "absent"))
+        ),
+        [labels, tUI, gpaLabelMode, gpaText, gradeText, hidePosition, showAttendance]
     );
 
     const toggleColumn = (key) => setVisibleColumns((p) => ({ ...p, [key]: !p[key] }));
@@ -3832,6 +3851,7 @@ export default function StudentResultSheet({ reportData, labels, jointSettings =
                     settings={settings}
                     labels={labels}
                     jointSettings={Number(reportData?.reportid) === 8 ? jointSettings : null}
+                    showAttendance={isAttendanceOn(reportData)}
                 />
             }
         >
@@ -3857,7 +3877,16 @@ export function ClassWiseResultSheet({ reports, labels, exportRef }) {
     );
 
     return (
-        <SheetLayout panels={<SheetSettingsPanels settings={settings} labels={labels} hidePosition />}>
+        <SheetLayout
+            panels={
+                <SheetSettingsPanels
+                    settings={settings}
+                    labels={labels}
+                    hidePosition
+                    showAttendance={reports.some(isAttendanceOn)}
+                />
+            }
+        >
             {reports.map((report, i) => {
                 const pointBased = isPointBasedReport(report);
                 // সাব ক্লাসের পরীক্ষার ধরন আলাদা হলে তার নিজের হেডিং (গড়/জিপিএ)
@@ -4030,6 +4059,12 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
 
     const show = { ...DEFAULT_VISIBLE_COLUMNS, ...(visibleColumns || {}) };
     if (hidePosition) show.pos = false;
+    const attendanceOn = isAttendanceOn(reportData);
+    if (!attendanceOn) {
+        show.present = false;
+        show.absent = false;
+    }
+    const classWorkDays = attendanceOn ? getClassWorkDays(reportData?.studentResults) : null;
     const extrasState = { ...DEFAULT_NAME_EXTRAS, ...(nameExtras || {}) };
     const activeExtras = NAME_EXTRA_OPTIONS.filter((o) => extrasState[o.key]);
     const hasExtras = show.name && activeExtras.length > 0;
@@ -4041,6 +4076,11 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
     const jointResult = reportData?.jointResult || null;
     const jointExams = Array.isArray(jointResult?.exams) ? jointResult.exams : [];
     const hasJoint = jointExams.length > 0 && !isShort;
+    // হেডারে মোট কর্মদিবসের লাইনের জায়গা; সাধারণ মাপে HEADER_H এই এমনিতেই আঁটে
+    const workDaysH = classWorkDays != null && (isShort || hasJoint || fontScale > 100)
+        ? Math.ceil((14 * 1.3 * fontScale) / 100) + 2
+        : 0;
+    const headerH = (isShort ? SHORT_HEADER_H : HEADER_H) + workDaysH;
     // যৌথ ফলাফলে প্রতিটি পরীক্ষার নিজের মোট আলাদা কলামে (মোট কলামে সব পরীক্ষার সমন্বিত মোট)
     const hasExamTotal = hasJoint && showCol.total;
 
@@ -4290,8 +4330,8 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
 
         const getAvail = (headerOn, sigOn) => {
             const top = isShort
-                ? (headerOn ? SHORT_HEADER_H + HEADER_GAP : 0) + SHORT_THEAD_H
-                : (headerOn ? HEADER_H + HEADER_GAP : 0) + THEAD_H;
+                ? (headerOn ? headerH + HEADER_GAP : 0) + SHORT_THEAD_H
+                : (headerOn ? headerH + HEADER_GAP : 0) + THEAD_H;
             const sig = sigOn ? getSignatureH(signScale, fontScale) + SIGNATURE_MARGIN : 0;
             return PAGE_H - top - sig - FOOTER_RESERVE - SAFETY;
         };
@@ -4378,7 +4418,8 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
         }
 
         return infos;
-    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize, signScale, showHighest]);
+    }, [studentResultsDetails, ROW_H, isShort, pageOptions.everyPageHeader, pageOptions.everyPageSignature, PAGE_H, twoLineMap, fontScale, nameSize, signScale, showHighest, headerH,
+    ]);
 
     const pages = useMemo(() => pagesInfo.map((p) => p.students), [pagesInfo]);
 
@@ -4469,9 +4510,14 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
             }}>
                 {t.resultTitle}
             </div>
-            <p style={{ fontSize: fs(14), margin: "6px 0 0", fontWeight: 600, color: C.text }}>
+            <p style={{ fontSize: fs(16), margin: "6px 0 0", fontWeight: 600, color: C.text }}>
                 {t.classLabel} : <span style={{ color: C.primary }}>{className}</span>
             </p>
+            {classWorkDays != null && (
+                <p style={{ fontSize: fs(16), margin: "10px 0 0", fontWeight: 600, color: C.text, lineHeight: 1.3 }}>
+                    {t.workDays} : <span style={{ color: C.primary }}>{num(classWorkDays)} দিন</span>
+                </p>
+            )}
             {hasJoint && (
                 <p style={{ fontSize: fs(11), margin: "4px 0 0", fontWeight: 600, color: C.muted, lineHeight: 1.3 }}>
                     {jointLegendText}
@@ -4488,7 +4534,7 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
             gridTemplateRows: "1fr",
             gap: isLandscape ? "16px" : "10px",
             padding: "10px 0", borderBottom: `3px solid ${C.primary}`,
-            height: `${HEADER_H}px`, boxSizing: "border-box", overflow: "hidden",
+            height: `${headerH}px`, boxSizing: "border-box", overflow: "hidden",
             marginBottom: `${HEADER_GAP}px`,
         }}>
             <div style={sideBox}>
@@ -4581,7 +4627,7 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
         <div style={{
             display: "flex", alignItems: "center", justifyContent: "center",
             padding: "8px 0", borderBottom: `3px solid ${C.primary}`,
-            height: `${SHORT_HEADER_H}px`, boxSizing: "border-box",
+            height: `${headerH}px`, boxSizing: "border-box",
             overflow: "hidden", marginBottom: `${HEADER_GAP}px`,
         }}>
             {renderCenterTitle()}
@@ -4847,7 +4893,11 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
             institutionName,
             institutionAddress,
             title: `${t.resultTitle} — ${[examName, sessionName].filter(Boolean).join(" — ")}`,
-            heading: `${t.classLabel} : ${className}   |   ${t.totalExaminees} : ${num(totalExaminees)}`,
+            heading: [
+                `${t.classLabel} : ${className}`,
+                `${t.totalExaminees} : ${num(totalExaminees)}`,
+                classWorkDays != null && `${t.workDays} : ${num(classWorkDays)}`,
+            ].filter(Boolean).join("   |   "),
             stats: divisionStats.rows.map((d) => `${d.label} = ${num(d.count)}`).join("   |   "),
             rtl: lang === "ar",
             header: columns.map((c) => c.label),

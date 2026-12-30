@@ -16,6 +16,7 @@ import {
   resultSilce,
   useGetUserResultQuery,
   useUpdateAndPostResultMutation,
+  useUpdateClassWorkDayMutation,
   useUpdateStudentAttendanceMutation,
   useUpdateStudentPositionMutation,
 } from "../features/result/resultSilce";
@@ -28,12 +29,6 @@ import { updateResultCell, updateResultDivision } from "../helper/socket";
 import { useGetExamConditionsQuery, useGetExamDivitionByTypeQuery } from "../features/exam/examQuerySlice";
 
 const PAGE_SIZE = 10;
-
-// হাতে লেখা হাজিরার ঘর (Student_Result এর কলাম)
-const ATTENDANCE_FIELDS = [
-  { field: "WorkDay", label: "মোট কর্মদিবস" },
-  { field: "Present", label: "উপস্থিত" },
-];
 
 // ResultEntryType: 1 = বিভাগ হাতে দেওয়া, 2 = মেধাস্থান হাতে দেওয়া, 3 = দুটোই
 const isManualDivision = (type) => (Number(type) & 1) === 1;
@@ -91,6 +86,9 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
   const [updateStudentPosition] = useUpdateStudentPositionMutation();
   const [updateAndPostResult] = useUpdateAndPostResultMutation();
   const [updateStudentAttendance] = useUpdateStudentAttendanceMutation();
+  const [updateClassWorkDay, { isLoading: isSavingWorkDay }] = useUpdateClassWorkDayMutation();
+  // হেডারের কর্মদিবসের ঘরে লেখা মান; null = কিছু লেখা হয়নি
+  const [workDayDraft, setWorkDayDraft] = useState(null);
 
   // পেজ ছাড়ার সময় পুরোনো তালিকা বাদ, যাতে আবার ঢুকলে নতুন হাজিরা দেখায়
   useEffect(() => {
@@ -322,6 +320,10 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
   // =========================
   // ID RANGE FILTER
   // =========================
+  // সবার কর্মদিবস এক হলে সেটাই হেডারে দেখাবে
+  const workDays = [...new Set(students.map((student) => String(student.WorkDay)))];
+  const commonWorkDay = workDays.length === 1 ? workDays[0] : "";
+
   const startID = watch("StartID");
   const endID = watch("EndID");
 
@@ -381,21 +383,69 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
     }
   };
 
-  // দুই ঘর একসাথে সেভ হয়, যাতে উপস্থিতি ও কর্মদিবস মিলিয়ে যাচাই করা যায়
+  // মোট কর্মদিবস একবার লিখলে জামাতের সবার জন্য সেভ হয় (Start/End ID ফিল্টার থাকলেও)
+  const handleWorkDayBlur = async () => {
+    if (workDayDraft === null || isSavingWorkDay) return;
+    const value = workDayDraft.trim();
+    if (value === commonWorkDay) {
+      setWorkDayDraft(null);
+      return;
+    }
+
+    // আগে থেকে অন্য সংখ্যা থাকলে (যেমন হাজিরা রেজিস্টার থেকে আনা) জিজ্ঞেস করে নেওয়া
+    const overwriteCount = students.filter(({ WorkDay }) => String(WorkDay) !== "" && String(WorkDay) !== value).length;
+    if (overwriteCount) {
+      const confirmation = await Swal.fire({
+        icon: "warning",
+        title: value === "" ? "সবার কর্মদিবস মুছে ফেলবেন?" : `সবার কর্মদিবস ${value} করবেন?`,
+        text: `${overwriteCount} জনের আগের কর্মদিবস বদলে যাবে।`,
+        showCancelButton: true,
+        confirmButtonText: translate("Yes"),
+        cancelButtonText: translate("Cancel"),
+      });
+      if (!confirmation.isConfirmed) {
+        setWorkDayDraft(null);
+        return;
+      }
+    }
+
+    try {
+      // এইমাত্র লেখা উপস্থিতি সেভ হওয়ার পর, যাতে মিলিয়ে যাচাই ঠিক হয়
+      await Promise.all(Object.values(attendanceQueue.current));
+      const { WorkDay } = await updateClassWorkDay({
+        SessionID: Number(session_id),
+        ExamID: Number(exam_id),
+        SubClassID: Number(subclass_id),
+        WorkDay: value === "" ? null : Number(value),
+      }).unwrap();
+      attendanceChanged.current = true;
+      dispatch(resultSilce.util.updateQueryData(
+        "getUserResult",
+        { session_id, exam_id, subclass_id },
+        (draft) => {
+          draft.forEach((result) => {
+            result.WorkDay = WorkDay;
+          });
+        }
+      ));
+      if (!isPageOpen.current) dispatch(resultSilce.util.invalidateTags(["Result"]));
+      setWorkDayDraft(null);
+      toast.success("সবার মোট কর্মদিবস সেভ হয়েছে।", { toastId: "class-workday" });
+    } catch (error) {
+      toast.error(error?.data?.message || "কর্মদিবস সেভ হয়নি। আবার চেষ্টা করুন।", {
+        toastId: "class-workday-error",
+      });
+    }
+  };
+
   const handleAttendanceBlur = (student, event) => {
-    const row = event.target.closest("tr");
-    const [WorkDay, Present] = ATTENDANCE_FIELDS.map(({ field }) =>
-      row.querySelector(`input[data-attendance="${field}"]`).value.trim()
-    );
+    const Present = event.target.value.trim();
     const setStatus = (status) =>
       setCellSaveStatus((previous) => ({ ...previous, [`attendance.${student.ID}`]: status }));
 
     const save = async () => {
-      const lastSaved = savedAttendance.current[student.ID] ?? {
-        WorkDay: String(student.WorkDay),
-        Present: String(student.Present),
-      };
-      if (WorkDay === lastSaved.WorkDay && Present === lastSaved.Present) {
+      const lastSaved = savedAttendance.current[student.ID] ?? String(student.Present);
+      if (Present === lastSaved) {
         setStatus("idle");
         return;
       }
@@ -406,10 +456,9 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
           ExamID: Number(exam_id),
           SubClassID: Number(subclass_id),
           UserID: student.UserID,
-          WorkDay: WorkDay === "" ? null : Number(WorkDay),
           Present: Present === "" ? null : Number(Present),
         }).unwrap();
-        savedAttendance.current[student.ID] = { WorkDay, Present };
+        savedAttendance.current[student.ID] = Present;
         attendanceChanged.current = true;
         // সেভ শেষ হওয়ার আগেই পেজ ছেড়ে গেলে
         if (!isPageOpen.current) dispatch(resultSilce.util.invalidateTags(["Result"]));
@@ -622,7 +671,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
 
     const totalRows = paginatedData.length;
 
-    const attendanceCount = showAttendance && !isTeacher ? ATTENDANCE_FIELDS.length : 0;
+    const attendanceCount = showAttendance ? 1 : 0;
     const visibleSubjectCount = attendanceCount + (
       paginatedData[0]?.allSubjects?.filter((subject) => {
         if (effectiveSubject) return subject.SubjectName === effectiveSubject;
@@ -784,12 +833,31 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                         </th>
                       ))}
 
-                    {showAttendance &&
-                      ATTENDANCE_FIELDS.map(({ field, label }) => (
-                        <th key={field} className="w-24 min-w-24 border p-2 break-words">
-                          {label}
+                    {showAttendance && (
+                      <>
+                        <th className="w-28 min-w-28 border p-2 break-words">
+                          <label htmlFor="class-workday">মোট কর্মদিবস</label>
+                          <input
+                            id="class-workday"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={3}
+                            value={workDayDraft ?? commonWorkDay}
+                            placeholder="সবার জন্য"
+                            title="একবার লিখলে জামাতের সবার জন্য বসবে"
+                            disabled={isSavingWorkDay}
+                            onChange={(event) => setWorkDayDraft(event.target.value.replace(/[^0-9]/g, ""))}
+                            onFocus={(event) => event.target.select()}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") event.currentTarget.blur();
+                            }}
+                            onBlur={handleWorkDayBlur}
+                            className="mt-1 h-[34px] w-full rounded border border-gray-300 bg-white px-2 text-center text-[14px] font-normal outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 disabled:bg-slate-200"
+                          />
                         </th>
-                      ))}
+                        <th className="w-24 min-w-24 border p-2 break-words">উপস্থিত</th>
+                      </>
+                    )}
 
                     <th className={`min-w-20 border p-2 whitespace-nowrap ${filteredSubjects.length ? "w-20" : "w-full"}`}>
                       {translate("Total")}
@@ -858,29 +926,28 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                             );
                           })}
 
-                        {showAttendance &&
-                          ATTENDANCE_FIELDS.map(({ field, label }, index) => (
-                            <td key={field} className="border bg-white text-center">
-                              {isTeacher ? (
-                                student[field] === "" ? "-" : convertOnLanguageChange(student[field])
-                              ) : (
-                                <TableInput
-                                  type="number"
-                                  min="0"
-                                  max="366"
-                                  aria-label={`${label} - ${student.UserName}`}
-                                  defaultValue={student[field]}
-                                  data-row={rowIndex}
-                                  data-col={visibleSubjects.length + index}
-                                  data-attendance={field}
-                                  onKeyDown={handleKeyboardNavigation}
-                                  onBlur={(event) => handleAttendanceBlur(student, event)}
-                                  saveStatus={cellSaveStatus[`attendance.${student.ID}`]}
-                                  registerKey={`attendance.${student.ID}.${field}`}
-                                />
-                              )}
+                        {showAttendance && (
+                          <>
+                            <td className="p-2 border bg-white text-center whitespace-nowrap">
+                              {student.WorkDay === "" ? "-" : convertOnLanguageChange(student.WorkDay)}
                             </td>
-                          ))}
+                            <td className="border bg-white text-center">
+                              <TableInput
+                                type="number"
+                                min="0"
+                                max="366"
+                                aria-label={`উপস্থিত - ${student.UserName}`}
+                                defaultValue={student.Present}
+                                data-row={rowIndex}
+                                data-col={visibleSubjects.length}
+                                onKeyDown={handleKeyboardNavigation}
+                                onBlur={(event) => handleAttendanceBlur(student, event)}
+                                saveStatus={cellSaveStatus[`attendance.${student.ID}`]}
+                                registerKey={`attendance.${student.ID}.Present`}
+                              />
+                            </td>
+                          </>
+                        )}
 
                         <td className="p-2 border text-center whitespace-nowrap bg-white">
                           {student.Total ?? "-"}
@@ -910,27 +977,23 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                           )}
                         </td>
                         <td className="border bg-white p-1 text-center">
-                          {isTeacher ? (
-                            student.Position === "" ? "-" : convertOnLanguageChange(student.Position)
-                          ) : (
-                            <div
-                              className={`rounded ${isManualPosition(student.ResultEntryType) ? "ring-1 ring-amber-700" : ""}`}
-                              title={isManualPosition(student.ResultEntryType) ? "হাতে দেওয়া স্থান" : undefined}
-                            >
-                              <TableInput
-                                type="number"
-                                min="0"
-                                max="999"
-                                aria-label={`মেধাস্থান - ${student.UserName}`}
-                                defaultValue={student.Position}
-                                data-position-row={rowIndex}
-                                onKeyDown={handlePositionKeyDown}
-                                onBlur={(event) => handlePositionBlur(student, event)}
-                                saveStatus={cellSaveStatus[`position.${student.ID}`]}
-                                registerKey={`position.${student.ID}`}
-                              />
-                            </div>
-                          )}
+                          <div
+                            className={`rounded ${isManualPosition(student.ResultEntryType) ? "ring-1 ring-amber-700" : ""}`}
+                            title={isManualPosition(student.ResultEntryType) ? "হাতে দেওয়া স্থান" : undefined}
+                          >
+                            <TableInput
+                              type="number"
+                              min="0"
+                              max="999"
+                              aria-label={`মেধাস্থান - ${student.UserName}`}
+                              defaultValue={student.Position}
+                              data-position-row={rowIndex}
+                              onKeyDown={handlePositionKeyDown}
+                              onBlur={(event) => handlePositionBlur(student, event)}
+                              saveStatus={cellSaveStatus[`position.${student.ID}`]}
+                              registerKey={`position.${student.ID}`}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

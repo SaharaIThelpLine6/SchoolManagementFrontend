@@ -85,6 +85,15 @@ export const resultSilce = createApi({
       }),
       invalidatesTags: (result) => (result ? ["Result", "getResultReportData", "ResultAttendanceRange"] : []),
     }),
+    // মোট কর্মদিবস একবারে পুরো জামাতের সবার জন্য
+    updateClassWorkDay: builder.mutation({
+      query: (body) => ({
+        url: "attendance_workday",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
+    }),
     // একজন শিক্ষার্থীর হাজিরা হাতে লেখা (প্রতি ঘরে পুরো তালিকা যেন আবার না আসে, তাই "Result" বাদ)
     updateStudentAttendance: builder.mutation({
       query: (body) => ({
@@ -381,6 +390,7 @@ export const {
   useDeleteJointResultSetupMutation,
   useUpdateAndPostResultMutation,
   useFillResultAttendanceMutation,
+  useUpdateClassWorkDayMutation,
   useUpdateStudentAttendanceMutation,
   useUpdateStudentPositionMutation,
   useGetResultAttendanceRangeQuery,
