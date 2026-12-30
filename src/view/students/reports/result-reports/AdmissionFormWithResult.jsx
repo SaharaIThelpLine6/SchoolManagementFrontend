@@ -9,9 +9,9 @@ const API_URL = import.meta.env.VITE_SERVER_URL;
 
 import 'quill/dist/quill.snow.css';
 
-const getStudentSubjectTotal = (student, subjectCount) =>
+const getStudentSubjectTotal = (student, subjectCount, subjectSummary) =>
     Array.from({ length: subjectCount }).reduce(
-        (total, _, index) => total + (Number(student[`SubVal${index + 1}`]) || 0),
+        (total, _, index) => subjectSummary?.[`KeratAction${index + 1}`] ? total : total + (Number(student[`SubVal${index + 1}`]) || 0),
         0
     );
 
@@ -21,7 +21,7 @@ const getStudentSubjectAverage = (student, subjectSummary) => {
 
     if (!divisor) return "";
 
-    return (getStudentSubjectTotal(student, subjectCount) / divisor).toFixed(2);
+    return (getStudentSubjectTotal(student, subjectCount, subjectSummary) / divisor).toFixed(2);
 };
 
 const AdmissionFormWithResult = ({ reportData, query }) => {
@@ -279,7 +279,7 @@ const AdmissionFormWithResult = ({ reportData, query }) => {
                                         </table>
                                     </div>
                                     <div className="grid grid-cols-4 pt-4">
-                                        <p className="text-[18px] font-bold">সর্বমোট প্রাপ্ত নম্বর : {getStudentSubjectTotal(maritData, subjectCount)}</p>
+                                        <p className="text-[18px] font-bold">সর্বমোট প্রাপ্ত নম্বর : {getStudentSubjectTotal(maritData, subjectCount, subjectSummary)}</p>
                                         <p className="text-[18px] font-bold">গড় নম্বর : {getStudentSubjectAverage(maritData, subjectSummary)}</p>
                                         <p className="text-[18px] font-bold">বিভাগ : {maritData.Division ?? ""}</p>
                                         <p className="text-[18px] font-bold">মেধাস্থান : {maritData.Positions ?? ""}</p>
