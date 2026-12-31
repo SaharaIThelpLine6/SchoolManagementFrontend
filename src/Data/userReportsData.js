@@ -103,6 +103,10 @@ export const resultReports = [
     ReportID: 9,
     ReportName: '৮. শিক্ষকের কিতাব রিপোর্ট',
   },
+  {
+    ReportID: 10,
+    ReportName: '৯. মূল ক্লাস ভিত্তিক ফলাফল',
+  },
 ];
 export const resultReportsOld = [
   {

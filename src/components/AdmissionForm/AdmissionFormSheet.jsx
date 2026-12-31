@@ -52,12 +52,16 @@ const getSubjectCount = (subjectSummary, student) => {
   }, 0);
 };
 
-const subjectTotal = (student, count) =>
-  Array.from({ length: count }).reduce((t, _, i) => t + (Number(student?.[`SubVal${i + 1}`]) || 0), 0);
+// কেরাতের নম্বর মোট ও গড়ে ধরা হয় না
+const subjectTotal = (student, summary, count) =>
+  Array.from({ length: count }).reduce(
+    (t, _, i) => (summary?.[`KeratAction${i + 1}`] ? t : t + (Number(student?.[`SubVal${i + 1}`]) || 0)),
+    0
+  );
 
 const subjectAverage = (student, summary, count) => {
   const divisor = Number(summary?.ForAverageSubsonkha || count || 0);
-  return divisor ? (subjectTotal(student, count) / divisor).toFixed(2) : '';
+  return divisor ? (subjectTotal(student, summary, count) / divisor).toFixed(2) : '';
 };
 
 /* ---------------------------------------------------------------------------
@@ -395,7 +399,7 @@ export const AdmissionFormBody = ({
           </table>
         </div>
         <div className="grid grid-cols-4 pt-3">
-          <p className="text-[length:var(--afm-text)] font-bold">সর্বমোট নম্বর : {subjectTotal(student, count)}</p>
+          <p className="text-[length:var(--afm-text)] font-bold">সর্বমোট নম্বর : {subjectTotal(student, summary, count)}</p>
           <p className="text-[length:var(--afm-text)] font-bold">গড় নম্বর : {subjectAverage(student, summary, count)}</p>
           <p className="text-[length:var(--afm-text)] font-bold">বিভাগ : {student.Division ?? ''}</p>
           <p className="text-[length:var(--afm-text)] font-bold">মেধাস্থান : {student.Positions ?? ''}</p>

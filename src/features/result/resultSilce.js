@@ -85,6 +85,33 @@ export const resultSilce = createApi({
       }),
       invalidatesTags: (result) => (result ? ["Result", "getResultReportData", "ResultAttendanceRange"] : []),
     }),
+    // মোট কর্মদিবস একবারে পুরো জামাতের সবার জন্য
+    updateClassWorkDay: builder.mutation({
+      query: (body) => ({
+        url: "attendance_workday",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
+    }),
+    // একজন শিক্ষার্থীর হাজিরা হাতে লেখা (প্রতি ঘরে পুরো তালিকা যেন আবার না আসে, তাই "Result" বাদ)
+    updateStudentAttendance: builder.mutation({
+      query: (body) => ({
+        url: "attendance_student",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
+    }),
+    // একজন শিক্ষার্থীর মেধাস্থান হাতে লেখা (ফাঁকা = আবার স্বয়ংক্রিয়)
+    updateStudentPosition: builder.mutation({
+      query: (body) => ({
+        url: "position_student",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ["getResultReportData"] : []),
+    }),
     // আগে যে তারিখের হাজিরা সেভ করা হয়েছে (না থাকলে null)
     getResultAttendanceRange: builder.query({
       query: (params) => ({ url: "attendance_range", params }),
@@ -137,6 +164,27 @@ export const resultSilce = createApi({
         return queryString
           ? `result_report?${queryString}`
           : "result_report";
+      },
+      providesTags: ["getResultReportData"],
+    }),
+    // মূল ক্লাস ভিত্তিক ফলাফল: প্রতিটি সাব ক্লাসের Report 1 এর ডেটা একসাথে
+    getClassWiseResultReport: builder.query({
+      queryFn: async ({ session_id, exam_id, subclass_ids, residential_id }, _api, _extra, baseQuery) => {
+        const responses = await Promise.all(
+          subclass_ids.map((subclassId) => {
+            const params = new URLSearchParams({
+              reportid: 1,
+              sessionid: session_id,
+              examid: exam_id,
+              subclassid: subclassId,
+            });
+            if (residential_id) params.append("residentialID", residential_id);
+            return baseQuery(`result_report?${params.toString()}`);
+          })
+        );
+        // একটি সাব ক্লাসও না এলে অসম্পূর্ণ রিপোর্ট না দেখিয়ে error
+        const failed = responses.find((response) => response.error);
+        return failed ? { error: failed.error } : { data: responses.map((response) => response.data) };
       },
       providesTags: ["getResultReportData"],
     }),
@@ -342,9 +390,13 @@ export const {
   useDeleteJointResultSetupMutation,
   useUpdateAndPostResultMutation,
   useFillResultAttendanceMutation,
+  useUpdateClassWorkDayMutation,
+  useUpdateStudentAttendanceMutation,
+  useUpdateStudentPositionMutation,
   useGetResultAttendanceRangeQuery,
   useGetUserSingleResultQuery,
   useGetResultReportDataQuery,
+  useGetClassWiseResultReportQuery,
   useGetMarkSheetQuery,
   useGetLabelNameListsQuery,
   useGetMarkSheetSettingsQuery,

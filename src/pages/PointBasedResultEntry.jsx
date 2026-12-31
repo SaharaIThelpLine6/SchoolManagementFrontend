@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { setPageName } from '../features/auth/authSlice';
@@ -40,8 +40,6 @@ const PointBasedResultEntry = ({ pageTitle }) => {
   const [currentPage, setCurrentPage] = useState(1);
   // হাজিরার মোডাল কোন সারির জন্য খোলা (null = বন্ধ)
   const [attendanceRow, setAttendanceRow] = useState(null);
-  // শিক্ষক (permissionType 6) হাজিরার সংখ্যা বদলাতে পারবেন না
-  const isTeacher = useSelector((state) => Number(state.auth.user?.permissionType) === 6);
 
   const [postExamFeeSetting] = usePostExamFeeSettingMutation();
   const [updateExamFeeSetting] = useUpdateExamFeeSettingMutation();
@@ -62,6 +60,8 @@ const PointBasedResultEntry = ({ pageTitle }) => {
     { session_id, exam_id, subclass_id },
     {
       skip: session_id === null && exam_id === null && subclass_id === null,
+      // কনডিশনে হাজিরা চালু বা বন্ধ করে এলে যেন সাথে সাথে বোঝা যায়
+      refetchOnMountOrArgChange: true,
     }
   );
 
@@ -177,20 +177,17 @@ const PointBasedResultEntry = ({ pageTitle }) => {
               }
             />
           </ViewPermission>
-          {!isTeacher && (
-            <ViewPermission
-              permissionId={permissionsDataList.result_entry}
-              permissionType="insert"
-              empty={true}
+          {/* পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলে সবাই দেখবে; সেভের পারমিশন backend দেখে */} 
+          {row.ShowAttendance && (
+            <button
+              type="button"
+              title="হাজিরা"
+              aria-label="হাজিরা"
+              onClick={() => setAttendanceRow(row)}
+              className="h-8 rounded-md bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
             >
-              <button
-                type="button"
-                onClick={() => setAttendanceRow(row)}
-                className="h-8 rounded-md bg-emerald-600 px-3 text-sm text-white hover:bg-emerald-700"
-              >
-                <SvgIcon name={"FaCalendar"} size={18} />
-              </button>
-            </ViewPermission>
+              <SvgIcon name={"FaCalendar"} size={18} />
+            </button>
           )}
           {/* ⭐ প্রিন্ট বাটনটি বাদ দেওয়া হয়েছে */}
         </div>

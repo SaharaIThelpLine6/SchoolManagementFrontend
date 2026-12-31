@@ -91,7 +91,8 @@ const ExamResultsCondition = ({ sharedStepData, setSharedStepData }) => {
       DAbsance: '',
       DAbsanceColor: { color: '' },
       meritCount: '',
-      optionalSubjectGrade: ''
+      optionalSubjectGrade: '',
+      ShowAttendance: Boolean(sharedStepData?.ShowAttendance)
     };
 
     // Populate from sharedStepData if available
@@ -690,6 +691,21 @@ const ExamResultsCondition = ({ sharedStepData, setSharedStepData }) => {
 
 
             </div>
+
+            {/* হাজিরা */}
+            <label className="flex min-w-0 cursor-pointer items-center justify-between gap-4 rounded-md border border-gray-200 p-3 sm:p-4">
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-gray-700">হাজিরা যুক্ত করুন</span>
+                <span className="mt-1 block text-xs text-gray-600">
+                  চালু করলে ফলাফল এন্ট্রিতে হাজিরা যোগ করার অপশন দেখাবে।
+                </span>
+              </span>
+              <span className="relative inline-flex shrink-0 items-center">
+                <input type="checkbox" role="switch" className="sr-only peer" {...register("ShowAttendance")} />
+                <span className="block h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2" />
+                <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4" />
+              </span>
+            </label>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:justify-between">
