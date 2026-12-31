@@ -6,6 +6,8 @@ import { toast } from 'react-toastify';
 import { FiCheck, FiCopy, FiFileText, FiGrid, FiImage, FiList, FiMove, FiPrinter, FiSave, FiTrash2 } from 'react-icons/fi';
 import { MdQrCode2 } from 'react-icons/md';
 import ModalHeader from '../PermissionManage/ModalHeader';
+import { permissionsDataList } from '../../Data/permissions';
+import { usePermission } from '../../hooks/usePermission';
 import { CARD_COLORS } from '../TeacherIdCard/IdCardTemplates';
 import { useAddReportTemplateMutation, useUpdateReportTemplateMutation, useUploadCardImageMutation } from '../../features/reports/reportQuerySlice';
 import StudentCard, { Scaled } from './StudentCard';
@@ -103,6 +105,10 @@ const TemplateModal = ({ template, student, inst, schoolCode, onUse, onDelete, o
   const nameRef = useRef(null);
 
   const kind = kindOf(draft.kind);
+  const { hasPermission } = usePermission();
+  const permissionId = draft.kind === 'teacher' ? permissionsDataList.teacher_id_card : permissionsDataList.student_id_card;
+  const canInsert = hasPermission(permissionId, 'insert');
+  const canSave = template.TemplateID ? hasPermission(permissionId, 'edit') : canInsert;
   const custom = draft.design === 'custom';
   const placed = isPlaced(draft.design);
   /* নতুন ডিজাইনে সেই ডিজাইনের রং ও সাজ আসে; লেখা, তথ্য ও QR আগের মতোই থাকে */
@@ -522,12 +528,16 @@ const TemplateModal = ({ template, student, inst, schoolCode, onUse, onDelete, o
           />
           {template.TemplateID && (
             <>
-              <button type="button" disabled={saving} onClick={() => onDelete(template)} aria-label="টেমপ্লেট মুছুন" title="টেমপ্লেট মুছুন" className="flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50">
-                <FiTrash2 size={18} />
-              </button>
-              <button type="button" disabled={saving} onClick={() => save(true)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-300 px-4 text-[14px] font-bold text-gray-700 transition hover:bg-gray-50">
-                <FiCopy /> নতুন হিসেবে সেভ
-              </button>
+              {hasPermission(permissionId, 'delete') && (
+                <button type="button" disabled={saving} onClick={() => onDelete(template)} aria-label="টেমপ্লেট মুছুন" title="টেমপ্লেট মুছুন" className="flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50">
+                  <FiTrash2 size={18} />
+                </button>
+              )}
+              {canInsert && (
+                <button type="button" disabled={saving} onClick={() => save(true)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-300 px-4 text-[14px] font-bold text-gray-700 transition hover:bg-gray-50">
+                  <FiCopy /> নতুন হিসেবে সেভ
+                </button>
+              )}
             </>
           )}
           <button
@@ -541,9 +551,11 @@ const TemplateModal = ({ template, student, inst, schoolCode, onUse, onDelete, o
           >
             শুধু এবার ব্যবহার
           </button>
-          <button type="button" disabled={saving} onClick={() => save(false)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-6 text-[14px] font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60">
-            <FiSave /> {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
-          </button>
+          {canSave && (
+            <button type="button" disabled={saving} onClick={() => save(false)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-6 text-[14px] font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60">
+              <FiSave /> {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+            </button>
+          )}
         </div>
       </div>
     </div>,

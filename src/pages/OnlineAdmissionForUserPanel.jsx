@@ -14,10 +14,15 @@ import {
   usePostNewClassStudentamissionMutation,
 } from '../features/student/studentQuerySlice';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 import { Link } from 'react-router-dom';
 
 const OnlineAdmissionForUserPanel = () => {
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.student_admission, 'insert');
+  const canDelete = hasPermission(permissionsDataList.student_admission, 'delete');
   const method = useForm();
   const { setValue, watch } = method;
 
@@ -288,12 +293,15 @@ const OnlineAdmissionForUserPanel = () => {
                 )}
 
                 <td className="p-3 text-center">
-                  <button
-                    onClick={() => handleDelete(item.ID, side, item.GRAID)}
-                    className="p-2 text-xs font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition shadow"
-                  >
-                    <SvgIcon name={'FaTrash'} />
-                  </button>
+                  {/* বাম পাশেরটা শুধু পর্দা থেকে সরায়, ডান পাশেরটা সত্যিই মোছে */}
+                  {(side === 'left' || canDelete) && (
+                    <button
+                      onClick={() => handleDelete(item.ID, side, item.GRAID)}
+                      className="p-2 text-xs font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition shadow"
+                    >
+                      <SvgIcon name={'FaTrash'} />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -406,12 +414,14 @@ const OnlineAdmissionForUserPanel = () => {
 
           {/* Move Buttons */}
           <div className="flex flex-col items-center gap-4">
-            <button
-              onClick={moveToRight}
-              className="px-6 py-2 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition"
-            >
-              →
-            </button>
+            {canAdd && (
+              <button
+                onClick={moveToRight}
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition"
+              >
+                →
+              </button>
+            )}
 
             {/* <button
               onClick={moveToLeft}

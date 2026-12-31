@@ -23,6 +23,8 @@ import {
   setSuccessAndErrorMessage,
 } from '../features/sms/smsReducersSlice';
 import { setPageName } from '../features/auth/authSlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 import { mobileOf, toEnglishDigits, toSmsNumber } from '../helper/mobileNumber';
 
 const SMS = ({ pageTitle }) => {
@@ -30,6 +32,9 @@ const SMS = ({ pageTitle }) => {
   const methods = useForm();
   const { handleSubmit } = methods;
   const dispatch = useDispatch();
+  // পাঠানো, টেমপ্লেট বাছা আর কেনা: তিনটাই insert
+  const { hasPermission } = usePermission();
+  const canSend = hasPermission(permissionsDataList.sms, 'insert');
 
   const { allUsers, parentsData } = useSelector((state) => state.student);
   const smsTemplateData = useSelector(
@@ -160,6 +165,10 @@ const SMS = ({ pageTitle }) => {
   const { charCount, smsCount } = getSMSInfo(message, messageType);
 
   const onSubmit = async () => {
+    if (!canSend) {
+      Swal.fire({ icon: 'warning', title: 'এই কাজের পারমিশন নেই' });
+      return;
+    }
     let receivers = [];
 
     if (selectedRecipient === 'others') {
@@ -235,9 +244,11 @@ const SMS = ({ pageTitle }) => {
               {translate('SMS Sending Form')}
             </h2>
             <div className="flex justify-end items-center">
-              <Button onClick={handleSMSBuyOpenModal}>
-                {translate('Buy SMS')}
-              </Button>
+              {canSend && (
+                <Button onClick={handleSMSBuyOpenModal}>
+                  {translate('Buy SMS')}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -312,15 +323,17 @@ const SMS = ({ pageTitle }) => {
                 </div>
 
                 {/* Message Template */}
-                <div className="col-span-2">
-                  <Button
-                    className="w-full"
-                    onClick={handleOpenModal}
-                    type="button"
-                  >
-                    {translate('Message Template')}
-                  </Button>
-                </div>
+                {canSend && (
+                  <div className="col-span-2">
+                    <Button
+                      className="w-full"
+                      onClick={handleOpenModal}
+                      type="button"
+                    >
+                      {translate('Message Template')}
+                    </Button>
+                  </div>
+                )}
 
                 {/* Message Textarea */}
                 <div className="flex flex-col gap-1 col-span-2">
@@ -362,6 +375,7 @@ const SMS = ({ pageTitle }) => {
 
                   {/* Buttons */}
                   <div className="flex gap-2">
+                    {canSend && (
                     <Button
                       className="bg-green-500 hover:bg-green-600 transition-colors"
                       disabled={
@@ -375,6 +389,7 @@ const SMS = ({ pageTitle }) => {
                     >
                       {translate('Send SMS')}
                     </Button>
+                    )}
                     <Button
                       className="bg-red-500 hover:bg-red-600 transition-colors"
                       onClick={() => {

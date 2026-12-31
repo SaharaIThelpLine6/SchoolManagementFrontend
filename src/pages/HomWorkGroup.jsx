@@ -8,6 +8,8 @@ import SortableTable from '../components/Tables/SortableTable';
 import { setPageName } from '../features/auth/authSlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 import { FormProvider, useForm } from 'react-hook-form';
 import Button from '../components/Button/Button';
@@ -33,6 +35,10 @@ const HomWorkGroup = ({ pageTitle }) => {
 
   const { setValue, watch } = methods;
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.home_work, 'insert');
+  const canEdit = hasPermission(permissionsDataList.home_work, 'edit');
+  const canDelete = hasPermission(permissionsDataList.home_work, 'delete');
 
   const [SessionID, SubClassID] = watch([
     'SessionID',
@@ -196,22 +202,26 @@ const HomWorkGroup = ({ pageTitle }) => {
   const columns = [
     {
       title: translate('Action'),
-      field: 'GroupID',
+      field: 'action',
       hozAlign: 'center',
 
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton
-            onClick={() =>
-              handleEditOpenModal(row.GroupID)
-            }
-          />
+          {canEdit && (
+            <EditButton
+              onClick={() =>
+                handleEditOpenModal(row.GroupID)
+              }
+            />
+          )}
 
-          <DeleteButton
-            onClick={() =>
-              handleDelete(row.GroupID)
-            }
-          />
+          {canDelete && (
+            <DeleteButton
+              onClick={() =>
+                handleDelete(row.GroupID)
+              }
+            />
+          )}
         </div>
       ),
     },
@@ -320,7 +330,7 @@ const HomWorkGroup = ({ pageTitle }) => {
         </span>
       ),
     },
-  ];
+  ].filter((column) => column.field !== 'action' || canEdit || canDelete);
 
   return (
     <FormProvider {...methods}>
@@ -334,9 +344,11 @@ const HomWorkGroup = ({ pageTitle }) => {
               {translate('Home Work Teacher Group')}
             </h3>
 
-            <Button onClick={handleOpenModal}>
-              {translate('Create')}
-            </Button>
+            {canAdd && (
+              <Button onClick={handleOpenModal}>
+                {translate('Create')}
+              </Button>
+            )}
           </div>
 
           {/* Filters */}

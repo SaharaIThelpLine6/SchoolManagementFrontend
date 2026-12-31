@@ -10,6 +10,8 @@ import {
   useGetIncrementsQuery,
   useGetIncrementSummaryQuery,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const inputCls =
   'w-full h-10 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none';
@@ -72,6 +74,8 @@ const HistoryModal = ({ teacher, onClose }) => {
 HistoryModal.propTypes = { teacher: PropTypes.object.isRequired, onClose: PropTypes.func.isRequired };
 
 export const SalaryIncrementPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.salary_setup, 'insert');
   const { data, error, isLoading } = useGetIncrementSummaryQuery();
   const [createIncrements, { isLoading: saving }] = useCreateIncrementsMutation();
   const [search, setSearch] = useState('');
@@ -128,39 +132,41 @@ export const SalaryIncrementPage = () => {
         <p className="rounded-xl border border-rose-200 bg-white py-12 text-center text-sm text-rose-600">{error?.data?.error || 'তথ্য আনতে সমস্যা হয়েছে'}</p>
       ) : (
         <>
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className={labelCls} htmlFor="inc-mode">কীভাবে বাড়বে</label>
-                <select id="inc-mode" className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
-                  <option value="AMOUNT">নির্দিষ্ট টাকা</option>
-                  <option value="PERCENT">মূল বেতনের শতাংশ (%)</option>
-                </select>
+          {canAdd && (
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className={labelCls} htmlFor="inc-mode">কীভাবে বাড়বে</label>
+                  <select id="inc-mode" className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+                    <option value="AMOUNT">নির্দিষ্ট টাকা</option>
+                    <option value="PERCENT">মূল বেতনের শতাংশ (%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="inc-value">{mode === 'PERCENT' ? 'কত শতাংশ' : 'কত টাকা'}</label>
+                  <input id="inc-value" type="number" min="0" step="0.01" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="inc-date">কোন তারিখ থেকে</label>
+                  <input id="inc-date" type="date" max={todayIso()} className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="inc-remarks">মন্তব্য (ঐচ্ছিক)</label>
+                  <input id="inc-remarks" className={inputCls} maxLength={250} placeholder="যেমন: বার্ষিক বৃদ্ধি" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+                </div>
               </div>
-              <div>
-                <label className={labelCls} htmlFor="inc-value">{mode === 'PERCENT' ? 'কত শতাংশ' : 'কত টাকা'}</label>
-                <input id="inc-value" type="number" min="0" step="0.01" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} />
-              </div>
-              <div>
-                <label className={labelCls} htmlFor="inc-date">কোন তারিখ থেকে</label>
-                <input id="inc-date" type="date" max={todayIso()} className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
-              </div>
-              <div>
-                <label className={labelCls} htmlFor="inc-remarks">মন্তব্য (ঐচ্ছিক)</label>
-                <input id="inc-remarks" className={inputCls} maxLength={250} placeholder="যেমন: বার্ষিক বৃদ্ধি" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className={`text-xs ${future ? 'text-red-600' : 'text-slate-500'}`}>
+                  {future
+                    ? 'আগামী তারিখ দেওয়া যাবে না, কারণ বেতন সাথে সাথে বদলায়'
+                    : 'আগে তৈরি খসড়া শিটে নতুন বেতন আনতে মাসিক বেতন পাতায় “বেতন নির্ধারণ আপডেট করুন” চাপুন। পুরনো তারিখ দিলে আগের মাসের বকেয়া নিজে থেকে যোগ হয় না।'}
+                </p>
+                <button type="button" className={primaryBtn} disabled={!chosen.length || !okValue || !date || future || saving} onClick={apply}>
+                  {saving ? '…' : `${toBn(chosen.length)} জনের বেতন বাড়ান`}
+                </button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className={`text-xs ${future ? 'text-red-600' : 'text-slate-500'}`}>
-                {future
-                  ? 'আগামী তারিখ দেওয়া যাবে না, কারণ বেতন সাথে সাথে বদলায়'
-                  : 'আগে তৈরি খসড়া শিটে নতুন বেতন আনতে মাসিক বেতন পাতায় “বেতন নির্ধারণ আপডেট করুন” চাপুন। পুরনো তারিখ দিলে আগের মাসের বকেয়া নিজে থেকে যোগ হয় না।'}
-              </p>
-              <button type="button" className={primaryBtn} disabled={!chosen.length || !okValue || !date || future || saving} onClick={apply}>
-                {saving ? '…' : `${toBn(chosen.length)} জনের বেতন বাড়ান`}
-              </button>
-            </div>
-          </div>
+          )}
 
           <DataTable
             isLoading={isLoading}
@@ -177,6 +183,7 @@ export const SalaryIncrementPage = () => {
                     <input
                       type="checkbox"
                       aria-label="সবাইকে বাছুন"
+                      disabled={!canAdd}
                       checked={allPicked}
                       onChange={(e) => setPicked((p) => ({ ...p, ...Object.fromEntries(selectable.map((r) => [r.UserID, e.target.checked])) }))}
                     />
@@ -197,7 +204,7 @@ export const SalaryIncrementPage = () => {
                         <input
                           type="checkbox"
                           aria-label={`${r.UserName} বাছুন`}
-                          disabled={r.Base <= 0}
+                          disabled={!canAdd || r.Base <= 0}
                           checked={Boolean(picked[r.UserID]) && r.Base > 0}
                           onChange={(e) => setPicked((p) => ({ ...p, [r.UserID]: e.target.checked }))}
                         />

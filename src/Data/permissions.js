@@ -124,5 +124,30 @@ export const permissionsDataList = {
   exam_group_create: 125, // পরীক্ষার্থীর গ্রুপ তৈরি
   guardian_check: 126, // অভিভাবক চেক
   sms_result_publish: 127, // SMS এর মাধ্যমে ফলাফল
+  student_attendance: 134, // শিক্ষার্থীর উপস্থিতি
+  home_work: 135, // বাড়ির কাজ
+  dashboard_student_attendance: 138, // ড্যাশবোর্ড: শিক্ষার্থীর উপস্থিতি
+  dashboard_teacher_attendance: 139, // ড্যাশবোর্ড: শিক্ষকের উপস্থিতি
+  dashboard_session: 142, // ড্যাশবোর্ড: একাডেমিক তথ্য সেশন ডাটা
+  dashboard_students: 143, // ড্যাশবোর্ড: একাডেমিক তথ্য শিক্ষার্থীর লিষ্ট
+  dashboard_teachers: 144, // ড্যাশবোর্ড: একাডেমিক তথ্য শিক্ষক লিষ্ট
+  dashboard_classes: 145, // ড্যাশবোর্ড: একাডেমিক তথ্য ক্লাস লিষ্ট
+  dashboard_finance: 146, // ড্যাশবোর্ড: আর্থিক তথ্য
+  notice: 148, // নোটিশ
+  dashboard_donors: 149, // ড্যাশবোর্ড: মোট দাতা
+  salary_setup: 151, // বেতন নির্ধারণ ও বৃদ্ধি
+  teacher_loan: 152, // শিক্ষকের ঋণ
+  provident_fund: 153, // প্রভিডেন্ট ফান্ড
+  teacher_id_card: 155, // শিক্ষকের আইডি কার্ড
+  teacher_attendance: 156, // শিক্ষকের হাজিরা নেওয়া
+  attendance_device: 157, // হাজিরা ডিভাইস ও সময় সেটিং
+  attendance_report: 158, // হাজিরা রিপোর্ট
+  exam_hall: 159, // পরীক্ষার হল ও আসন বিন্যাস
+  exam_rules: 160, // পরীক্ষার নিয়ম
+  joint_result: 161, // যৌথ ফলাফল
+  class_routine: 162, // ক্লাস রুটিন
+  class_video: 163, // ক্লাস ভিডিও
+  complaint_box: 164, // অভিযোগ বক্স
+  website_settings: 165, // ওয়েবসাইট সেটিং
   result_teacher_subject_asign: 147, // ফলাফলের শিক্ষক বিষয় বরাদ্দ
 };

@@ -12,7 +12,7 @@ import {
   useGetInstitutionInfoQuery,
   useUpdateInstitutionInfoMutation,
 } from '../features/settings/settingsQuerySlice';
-import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 import useTranslate from '../utils/Translate';
 import bnBijoy2Unicode from '../utils/conveter';
 import DefaultImageUpload from '../components/Forms/DefaultImageUpload';
@@ -20,6 +20,8 @@ import { showModal } from '../utils/ModalControlar';
 const API_URL = import.meta.env.VITE_SERVER_URL;
 const InstitutionInfo = () => {
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canSave = ['insert', 'edit'].some((type) => hasPermission(permissionsDataList.institute_info, type));
 
   const {
     data: institutionInfo,
@@ -148,6 +150,7 @@ const InstitutionInfo = () => {
   };
 
   const onSubmit = async (data) => {
+    if (!canSave) return;
     console.log(data);
     try {
       // Create FormData to handle file uploads
@@ -352,12 +355,7 @@ const InstitutionInfo = () => {
 
             {/* Submit Button */}
             <div className="flex pl-[4px] font-bold">
-              <ViewPermission
-                permissionId={permissionsDataList.institute_info}
-                permissionType="insert|edit"
-              >
-                <Button type="submit">{translate('Save')}</Button>
-              </ViewPermission>
+              {canSave && <Button type="submit">{translate('Save')}</Button>}
             </div>
           </div>
         </div>

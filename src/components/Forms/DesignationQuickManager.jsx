@@ -13,6 +13,8 @@ import {
   useGetDesignationQuery,
   useUpdateDesignationMutation,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const toBn = (v) => String(v ?? '').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
@@ -68,6 +70,9 @@ export const DesignationAddButton = ({ onClick, title = 'পদবী তৈর�
 );
 
 const DesignationQuickManager = ({ open, onClose, onSelect, selectedId }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_designation, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_designation, 'edit');
   const { data: list = [], isLoading, isFetching, refetch } = useGetDesignationQuery(undefined, { skip: !open });
   const [createDesignation, { isLoading: isCreating }] = useCreateDesignationMutation();
   const [updateDesignation, { isLoading: isUpdating }] = useUpdateDesignationMutation();
@@ -185,32 +190,34 @@ const DesignationQuickManager = ({ open, onClose, onSelect, selectedId }) => {
         </div>
 
         {/* নতুন পদবী */}
-        <form onSubmit={handleCreate} className="border-b border-slate-100 bg-slate-50/70 px-5 py-4">
-          <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">নতুন পদবী</label>
-          <div className="flex gap-2">
-            <input
-              ref={newInputRef}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="যেমন: সহকারী শিক্ষক"
-              maxLength={100}
-              className="h-10 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-[14px] outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-            />
-            <button
-              type="submit"
-              disabled={isCreating || !newName.trim()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-[13px] font-semibold text-white shadow-sm transition hover:from-indigo-700 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isCreating ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              ) : (
-                Icon.plus()
-              )}
-              তৈরি করুন
-            </button>
-          </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">তৈরি করলে শিক্ষকের ফর্মে এই পদবীটা নিজে থেকেই বাছাই হয়ে যাবে।</p>
-        </form>
+        {canAdd && (
+          <form onSubmit={handleCreate} className="border-b border-slate-100 bg-slate-50/70 px-5 py-4">
+            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">নতুন পদবী</label>
+            <div className="flex gap-2">
+              <input
+                ref={newInputRef}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="যেমন: সহকারী শিক্ষক"
+                maxLength={100}
+                className="h-10 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-[14px] outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              />
+              <button
+                type="submit"
+                disabled={isCreating || !newName.trim()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 text-[13px] font-semibold text-white shadow-sm transition hover:from-indigo-700 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isCreating ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                ) : (
+                  Icon.plus()
+                )}
+                তৈরি করুন
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">তৈরি করলে শিক্ষকের ফর্মে এই পদবীটা নিজে থেকেই বাছাই হয়ে যাবে।</p>
+          </form>
+        )}
 
         {/* খোঁজা */}
         <div className="px-5 pt-3">
@@ -293,14 +300,16 @@ const DesignationQuickManager = ({ open, onClose, onSelect, selectedId }) => {
                         {isSelected && (
                           <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">বাছাই করা</span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => startEdit(d)}
-                          title="এডিট"
-                          className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
-                        >
-                          {Icon.edit()}
-                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => startEdit(d)}
+                            title="এডিট"
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
+                          >
+                            {Icon.edit()}
+                          </button>
+                        )}
                         {!isSelected && (
                           <button
                             type="button"

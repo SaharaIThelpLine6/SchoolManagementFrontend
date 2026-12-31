@@ -15,6 +15,8 @@ import {
   useCreatePfTransactionMutation,
   useDeletePfTransactionMutation,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const inputCls =
   'w-full h-10 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none';
@@ -93,6 +95,9 @@ EntryForm.propTypes = {
 
 /* ---------- একজনের খাতা ---------- */
 const LedgerModal = ({ teacher, onClose }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.provident_fund, 'insert');
+  const canDelete = hasPermission(permissionsDataList.provident_fund, 'delete');
   const { data, error, isLoading } = useGetPfLedgerQuery(teacher ? { UserID: teacher.UserID } : skipToken);
   const [deleteTxn] = useDeletePfTransactionMutation();
   const [adding, setAdding] = useState(false);
@@ -126,7 +131,7 @@ const LedgerModal = ({ teacher, onClose }) => {
             <p className="text-sm text-slate-600">
               বর্তমান স্থিতি: <b className={`text-lg ${balanceCls(totals.Balance)}`}>৳ {bnMoney(totals.Balance)}</b>
             </p>
-            {!adding && <button type="button" className={primaryBtn} onClick={() => setAdding(true)}>+ উত্তোলন / আগের জমা</button>}
+            {canAdd && !adding && <button type="button" className={primaryBtn} onClick={() => setAdding(true)}>+ উত্তোলন / আগের জমা</button>}
           </div>
           {totals.Balance < 0 && (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
@@ -168,7 +173,7 @@ const LedgerModal = ({ teacher, onClose }) => {
                       <td className="px-3 py-2 text-right whitespace-nowrap">{e.Out ? bnMoney(e.Out) : ''}</td>
                       <td className={`px-3 py-2 text-right font-semibold whitespace-nowrap ${balanceCls(e.Balance)}`}>{bnMoney(e.Balance)}</td>
                       <td className="px-3 py-2 text-right">
-                        {e.PFID && (
+                        {canDelete && e.PFID && (
                           <button type="button" className={`${smallBtn} border-red-200 bg-red-50 text-red-700 hover:bg-red-100`} onClick={() => remove(e)}>মুছুন</button>
                         )}
                       </td>
@@ -187,6 +192,8 @@ LedgerModal.propTypes = { teacher: PropTypes.object.isRequired, onClose: PropTyp
 
 /* ---------- পাতা ---------- */
 export const ProvidentFundPage = () => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.provident_fund, 'edit');
   const { data, error, isLoading } = useGetPfSummaryQuery();
   const [saveSetting, { isLoading: savingHead }] = useSavePfSettingMutation();
   const [search, setSearch] = useState('');
@@ -210,7 +217,7 @@ export const ProvidentFundPage = () => {
             <h3 className="text-base font-bold leading-tight sm:text-[20px]">ভবিষ্যৎ তহবিল (PF)</h3>
             <p className="text-xs text-white/80 sm:text-sm">চূড়ান্ত বেতনশীট থেকে জমা নিজে থেকে আসে</p>
           </div>
-          {data && !error && (
+          {canEdit && data && !error && (
             <button type="button" onClick={() => setHeadOpen(true)} className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm font-medium hover:bg-white/30">
               {head ? `খাত: ${head.HeadName}` : 'PF এর খাত বাছুন'}
             </button>
@@ -233,7 +240,9 @@ export const ProvidentFundPage = () => {
       ) : !isLoading && !head ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
           <p className="text-sm text-slate-600">কোন কর্তন খাতটা PF তা একবার ঠিক করে দিন, তারপর হিসাব দেখাবে।</p>
-          <button type="button" className={`${primaryBtn} mt-4`} onClick={() => setHeadOpen(true)}>PF এর খাত বাছুন</button>
+          {canEdit && (
+            <button type="button" className={`${primaryBtn} mt-4`} onClick={() => setHeadOpen(true)}>PF এর খাত বাছুন</button>
+          )}
         </div>
       ) : (
         <DataTable

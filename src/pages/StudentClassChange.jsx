@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
 import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
+import { permissionsDataList } from '../Data/permissions';
+import { usePermission } from '../hooks/usePermission';
 import {
   useGetMultipleAdmissionStudentsQuery,
   useMultipleStudentsAdmissionMutation,
@@ -343,6 +345,8 @@ const Panel = ({
    Main Page
 --------------------------------------------------------- */
 const MultipleStudentAdmissions = () => {
+  const { hasPermission } = usePermission();
+  const canAdmit = hasPermission(permissionsDataList.multi_student_admission, 'insert');
   // ---------- Sessions & Classes (API) ----------
   const { data: sessionData } = useGetSessionsQuery();
   const { data: subclassData } = useGetSubClassListQuery();
@@ -542,7 +546,7 @@ const MultipleStudentAdmissions = () => {
 
   // ---------- Submit ----------
   const handleMove = async () => {
-    if (moving || !ready) return;
+    if (moving || !ready || !canAdmit) return;
 
     if (sameTarget) {
       showToast('warn', 'সোর্স এবং টার্গেট একই হতে পারবে না');
@@ -603,7 +607,7 @@ const MultipleStudentAdmissions = () => {
     error: 'bg-rose-600 shadow-rose-600/25',
   };
 
-  const canMove = selected.size > 0 && !sameTarget && ready;
+  const canMove = canAdmit && selected.size > 0 && !sameTarget && ready;
 
   const leftEmpty = !ready
     ? 'লোড হচ্ছে...'
@@ -724,7 +728,7 @@ const MultipleStudentAdmissions = () => {
               type="button"
               onClick={handleMove}
               disabled={moving || !canMove}
-              title="নির্বাচিতদের ভর্তি করুন"
+              title={canAdmit ? 'নির্বাচিতদের ভর্তি করুন' : 'একাধিক শিক্ষার্থী ভর্তি করার অনুমতি আপনার নেই'}
               className={`group relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#6D3BEF] to-[#22B8F0] text-white shadow-md shadow-[#6D3BEF]/20 transition-all duration-300 hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D3BEF]/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none disabled:hover:brightness-100 ${canMove && !moving ? 'msa-ready' : ''
                 }`}
             >

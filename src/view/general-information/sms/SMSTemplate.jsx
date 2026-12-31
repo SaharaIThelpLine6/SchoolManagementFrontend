@@ -17,6 +17,8 @@ import { setAddSMSTemplate } from "../../../features/sms/smsReducersSlice";
 import { hideModal } from "../../../utils/ModalControlar";
 import SvgIcon from "../../../components/icons/SvgIcon";
 import { toast } from "react-toastify";
+import { usePermission } from "../../../hooks/usePermission";
+import { permissionsDataList } from "../../../Data/permissions";
 
 const PAGE_SIZE = 10;
 
@@ -32,6 +34,8 @@ const getRowData = (row) => {
 const SMSTemplate = () => {
   const translate = useTranslate();
   const methods = useForm();
+  const { hasPermission } = usePermission();
+  const can = (type) => hasPermission(permissionsDataList.sms, type);
   const dispatch = useDispatch();
   const { reset, setValue, handleSubmit, register, watch } = methods;
 
@@ -218,8 +222,8 @@ const SMSTemplate = () => {
             >
               <SvgIcon name={"IoIosAddCircle"} size={18} />
             </button>
-            <EditButton onClick={() => handleEdit(row)} />
-            <DeleteButton onClick={() => openDeleteModal(row)} />
+            {can("edit") && <EditButton onClick={() => handleEdit(row)} />}
+            {can("delete") && <DeleteButton onClick={() => openDeleteModal(row)} />}
           </div>
         );
       },
@@ -260,6 +264,7 @@ const SMSTemplate = () => {
     <div className="font-SolaimanLipi p-3 sm:p-4 lg:p-6 bg-gray-50 min-h-screen">
       {/* Top Header Section */}
       <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
+        {(showForm || can("insert")) && (
         <button
           onClick={() => {
             setShowForm(!showForm);
@@ -285,6 +290,7 @@ const SMSTemplate = () => {
             </>
           )}
         </button>
+        )}
       </div>
 
       {/* ✅ Collapsible Form Section */}

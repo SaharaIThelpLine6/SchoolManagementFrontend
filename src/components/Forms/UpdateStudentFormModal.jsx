@@ -1270,7 +1270,7 @@ const UpdateStudentFormModal = ({ userId }) => {
                 </button>
               ) : (
                 <ViewPermission
-                  permissionId={permissionsDataList.user_entry}
+                  permissionId={permissionsDataList.student_admission}
                   permissionType={isEditMode ? 'edit' : 'insert'}
                 >
                   <button

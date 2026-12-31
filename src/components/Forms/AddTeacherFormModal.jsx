@@ -1391,7 +1391,9 @@ const AddTeacherFormModal = ({ userId }) => {
               {/* ✅ পদবী + পাশে ➕ (sub modal: তালিকা, তৈরি, এডিট, বাছাই) */}
               <div className="relative">
                 <div className="absolute right-0 top-0 z-[1]">
-                  <DesignationAddButton onClick={() => setDesignationOpen(true)} />
+                  {['insert', 'edit'].some((type) => hasPermission(permissionsDataList.teacher_designation, type)) && (
+                    <DesignationAddButton onClick={() => setDesignationOpen(true)} />
+                  )}
                 </div>
                 <DefaultSelect
                   options={dastination}
@@ -1552,7 +1554,7 @@ const AddTeacherFormModal = ({ userId }) => {
                 </button>
               ) : (
                 <ViewPermission
-                  permissionId={permissionsDataList.user_entry}
+                  permissionId={permissionsDataList.teacher_info}
                   permissionType={isEditMode ? 'edit' : 'insert'}
                 >
                   <button

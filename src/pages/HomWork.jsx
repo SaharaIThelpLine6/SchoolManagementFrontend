@@ -7,6 +7,8 @@ import SortableTable from '../components/Tables/SortableTable';
 import { setPageName } from '../features/auth/authSlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 import { FormProvider, useForm } from 'react-hook-form';
 import Button from '../components/Button/Button';
@@ -31,6 +33,10 @@ const HomWork = ({ pageTitle }) => {
   const methods = useForm();
   const { setValue, watch } = methods;
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.home_work, 'insert');
+  const canEdit = hasPermission(permissionsDataList.home_work, 'edit');
+  const canDelete = hasPermission(permissionsDataList.home_work, 'delete');
 
   const [SessionID, SubClassID] = watch(['SessionID', 'SubClassID']);
 
@@ -130,8 +136,8 @@ const HomWork = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.HWID)} />
-          <DeleteButton onClick={() => handleDelete(row.HWID)} />
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.HWID)} />}
+          {canDelete && <DeleteButton onClick={() => handleDelete(row.HWID)} />}
           <ViewButton onClick={() => handleViewOpenModal(row.HWID)} />
           <CopyButton
             className="bg-green-500 text-white hover:bg-green-600"
@@ -260,9 +266,11 @@ const HomWork = ({ pageTitle }) => {
             <h3 className="font-default text-[20px] font-bold">
               {translate('Home Work')}
             </h3>
-            <Button onClick={() => handleOpenModal()}>
-              {translate('Create')}
-            </Button>
+            {canAdd && (
+              <Button onClick={() => handleOpenModal()}>
+                {translate('Create')}
+              </Button>
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 mb-3">
             <div className="flex flex-col sm:flex-row gap-2 w-full">

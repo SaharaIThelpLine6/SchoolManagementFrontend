@@ -7,7 +7,7 @@ import { Buffer } from 'buffer';
 
 // আপনার এক্সিস্টিং ইমপোর্টগুলো
 import { permissionsDataList } from '../../Data/permissions';
-import { ViewPermission } from '../../Routes/ViewPermission';
+import { usePermission } from '../../hooks/usePermission';
 import { setItemsPerPage, setCurrentPage } from '../../features/pagination/paginationSlice';
 import { setEditUserID } from '../../features/settings/settingsSlice';
 import { setEditMode } from '../../features/userInfo/userInfoSlice';
@@ -40,6 +40,19 @@ const StudentInfo = () => {
   const { user } = useSelector((state) => state.auth);
   const [preview, setPreview] = useState({});
   const navigate = useNavigate();
+  const { hasPermission } = usePermission();
+  const P = permissionsDataList;
+  const canAny = (id, types) => types.some((type) => hasPermission(id, type));
+  const canAdmit = hasPermission(P.student_admission, 'insert');
+  const canEdit = hasPermission(P.student_admission, 'edit');
+  const canDelete = hasPermission(P.student_admission, 'delete');
+  const canToggle = canAny(P.toggle_student_status, ['insert', 'edit']);
+  const canSetting = canAny(P.admission_setting, ['insert', 'edit']);
+  // পেজটা ক্লাসের পারমিশনে খোলে, ভর্তি হয় মাল্টিপল ভর্তির পারমিশনে
+  const canAdmitMany =
+    hasPermission(P.multi_student_admission, 'insert') && canAny(P.class, ['view', 'insert', 'edit', 'delete']);
+  const canSms = hasPermission(P.sms, 'insert');
+  const canIdCard = hasPermission(P.student_id_card, 'view');
   // ✅ More menu states
   const [openMenuId, setOpenMenuId] = useState(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
@@ -335,73 +348,79 @@ const StudentInfo = () => {
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2.5 w-full flex-1 min-w-0">
 
             {/* ভর্তি সেটিং */}
-            <button
-              onClick={handleAdmissionSetting}
-              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-slate-600 to-slate-800 hover:from-slate-700 hover:to-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-slate-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <svg
-                className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:rotate-90"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            {canSetting && (
+              <button
+                onClick={handleAdmissionSetting}
+                className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-slate-600 to-slate-800 hover:from-slate-700 hover:to-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-slate-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
-              ভর্তি সেটিং
-            </button>
+                <svg
+                  className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:rotate-90"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+                ভর্তি সেটিং
+              </button>
+            )}
 
             {/* একাধিক শিক্ষার্থী ভর্তি */}
-            <button
-              onClick={handleMultipleStudentAdmission}
-              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-indigo-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <svg
-                className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            {canAdmitMany && (
+              <button
+                onClick={handleMultipleStudentAdmission}
+                className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-indigo-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
-              একাধিক শিক্ষার্থী ভর্তি
-            </button>
+                <svg
+                  className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+                একাধিক শিক্ষার্থী ভর্তি
+              </button>
+            )}
 
             {/* ভর্তি করুন */}
-            <button
-              onClick={handleUserCreateModel}
-              className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <svg
-                className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            {canAdmit && (
+              <button
+                onClick={handleUserCreateModel}
+                className="group w-full sm:w-auto sm:flex-none bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 text-center whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                />
-              </svg>
-              ভর্তি করুন
-            </button>
+                <svg
+                  className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                  />
+                </svg>
+                ভর্তি করুন
+              </button>
+            )}
 
           </div>
         </div>
@@ -549,16 +568,15 @@ const StudentInfo = () => {
                       <tr key={key} className="hover:bg-gray-50/50 transition-colors">
                         <td className="py-2 px-2">
                           <div className="text-center">
-                            <ViewPermission permissionId={permissionsDataList.user_entry} permissionType="edit">
-                              {/* ✅ ছবিতে ক্লিক করলে modal: আপলোড / ক্যামেরা → crop → সেভ */}
-                              <UserImageCell
-                                userId={brand.UserID}
-                                userName={brand.UserName}
-                                userCode={brand.UserCode}
-                                imageSrc={imageSrc}
-                                onUploaded={() => refetch()}
-                              />
-                            </ViewPermission>
+                            {/* ✅ ছবিতে ক্লিক করলে modal: আপলোড / ক্যামেরা → crop → সেভ (ছবি না থাকলে যোগ, থাকলে এডিট লাগে) */}
+                            <UserImageCell
+                              userId={brand.UserID}
+                              userName={brand.UserName}
+                              userCode={brand.UserCode}
+                              imageSrc={imageSrc}
+                              canChange={hasPermission(P.user_photo, imageSrc ? 'edit' : 'insert')}
+                              onUploaded={() => refetch()}
+                            />
                           </div>
                         </td>
                         <td className="py-2 px-4">
@@ -605,7 +623,7 @@ const StudentInfo = () => {
                         </td>
                         <td className="py-2 px-4">
                           <div className="flex items-center justify-center gap-2">
-                            {brand?.UserType?.ID === 1 && (
+                            {canAdmit && brand?.UserType?.ID === 1 && (
                               <button
                                 type="button"
                                 onClick={() => handleStudentAdmissionModel(brand.UserID)}
@@ -616,25 +634,25 @@ const StudentInfo = () => {
                               </button>
                             )}
 
-                            {brand?.UserType?.ID === 1 && (
-                              <ViewPermission permissionId={permissionsDataList.user_entry} permissionType="edit">
-                                <button
-                                  onClick={() => handleEdit(brand.UserID)}
-                                  className="w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                                  title="Edit"
-                                >
-                                  <SvgIcon name="FiEdit" size={15} />
-                                </button>
-                              </ViewPermission>
+                            {canEdit && brand?.UserType?.ID === 1 && (
+                              <button
+                                onClick={() => handleEdit(brand.UserID)}
+                                className="w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                title="Edit"
+                              >
+                                <SvgIcon name="FiEdit" size={15} />
+                              </button>
                             )}
 
-                            <button
-                              onClick={() => handleDelete(brand.UserID)}
-                              className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors"
-                              title="Delete"
-                            >
-                              <SvgIcon name="FaTrash" size={13} />
-                            </button>
+                            {canDelete && (
+                              <button
+                                onClick={() => handleDelete(brand.UserID)}
+                                className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors"
+                                title="Delete"
+                              >
+                                <SvgIcon name="FaTrash" size={13} />
+                              </button>
+                            )}
 
                             {/* ✅ More button */}
                             <button
@@ -784,54 +802,56 @@ const StudentInfo = () => {
 
               {/* ================= QUICK STATUS ================= */}
               <div className="px-3 pt-3">
-                <button
-                  onClick={() => {
-                    handleStatusToggle(brand.UserID, !isActive);
-                    setOpenMenuId(null);
-                  }}
-                  className={`group w-full flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${isActive
-                    ? 'bg-emerald-50/70 border-emerald-100 hover:bg-emerald-50 hover:border-emerald-200'
-                    : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                    }`}
-                >
-                  <div className="flex items-center gap-3">
+                {canToggle && (
+                  <button
+                    onClick={() => {
+                      handleStatusToggle(brand.UserID, !isActive);
+                      setOpenMenuId(null);
+                    }}
+                    className={`group w-full flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${isActive
+                      ? 'bg-emerald-50/70 border-emerald-100 hover:bg-emerald-50 hover:border-emerald-200'
+                      : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                      }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center ${isActive ? 'bg-emerald-100' : 'bg-gray-200'
+                          }`}
+                      >
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-gray-400'
+                            }`}
+                        />
+                      </div>
+
+                      <div className="text-left">
+                        <p
+                          className={`text-[12px] font-semibold ${isActive ? 'text-emerald-700' : 'text-gray-700'
+                            }`}
+                        >
+                          Account {isActive ? 'Active' : 'Inactive'}
+                        </p>
+
+                        <p className="text-[10px] text-gray-400 mt-0.5">
+                          {isActive
+                            ? 'Student can access the account'
+                            : 'Account access is currently disabled'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Toggle */}
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center ${isActive ? 'bg-emerald-100' : 'bg-gray-200'
+                      className={`relative w-9 h-5 rounded-full transition-colors ${isActive ? 'bg-emerald-500' : 'bg-gray-300'
                         }`}
                     >
                       <span
-                        className={`w-2.5 h-2.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-gray-400'
+                        className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${isActive ? 'left-[18px]' : 'left-0.5'
                           }`}
                       />
                     </div>
-
-                    <div className="text-left">
-                      <p
-                        className={`text-[12px] font-semibold ${isActive ? 'text-emerald-700' : 'text-gray-700'
-                          }`}
-                      >
-                        Account {isActive ? 'Active' : 'Inactive'}
-                      </p>
-
-                      <p className="text-[10px] text-gray-400 mt-0.5">
-                        {isActive
-                          ? 'Student can access the account'
-                          : 'Account access is currently disabled'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Toggle */}
-                  <div
-                    className={`relative w-9 h-5 rounded-full transition-colors ${isActive ? 'bg-emerald-500' : 'bg-gray-300'
-                      }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${isActive ? 'left-[18px]' : 'left-0.5'
-                        }`}
-                    />
-                  </div>
-                </button>
+                  </button>
+                )}
               </div>
 
               {/* ================= ACTIONS ================= */}
@@ -847,16 +867,41 @@ const StudentInfo = () => {
                 </div>
 
                 {/* Add Parent */}
-                <button
-                  onClick={() => {
-                    handleAddParentAccount(brand.UserID);
-                    setOpenMenuId(null);
-                  }}
-                  className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-purple-50 transition-all duration-200"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-purple-100 group-hover:bg-purple-200 flex items-center justify-center shrink-0 transition-colors">
+                {canAdmit && (
+                  <button
+                    onClick={() => {
+                      handleAddParentAccount(brand.UserID);
+                      setOpenMenuId(null);
+                    }}
+                    className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-purple-50 transition-all duration-200"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-purple-100 group-hover:bg-purple-200 flex items-center justify-center shrink-0 transition-colors">
+                      <svg
+                        className="w-4 h-4 text-purple-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12px] font-semibold text-gray-700 group-hover:text-purple-700">
+                        Add Parent Account
+                      </p>
+                      <p className="text-[10px] text-gray-400">
+                        Create parent access
+                      </p>
+                    </div>
+
                     <svg
-                      className="w-4 h-4 text-purple-600"
+                      className="w-3.5 h-3.5 text-gray-300 group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -865,34 +910,11 @@ const StudentInfo = () => {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth="2"
-                        d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                        d="M9 5l7 7-7 7"
                       />
                     </svg>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold text-gray-700 group-hover:text-purple-700">
-                      Add Parent Account
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      Create parent access
-                    </p>
-                  </div>
-
-                  <svg
-                    className="w-3.5 h-3.5 text-gray-300 group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </button>
+                  </button>
+                )}
 
                 {/* View Profile */}
                 <button
@@ -949,16 +971,41 @@ const StudentInfo = () => {
                 </button>
 
                 {/* Send SMS */}
-                <button
-                  onClick={() => {
-                    handleSendSMS(brand.UserID);
-                    setOpenMenuId(null);
-                  }}
-                  className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-emerald-50 transition-all duration-200"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center shrink-0 transition-colors">
+                {canSms && (
+                  <button
+                    onClick={() => {
+                      handleSendSMS(brand.UserID);
+                      setOpenMenuId(null);
+                    }}
+                    className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-emerald-50 transition-all duration-200"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center shrink-0 transition-colors">
+                      <svg
+                        className="w-4 h-4 text-emerald-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12px] font-semibold text-gray-700 group-hover:text-emerald-700">
+                        Send SMS
+                      </p>
+                      <p className="text-[10px] text-gray-400">
+                        Send a message to student
+                      </p>
+                    </div>
+
                     <svg
-                      className="w-4 h-4 text-emerald-600"
+                      className="w-3.5 h-3.5 text-gray-300 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -967,46 +1014,48 @@ const StudentInfo = () => {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth="2"
-                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                        d="M9 5l7 7-7 7"
                       />
                     </svg>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold text-gray-700 group-hover:text-emerald-700">
-                      Send SMS
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      Send a message to student
-                    </p>
-                  </div>
-
-                  <svg
-                    className="w-3.5 h-3.5 text-gray-300 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </button>
+                  </button>
+                )}
 
                 {/* ID Card */}
-                <button
-                  onClick={() => {
-                    handleGenerateIDCard(brand.UserID);
-                    setOpenMenuId(null);
-                  }}
-                  className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-amber-50 transition-all duration-200"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-amber-100 group-hover:bg-amber-200 flex items-center justify-center shrink-0 transition-colors">
+                {canIdCard && (
+                  <button
+                    onClick={() => {
+                      handleGenerateIDCard(brand.UserID);
+                      setOpenMenuId(null);
+                    }}
+                    className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-amber-50 transition-all duration-200"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-amber-100 group-hover:bg-amber-200 flex items-center justify-center shrink-0 transition-colors">
+                      <svg
+                        className="w-4 h-4 text-amber-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.418.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12px] font-semibold text-gray-700 group-hover:text-amber-700">
+                        Generate ID Card
+                      </p>
+                      <p className="text-[10px] text-gray-400">
+                        Create printable student ID
+                      </p>
+                    </div>
+
                     <svg
-                      className="w-4 h-4 text-amber-600"
+                      className="w-3.5 h-3.5 text-gray-300 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -1015,70 +1064,49 @@ const StudentInfo = () => {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth="2"
-                        d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.418.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
+                        d="M9 5l7 7-7 7"
                       />
                     </svg>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold text-gray-700 group-hover:text-amber-700">
-                      Generate ID Card
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      Create printable student ID
-                    </p>
-                  </div>
-
-                  <svg
-                    className="w-3.5 h-3.5 text-gray-300 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </button>
+                  </button>
+                )}
               </div>
 
               {/* ================= DANGER ZONE ================= */}
               <div className="mx-3 mb-3 border-t border-gray-100 pt-2">
-                <button
-                  onClick={() => {
-                    handleDelete(brand.UserID);
-                    setOpenMenuId(null);
-                  }}
-                  className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-red-50 transition-all duration-200"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-red-50 group-hover:bg-red-100 flex items-center justify-center shrink-0 transition-colors">
-                    <svg
-                      className="w-4 h-4 text-red-500"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
-                  </div>
+                {canDelete && (
+                  <button
+                    onClick={() => {
+                      handleDelete(brand.UserID);
+                      setOpenMenuId(null);
+                    }}
+                    className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-red-50 transition-all duration-200"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-red-50 group-hover:bg-red-100 flex items-center justify-center shrink-0 transition-colors">
+                      <svg
+                        className="w-4 h-4 text-red-500"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </div>
 
-                  <div className="flex-1">
-                    <p className="text-[12px] font-semibold text-red-600">
-                      Delete Student
-                    </p>
-                    <p className="text-[10px] text-red-400/80">
-                      Permanently remove this account
-                    </p>
-                  </div>
-                </button>
+                    <div className="flex-1">
+                      <p className="text-[12px] font-semibold text-red-600">
+                        Delete Student
+                      </p>
+                      <p className="text-[10px] text-red-400/80">
+                        Permanently remove this account
+                      </p>
+                    </div>
+                  </button>
+                )}
               </div>
 
               {/* Bottom subtle line */}

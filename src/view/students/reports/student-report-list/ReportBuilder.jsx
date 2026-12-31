@@ -1,4 +1,6 @@
 import { Buffer } from "buffer";
+import { permissionsDataList } from "../../../../Data/permissions";
+import { usePermission } from "../../../../hooks/usePermission";
 import { useState, useMemo, useEffect, useRef } from "react";
 import Button from "../../../../components/Button/Button";
 import { useGetInstitutionInfoQuery } from "../../../../features/settings/settingsQuerySlice";
@@ -230,6 +232,9 @@ export default function ReportBuilder({
     data: templates = [],
     isLoading: templatesLoading,
   } = useGetReportTemplatesQuery("admission_register");
+  const { hasPermission } = usePermission();
+  const canSaveTemplate = hasPermission(permissionsDataList.student_report, activeTemplateId ? "edit" : "insert");
+  const canDeleteTemplate = hasPermission(permissionsDataList.student_report, "delete");
   const [addReportTemplate] = useAddReportTemplateMutation();
   const [updateReportTemplate] = useUpdateReportTemplateMutation();
   const [deleteReportTemplate] = useDeleteReportTemplateMutation();
@@ -799,7 +804,7 @@ export default function ReportBuilder({
                     <input value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="যেমন: ভর্তি রেজিস্টার - পোর্ট্রেট" className="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1B3A57]/30" />
                   </div>
                   <div className="flex items-center gap-2 mb-4">
-                    <Button onClick={handleSaveTemplate} disabled={savingTemplate}>{savingTemplate ? "সেভ হচ্ছে..." : activeTemplateId ? "আপডেট করে সেভ" : "টেমপ্লেট সেভ করুন"}</Button>
+                    <Button onClick={handleSaveTemplate} disabled={savingTemplate || !canSaveTemplate}>{savingTemplate ? "সেভ হচ্ছে..." : activeTemplateId ? "আপডেট করে সেভ" : "টেমপ্লেট সেভ করুন"}</Button>
                     <button onClick={handleNewTemplate} title="নতুন টেমপ্লেট" className="px-3 py-2 text-white bg-slate-500 hover:bg-slate-600 rounded-md flex items-center gap-1.5 text-sm font-medium transition-colors"><PlusIcon size={16} />নতুন</button>
                   </div>
                   {templatesLoading && <p className="text-xs text-slate-400">টেমপ্লেট লোড হচ্ছে...</p>}
@@ -809,7 +814,9 @@ export default function ReportBuilder({
                       {templates.map((t) => (
                         <div key={t.TemplateID} className={`flex items-center justify-between border rounded px-3 py-2 text-sm ${activeTemplateId === t.TemplateID ? "border-[#1B3A57] bg-[#1B3A57]/5" : "border-slate-200 bg-white"}`}>
                           <button onClick={() => handleLoadTemplate(t)} className="text-left flex-1 truncate text-slate-700">{t.TemplateName}</button>
-                          <button onClick={() => handleDeleteTemplate(t.TemplateID)} title="Delete" className="px-2 py-1 text-white bg-red-500 hover:bg-red-600 rounded-md ml-2 flex items-center gap-1 text-xs transition-colors"><TrashIcon size={14} />ডিলিট</button>
+                          {canDeleteTemplate && (
+                            <button onClick={() => handleDeleteTemplate(t.TemplateID)} title="Delete" className="px-2 py-1 text-white bg-red-500 hover:bg-red-600 rounded-md ml-2 flex items-center gap-1 text-xs transition-colors"><TrashIcon size={14} />ডিলিট</button>
+                          )}
                         </div>
                       ))}
                     </div>

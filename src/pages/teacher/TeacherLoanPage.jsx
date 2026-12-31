@@ -16,6 +16,8 @@ import {
   useUpdateLoanTransactionMutation,
   useDeleteLoanTransactionMutation,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const inputCls =
   'w-full h-10 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none';
@@ -130,6 +132,10 @@ LoanForm.propTypes = {
 
 /* ---------- একজনের খাতা ---------- */
 const LedgerModal = ({ teacher, onClose }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_loan, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_loan, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_loan, 'delete');
   const { data, error, isLoading } = useGetLoanLedgerQuery(teacher ? { UserID: teacher.UserID } : skipToken);
   const [deleteTxn] = useDeleteLoanTransactionMutation();
   const [form, setForm] = useState(null); // { mode, loan }
@@ -165,8 +171,10 @@ const LedgerModal = ({ teacher, onClose }) => {
             </p>
             {!form && (
               <div className="flex gap-2">
-                {totals.Balance > 0 && <button type="button" className={plainBtn} onClick={() => setForm({ mode: 'REPAY' })}>নগদ ফেরত</button>}
-                <button type="button" className={primaryBtn} onClick={() => setForm({ mode: 'LOAN' })}>+ নতুন ঋণ</button>
+                {canAdd && totals.Balance > 0 && <button type="button" className={plainBtn} onClick={() => setForm({ mode: 'REPAY' })}>নগদ ফেরত</button>}
+                {canAdd && (
+                  <button type="button" className={primaryBtn} onClick={() => setForm({ mode: 'LOAN' })}>+ নতুন ঋণ</button>
+                )}
               </div>
             )}
           </div>
@@ -220,10 +228,12 @@ const LedgerModal = ({ teacher, onClose }) => {
                       <td className="px-3 py-2">
                         {e.LoanID && (
                           <div className="flex justify-end gap-2">
-                            {e.Type === 'LOAN' && e.Remaining > 0 && (
+                            {canEdit && e.Type === 'LOAN' && e.Remaining > 0 && (
                               <button type="button" className={`${smallBtn} border-slate-300 text-slate-700 hover:bg-slate-50`} onClick={() => setForm({ mode: 'EDIT', loan: e })}>কিস্তি বদলান</button>
                             )}
-                            <button type="button" className={`${smallBtn} border-red-200 bg-red-50 text-red-700 hover:bg-red-100`} onClick={() => remove(e)}>মুছুন</button>
+                            {canDelete && (
+                              <button type="button" className={`${smallBtn} border-red-200 bg-red-50 text-red-700 hover:bg-red-100`} onClick={() => remove(e)}>মুছুন</button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -242,6 +252,9 @@ LedgerModal.propTypes = { teacher: PropTypes.object.isRequired, onClose: PropTyp
 
 /* ---------- পাতা ---------- */
 export const TeacherLoanPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_loan, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_loan, 'edit');
   const { data, error, isLoading } = useGetLoanSummaryQuery();
   const [saveSetting, { isLoading: savingHead }] = useSaveLoanSettingMutation();
   const [search, setSearch] = useState('');
@@ -266,7 +279,7 @@ export const TeacherLoanPage = () => {
             <h3 className="text-base font-bold leading-tight sm:text-[20px]">শিক্ষকের অগ্রিম / ঋণ</h3>
             <p className="text-xs text-white/80 sm:text-sm">মাসিক বেতন পাতা থেকে কিস্তি আনলে খসড়া শিটে বসবে</p>
           </div>
-          {data && !error && (
+          {canEdit && data && !error && (
             <button type="button" onClick={() => setHeadOpen(true)} className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm font-medium hover:bg-white/30">
               {head ? `খাত: ${head.HeadName}` : 'কিস্তির খাত বাছুন'}
             </button>
@@ -289,7 +302,9 @@ export const TeacherLoanPage = () => {
       ) : !isLoading && !head ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
           <p className="text-sm text-slate-600">কোন কর্তন খাতে ঋণের কিস্তি কাটবে তা একবার ঠিক করে দিন।</p>
-          <button type="button" className={`${primaryBtn} mt-4`} onClick={() => setHeadOpen(true)}>কিস্তির খাত বাছুন</button>
+          {canEdit && (
+            <button type="button" className={`${primaryBtn} mt-4`} onClick={() => setHeadOpen(true)}>কিস্তির খাত বাছুন</button>
+          )}
         </div>
       ) : (
         <DataTable
@@ -328,7 +343,7 @@ export const TeacherLoanPage = () => {
                   <td className="px-3 py-2.5 text-right">{r.Installment ? bnMoney(r.Installment) : '-'}</td>
                   <td className="px-4 py-2.5 text-right">
                     <button type="button" className={`${smallBtn} border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={() => setOpenTeacher(r)}>
-                      {r.HasEntry ? 'খাতা দেখুন' : 'ঋণ দিন'}
+                      {r.HasEntry || !canAdd ? 'খাতা দেখুন' : 'ঋণ দিন'}
                     </button>
                   </td>
                 </tr>

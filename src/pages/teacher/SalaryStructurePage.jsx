@@ -14,6 +14,8 @@ import {
   useGetDesignationQuery,
   useGetSalarySettingsQuery,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 // ─── Mappers ─────────────────────────────────────────────────────
 const mapTeacher = (t) => ({
@@ -60,6 +62,9 @@ const Icon = ({ d, size = 14 }) => (
 );
 
 export const SalaryStructurePage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.salary_setup, 'insert');
+  const canEdit = hasPermission(permissionsDataList.salary_setup, 'edit');
   // ─── Queries ──────────────────────────────────────────────────
   const { data: teachersRes, isLoading: teachersLoading } = useGetTeachersQuery();
   const { data: designationData, isLoading: designationLoading } = useGetDesignationQuery();
@@ -528,13 +533,15 @@ export const SalaryStructurePage = () => {
                       </td>
 
                       <td className="py-2 sm:py-3 px-2 sm:px-4 text-center">
-                        <button
-                          onClick={() => handleOpenModal(t.userId)}
-                          className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md sm:rounded-lg hover:bg-teal-100 transition-colors whitespace-nowrap"
-                        >
-                          <Icon d={['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z']} />
-                          এডিট
-                        </button>
+                        {(canAdd || canEdit) && (
+                          <button
+                            onClick={() => handleOpenModal(t.userId)}
+                            className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md sm:rounded-lg hover:bg-teal-100 transition-colors whitespace-nowrap"
+                          >
+                            <Icon d={['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z']} />
+                            এডিট
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

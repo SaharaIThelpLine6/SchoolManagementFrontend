@@ -29,6 +29,8 @@ import ClassRoutine from './Tables/ClassRoutine';
 import CustomCalendar from './CustomCalendar';
 
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList as P } from '../Data/permissions';
 
 
 /* ---------- Language / Number Helpers ---------- */
@@ -174,12 +176,26 @@ const DashboardDesignNew = () => {
     new Date(date).toISOString().split("T")[0];
 
 
+  /* ---------- Permissions ---------- */
+
+  // যার যেটার পারমিশন নেই তার কাছে সেটা দেখানো হয় না, তার API-ও ডাকা হয় না
+  const { hasPermission: can, isLoading: permissionLoading } = usePermission();
+
+  const canCounts = can([P.dashboard_session, P.dashboard_students, P.dashboard_teachers, P.dashboard_donors]);
+  const canClasses = can(P.dashboard_classes);
+  const canFinance = can(P.dashboard_finance);
+  const canStudentAttendance = can(P.dashboard_student_attendance);
+  const canTeacherAttendance = can(P.dashboard_teacher_attendance);
+  // সেশন বদলালে শুধু শিক্ষার্থীর কার্ড আর ক্লাসের তালিকা বদলায়
+  const canPickSession = can(P.dashboard_students) || canClasses;
+
+
   /* ---------- Session Query ---------- */
 
   const {
     data: sessionData,
     isLoading: sessionLoading,
-  } = useGetSessionsQuery();
+  } = useGetSessionsQuery(undefined, { skip: !canPickSession });
 
 
   /* ---------- Selected Session ---------- */
@@ -205,6 +221,7 @@ const DashboardDesignNew = () => {
     selectedSessionId || undefined,
     {
       refetchOnMountOrArgChange: true,
+      skip: !canClasses,
     }
   );
 
@@ -226,7 +243,7 @@ const DashboardDesignNew = () => {
       startDate: formatDate(startDate),
       endDate: formatDate(endDate)
     },
-    { skip: false }
+    { skip: !canFinance }
   );
 
 
@@ -238,7 +255,8 @@ const DashboardDesignNew = () => {
     isFetching: studentFetching,
     refetch: refetchStudent,
   } = useGetStudentCountInfoQuery(
-    selectedSessionId || undefined
+    selectedSessionId || undefined,
+    { skip: !canCounts }
   );
 
 
@@ -249,9 +267,10 @@ const DashboardDesignNew = () => {
     isLoading: attendanceLoading,
     isFetching: attendanceFetching,
     refetch: refetchAttendance,
-  } = useGetStudentAttendanceTodayDashboardQuery({
-    date: formattedDate
-  });
+  } = useGetStudentAttendanceTodayDashboardQuery(
+    { date: formattedDate },
+    { skip: !canStudentAttendance }
+  );
 
 
   /* ---------- Teacher Attendance Query ---------- */
@@ -261,9 +280,10 @@ const DashboardDesignNew = () => {
     isLoading: attendanceTeacherLoading,
     isFetching: attendanceTeacherFetching,
     refetch: refetchTeacherAttendance,
-  } = useGetTeacherAttendanceTodayDashboardQuery({
-    date: formattedDate
-  });
+  } = useGetTeacherAttendanceTodayDashboardQuery(
+    { date: formattedDate },
+    { skip: !canTeacherAttendance }
+  );
 
 
   /* ---------- Selected Session Name ---------- */
@@ -306,6 +326,7 @@ const DashboardDesignNew = () => {
     isFetching;
 
   const isLoadingAny =
+    permissionLoading ||
     paymentLoading ||
     studentLoading ||
     attendanceLoading ||
@@ -315,12 +336,18 @@ const DashboardDesignNew = () => {
   /* ---------- Refresh All ---------- */
 
   const handleRefreshAll = useCallback(() => {
-    refetchPayment();
-    refetchStudent();
-    refetchAttendance();
-    refetchTeacherAttendance();
-    refetch();
+    // যে query ডাকা হয়নি তার refetch error দেয়
+    if (canFinance) refetchPayment();
+    if (canCounts) refetchStudent();
+    if (canStudentAttendance) refetchAttendance();
+    if (canTeacherAttendance) refetchTeacherAttendance();
+    if (canClasses) refetch();
   }, [
+    canFinance,
+    canCounts,
+    canStudentAttendance,
+    canTeacherAttendance,
+    canClasses,
     refetchPayment,
     refetchStudent,
     refetchAttendance,
@@ -336,39 +363,45 @@ const DashboardDesignNew = () => {
       name: t('Student Admission'),
       icon: 'TbUserPlus',
       color: 'from-sky-400 to-cyan-500',
-      link: '/dashboard/students'
+      link: '/dashboard/students',
+      permission: P.student_admission,
     },
     {
       name: t('Add Teacher'),
       icon: 'TbUserCheck',
       color: 'from-emerald-400 to-teal-500',
-      link: '/dashboard/teacherinfo'
+      link: '/dashboard/teacherinfo',
+      permission: P.teacher_info,
     },
     {
       name: t('Notice'),
       icon: 'TbFileText',
       color: 'from-violet-400 to-purple-500',
-      link: '/dashboard/parent-panel/user-notice'
+      link: '/dashboard/parent-panel/user-notice',
+      permission: P.notice,
     },
     {
       name: t('SMS'),
       icon: 'SubSms',
       color: 'from-violet-400 to-purple-500',
-      link: '/dashboard/general-info/sms'
+      link: '/dashboard/general-info/sms',
+      permission: P.sms,
     },
     {
       name: t("Result Entry"),
       icon: 'TbBookOpen',
       color: 'from-rose-400 to-pink-500',
-      link: '/dashboard/result'
+      link: '/dashboard/result',
+      permission: P.result_entry,
     },
     {
       name: t('Student Attendance Report'),
       icon: 'TbCheckSquare',
       color: 'from-blue-400 to-indigo-500',
-      link: '/dashboard/parent-panel/user-attendance'
+      link: '/dashboard/parent-panel/user-attendance',
+      permission: P.student_attendance,
     },
-  ];
+  ].filter((item) => can(item.permission));
 
 
   /* ---------- Stat Cards ---------- */
@@ -376,6 +409,7 @@ const DashboardDesignNew = () => {
   const statCards = [
     {
       title: t("Total Students"),
+      permission: P.dashboard_session,
       value: formatBanglaNumber(studentData?.totalAllSessionStudent),
       subtitle: t("All Sessions"),
       icon: 'TbGraduationCap',
@@ -384,6 +418,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Total Students"),
+      permission: P.dashboard_students,
       value: formatBanglaNumber(studentData?.runningSession?.totalStudent),
       subtitle: selectedSessionName,
       icon: 'TbUserGroup',
@@ -392,6 +427,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Active Students"),
+      permission: P.dashboard_students,
       value: formatBanglaNumber(studentData?.runningSession?.activeStudent),
       subtitle: selectedSessionName,
       icon: 'TbUserCheck',
@@ -400,6 +436,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("InActive Students"),
+      permission: P.dashboard_students,
       value: formatBanglaNumber(studentData?.runningSession?.inactiveStudent),
       subtitle: selectedSessionName,
       icon: 'TbUserOff',
@@ -408,6 +445,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Total Teacher/Staff"),
+      permission: P.dashboard_teachers,
       value: formatBanglaNumber(studentData?.totalStaff),
       subtitle: t("Active"),
       icon: 'TbUserGroup',
@@ -416,6 +454,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Total Donor"),
+      permission: P.dashboard_donors,
       value: formatBanglaNumber(studentData?.totalDonor),
       subtitle: 'As an entry',
       icon: 'TbHeartHandshake',
@@ -424,6 +463,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t('Total Income'),
+      permission: P.dashboard_finance,
       value: formatBanglaNumber(paymentTransactionData?.summary?.totalDr),
       subtitle: liveDate,
       icon: 'TbCoin',
@@ -432,6 +472,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t('Total Expenditure'),
+      permission: P.dashboard_finance,
       value: formatBanglaNumber(paymentTransactionData?.summary?.totalCr),
       subtitle: liveDate,
       icon: 'TbReceipt',
@@ -440,6 +481,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Student Fee"),
+      permission: P.dashboard_finance,
       value: formatBanglaNumber(paymentTransactionData?.summary?.studentFeeTotal),
       subtitle: liveDate,
       icon: 'TbAlertCircle',
@@ -448,6 +490,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t('Donation'),
+      permission: P.dashboard_finance,
       value: formatBanglaNumber(paymentTransactionData?.summary?.donationTotal),
       subtitle: liveDate,
       icon: 'TbHeartHandshake',
@@ -456,6 +499,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Those Present Today"),
+      permission: P.dashboard_student_attendance,
       value: formatBanglaNumber(attendanceData?.summary?.totalPresent ?? 0),
       subtitle: `${t("Student")} • ${liveDate}`,
       icon: 'TbCheckSquare',
@@ -464,6 +508,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Todays Absence"),
+      permission: P.dashboard_student_attendance,
       value: formatBanglaNumber(attendanceData?.summary?.totalAbsent ?? 0),
       subtitle: `${t("Student")} • ${liveDate}`,
       icon: 'TbUserOff',
@@ -472,6 +517,7 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Those Present Today"),
+      permission: P.dashboard_teacher_attendance,
       value: formatBanglaNumber(attendanceTeacherData?.teacher?.present ?? 0),
       subtitle: `${t("Teacher")} • ${liveDate}`,
       icon: 'TbUserCheck',
@@ -480,13 +526,14 @@ const DashboardDesignNew = () => {
     },
     {
       title: t("Todays Absence"),
+      permission: P.dashboard_teacher_attendance,
       value: formatBanglaNumber(attendanceTeacherData?.teacher?.absent ?? 0),
       subtitle: `${t("Teacher")}  • ${liveDate}`,
       icon: 'TbUserOff',
       accent: 'slate',
       loading: attendanceTeacherLoading,
     },
-  ];
+  ].filter((card) => can(card.permission));
 
 
   /* ---------- Accent Map ---------- */
@@ -623,7 +670,7 @@ const DashboardDesignNew = () => {
 
       {/* ================= Toolbar ================= */}
 
-      <div className="relative z-20 bg-white/70 backdrop-blur-xl border-b border-white/60 shadow-[0_2px_20px_-8px_rgba(15,23,42,0.1)] sticky top-0">
+      {(isLoadingAny || toolbarItems.length > 0) && <div className="relative z-20 bg-white/70 backdrop-blur-xl border-b border-white/60 shadow-[0_2px_20px_-8px_rgba(15,23,42,0.1)] sticky top-0">
 
         {isLoadingAny ? (
           <ToolbarSkeleton />
@@ -649,7 +696,7 @@ const DashboardDesignNew = () => {
           </div>
         )}
 
-      </div>
+      </div>}
 
 
       {/* ================= Main Content ================= */}
@@ -675,7 +722,7 @@ const DashboardDesignNew = () => {
 
             {/* Session Select */}
 
-            <div className="flex items-center gap-2 text-xs text-gray-600 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/70 shadow-sm">
+            {canPickSession && <div className="flex items-center gap-2 text-xs text-gray-600 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/70 shadow-sm">
 
               <span className="font-medium whitespace-nowrap">
                 {t("Session")}:
@@ -703,7 +750,7 @@ const DashboardDesignNew = () => {
 
               </select>
 
-            </div>
+            </div>}
 
 
             {/* Live Update */}
@@ -738,6 +785,8 @@ const DashboardDesignNew = () => {
         {/* ================= Stat Cards Grid ================= */}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 md:gap-5">
+
+          {permissionLoading && [...Array(8)].map((_, i) => <SkeletonCard key={i} />)}
 
           {statCards.map((card, index) => {
 
@@ -809,8 +858,8 @@ const DashboardDesignNew = () => {
         {/* ================= Charts ================= */}
 
         <div className="flex justify-between gap-4 mt-6">
-          <BloodGroupStudentChart />
-          <SessionChart />
+          {can(P.dashboard_students) && <BloodGroupStudentChart />}
+          {can(P.dashboard_session) && <SessionChart />}
         </div>
 
 
@@ -818,27 +867,27 @@ const DashboardDesignNew = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-          <div className="md:col-span-1 col-span-1">
+          {canClasses && <div className="md:col-span-1 col-span-1">
             <PieChart
               key={selectedSessionId || "current-session"}
               data={classWiseStudent}
               isLoading={isLoading}
               isError={isError}
             />
-          </div>
+          </div>}
 
           <div className="md:col-span-1 col-span-1">
             <CustomCalendar />
           </div>
 
-          <div className="md:col-span-1 col-span-1">
+          {canClasses && <div className="md:col-span-1 col-span-1">
             <ClassRoutine
               data={classWiseStudent}
               subClassData={subClassWiseStudent}
               isLoading={isLoading}
               isError={isError}
             />
-          </div>
+          </div>}
 
         </div>
 

@@ -9,6 +9,8 @@ import {
   useGetGeneralLedgersByCAIDQuery,
   useGetSubLedgersByGLIDQuery,
 } from '../../features/feeCollection/feeCollectionSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const asArray = (v) => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
 const n = (v) => Number(v) || 0;
@@ -42,6 +44,9 @@ const InfoRow = ({ label, children }) => (
 );
 
 export const PaymentDetailDrawer = ({ payment, onClose, onReceipt, onEdit, onDelete, onApprove, onReverse, busy }) => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.teacher_salary, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_salary, 'delete');
   const paymentId = payment?.paymentId;
   const { data, isFetching, isError } = useGetPaymentBreakdownQuery(paymentId, { skip: !paymentId });
   const months = data?.data?.months ?? [];
@@ -70,18 +75,24 @@ export const PaymentDetailDrawer = ({ payment, onClose, onReceipt, onEdit, onDel
           )}
           {state === 'PENDING' && (
             <>
-              <button type="button" disabled={busy} onClick={() => onEdit(payment)} className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50">
-                এডিট
-              </button>
-              <button type="button" disabled={busy} onClick={() => onDelete(payment)} className="px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50">
-                ডিলিট
-              </button>
-              <button type="button" disabled={busy} onClick={() => onApprove(payment)} className="px-3 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50">
-                অনুমোদন দিন
-              </button>
+              {canEdit && (
+                <button type="button" disabled={busy} onClick={() => onEdit(payment)} className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50">
+                  এডিট
+                </button>
+              )}
+              {canDelete && (
+                <button type="button" disabled={busy} onClick={() => onDelete(payment)} className="px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50">
+                  ডিলিট
+                </button>
+              )}
+              {canEdit && (
+                <button type="button" disabled={busy} onClick={() => onApprove(payment)} className="px-3 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50">
+                  অনুমোদন দিন
+                </button>
+              )}
             </>
           )}
-          {state === 'APPROVED' && (
+          {canEdit && state === 'APPROVED' && (
             <button type="button" disabled={busy} onClick={() => onReverse(payment)} className="px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50">
               পেমেন্ট বাতিল
             </button>

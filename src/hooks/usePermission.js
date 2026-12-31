@@ -16,6 +16,8 @@ export const usePermission = () => {
    * type: "view" | "insert" | "edit" | "delete" (default: "view")
    */
   const hasPermission = (permissionIds, type = 'view') => {
+    // Owner সব পায়; তার তালিকায় নতুন পারমিশন (১৪৮+) থাকে না
+    if (Number(user?.permissionType) === 1) return true;
     return hasAnyPermission(userPermissions, permissionIds, type);
   };
 

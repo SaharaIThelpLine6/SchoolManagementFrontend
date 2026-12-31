@@ -19,8 +19,13 @@ import { useGetDesignationQuery, useGetFilteredTeachersQuery } from '../../featu
 import DefaultSelect from '../Forms/DefaultSelect';
 import ToggleSwitch from '../Switchers/ToggleSwitch';
 import useTranslate from '../../utils/Translate';
+import { usePermission } from '../../hooks/usePermission';
 
 const TeacherInfo = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_info, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_info, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_info, 'delete');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const itemPerPage = useSelector((state) => state.pagination.itemsPerPage);
@@ -193,12 +198,14 @@ const TeacherInfo = () => {
               <p className="text-[13px] text-gray-500 mt-1.5 font-medium">{translate('View and manage the teachers in the system')}</p>
             </div>
           </div>
-          <button onClick={handleTeacherCreateModel} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all shadow-sm shadow-blue-200">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path>
-            </svg>
-            {translate('Create Teacher')}
-          </button>
+          {canAdd && (
+            <button onClick={handleTeacherCreateModel} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all shadow-sm shadow-blue-200">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path>
+              </svg>
+              {translate('Create Teacher')}
+            </button>
+          )}
         </div>
 
         {/* Filters */}
@@ -374,16 +381,20 @@ const TeacherInfo = () => {
                         </td>
                         <td className="py-2 px-4">
                           <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => handleTeacherUpdateModel(user.UserID)}
-                              className="w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                              title={translate('Edit')}
-                            >
-                              <SvgIcon name="FiEdit" size={15} />
-                            </button>
-                            <button className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors" title={translate('Delete')}>
-                              <SvgIcon name="FaTrash" size={13} />
-                            </button>
+                            {canEdit && (
+                              <button
+                                onClick={() => handleTeacherUpdateModel(user.UserID)}
+                                className="w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                                title={translate('Edit')}
+                              >
+                                <SvgIcon name="FiEdit" size={15} />
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-md hover:bg-red-600 transition-colors" title={translate('Delete')}>
+                                <SvgIcon name="FaTrash" size={13} />
+                              </button>
+                            )}
                             {/* <button className="w-8 h-8 flex items-center justify-center bg-gray-50 text-gray-500 rounded-md hover:bg-gray-100 border border-gray-200 transition-colors" title="More">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
                             </button> */}

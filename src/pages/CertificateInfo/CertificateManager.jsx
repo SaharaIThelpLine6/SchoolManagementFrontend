@@ -8,7 +8,9 @@ import CertificateFace, { ScaledCertificate } from './CertificateFace';
 import CertificateTemplateUpload from './CertificateTemplateUpload';
 import CertificateForm from './CertificateForm';
 
+import { permissionsDataList } from '../../Data/permissions';
 import { setPageName } from '../../features/auth/authSlice';
+import { usePermission } from '../../hooks/usePermission';
 import { useGetClassListQuery, useGetSubClassListQuery } from '../../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../../features/session/sessionSlice';
 import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuerySlice';
@@ -295,6 +297,12 @@ const DeleteIcon = () => (
 /* ==================================================================== */
 const CertificateManager = ({ pageTitle = 'Certificate' }) => {
   const dispatch = useDispatch();
+  const { hasPermission } = usePermission();
+  const canInsert = hasPermission(permissionsDataList.certificate, 'insert');
+  const canEdit = hasPermission(permissionsDataList.certificate, 'edit');
+  const canDelete = hasPermission(permissionsDataList.certificate, 'delete');
+  const canPrint = hasPermission(permissionsDataList.certificate_print, 'view');
+  const canSetup = canInsert || canEdit;
 
   /* ------------------------------------------------------- ডাটা */
   const { data: institutionInfo } = useGetInstitutionInfoQuery();
@@ -711,13 +719,15 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                   <option key={l.id} value={l.id}>{l.label}</option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="whitespace-nowrap rounded-lg bg-white px-5 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
-                onClick={() => setShowSetup(true)}
-              >
-                {ui('setup')}
-              </button>
+              {canSetup && (
+                <button
+                  type="button"
+                  className="whitespace-nowrap rounded-lg bg-white px-5 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+                  onClick={() => setShowSetup(true)}
+                >
+                  {ui('setup')}
+                </button>
+              )}
             </div>
           </div>
 
@@ -760,6 +770,8 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                           </button>
                         );
                       })
+                    ) : !canInsert ? (
+                      <p className="px-3 py-5 text-[12px] text-gray-500">{ui('noCustom')}</p>
                     ) : (
                       <button
                         type="button"
@@ -836,22 +848,26 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                   </select>
                 </label>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setForm({ open: true, mode: 'create', cert: null })}
-                    className="h-[40px] flex-1 whitespace-nowrap rounded-lg border-2 border-indigo-600 bg-white px-3 text-[13px] font-bold text-indigo-700 hover:bg-indigo-50"
-                  >
-                    + {ui('newCert')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startPrint([...selected])}
-                    disabled={!selected.size}
-                    className="flex h-[40px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indigo-600 px-3 text-[13px] font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    <PrintIcon />
-                    {selected.size ? ui('printSelected')(num(selected.size)) : ui('print')}
-                  </button>
+                  {canInsert && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ open: true, mode: 'create', cert: null })}
+                      className="h-[40px] flex-1 whitespace-nowrap rounded-lg border-2 border-indigo-600 bg-white px-3 text-[13px] font-bold text-indigo-700 hover:bg-indigo-50"
+                    >
+                      + {ui('newCert')}
+                    </button>
+                  )}
+                  {canPrint && (
+                    <button
+                      type="button"
+                      onClick={() => startPrint([...selected])}
+                      disabled={!selected.size}
+                      className="flex h-[40px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indigo-600 px-3 text-[13px] font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <PrintIcon />
+                      {selected.size ? ui('printSelected')(num(selected.size)) : ui('print')}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -916,30 +932,36 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                             >
                               👁
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => startPrint([c.CFID])}
-                              className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-indigo-700 hover:bg-indigo-100"
-                              title={ui('print')}
-                            >
-                              <PrintIcon />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setForm({ open: true, mode: 'edit', cert: c })}
-                              className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-700 hover:bg-amber-100"
-                            >
-                              <EditIcon />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => { handleDelete(c.CFID) }}
-                              title="Delete"
-                              aria-label="Delete"
-                              className="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 p-2 text-red-600 transition-colors duration-200 hover:border-red-300 hover:bg-red-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                            >
-                              <DeleteIcon />
-                            </button>
+                            {canPrint && (
+                              <button
+                                type="button"
+                                onClick={() => startPrint([c.CFID])}
+                                className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-indigo-700 hover:bg-indigo-100"
+                                title={ui('print')}
+                              >
+                                <PrintIcon />
+                              </button>
+                            )}
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => setForm({ open: true, mode: 'edit', cert: c })}
+                                className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-700 hover:bg-amber-100"
+                              >
+                                <EditIcon />
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => { handleDelete(c.CFID) }}
+                                title="Delete"
+                                aria-label="Delete"
+                                className="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 p-2 text-red-600 transition-colors duration-200 hover:border-red-300 hover:bg-red-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
+                              >
+                                <DeleteIcon />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -997,29 +1019,33 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
         width={setup.paper === 'A4P' ? 'max-w-3xl' : 'max-w-5xl'}
         footer={
           <>
-            <button
-              type="button"
-              onClick={() => {
-                const c = previewCert;
-                setPreviewId(null);
-                setForm({ open: true, mode: 'edit', cert: c });
-              }}
-              className="rounded-lg border border-gray-300 bg-white px-5 py-2 text-[14px] text-gray-700 hover:bg-gray-100"
-            >
-              {ui('edit')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const id = previewId;
-                setPreviewId(null);
-                startPrint([id]);
-              }}
-              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700"
-            >
-              <PrintIcon />
-              {ui('print')}
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  const c = previewCert;
+                  setPreviewId(null);
+                  setForm({ open: true, mode: 'edit', cert: c });
+                }}
+                className="rounded-lg border border-gray-300 bg-white px-5 py-2 text-[14px] text-gray-700 hover:bg-gray-100"
+              >
+                {ui('edit')}
+              </button>
+            )}
+            {canPrint && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = previewId;
+                  setPreviewId(null);
+                  startPrint([id]);
+                }}
+                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700"
+              >
+                <PrintIcon />
+                {ui('print')}
+              </button>
+            )}
           </>
         }
       >
@@ -1399,17 +1425,19 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
         disableEsc={upload.open}
       >
         <div className={`grid gap-4 ${setup.paper === 'A4P' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-          <button
-            type="button"
-            onClick={() => setUpload({ open: true, record: null })}
-            className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-3 text-center transition hover:border-indigo-500 hover:bg-indigo-50"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-[24px] leading-none text-white shadow-md">+</span>
-            <span className="text-[14px] font-bold text-indigo-700">{ui('uploadNew')}</span>
-            <span className="text-[11px] font-medium text-gray-600" dir="ltr">
-              {paper.upload.width} × {paper.upload.height}px · PNG/JPG
-            </span>
-          </button>
+          {canInsert && (
+            <button
+              type="button"
+              onClick={() => setUpload({ open: true, record: null })}
+              className="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-3 text-center transition hover:border-indigo-500 hover:bg-indigo-50"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-[24px] leading-none text-white shadow-md">+</span>
+              <span className="text-[14px] font-bold text-indigo-700">{ui('uploadNew')}</span>
+              <span className="text-[11px] font-medium text-gray-600" dir="ltr">
+                {paper.upload.width} × {paper.upload.height}px · PNG/JPG
+              </span>
+            </button>
+          )}
 
           {paperTemplates.map((tpl) => {
             const on = String(template?.id) === String(tpl.id);
@@ -1432,25 +1460,29 @@ const CertificateManager = ({ pageTitle = 'Certificate' }) => {
                 </button>
                 {tpl.uploaded ? (
                   <>
-                    <button
-                      type="button"
-                      title={ui('delete')}
-                      onClick={() => handleDeleteTemplate(tpl)}
-                      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[18px] leading-none text-red-600 shadow transition hover:bg-red-600 hover:text-white"
-                    >
-                      ×
-                    </button>
-                    <button
-                      type="button"
-                      title={ui('adjust')}
-                      onClick={() => {
-                        const rec = (uploadedList || []).find((r) => String(r.id) === String(tpl.uploadId));
-                        if (rec) setUpload({ open: true, record: rec });
-                      }}
-                      className="absolute left-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-indigo-600 shadow transition hover:bg-indigo-600 hover:text-white"
-                    >
-                      ✎
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        title={ui('delete')}
+                        onClick={() => handleDeleteTemplate(tpl)}
+                        className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[18px] leading-none text-red-600 shadow transition hover:bg-red-600 hover:text-white"
+                      >
+                        ×
+                      </button>
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        title={ui('adjust')}
+                        onClick={() => {
+                          const rec = (uploadedList || []).find((r) => String(r.id) === String(tpl.uploadId));
+                          if (rec) setUpload({ open: true, record: rec });
+                        }}
+                        className="absolute left-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-indigo-600 shadow transition hover:bg-indigo-600 hover:text-white"
+                      >
+                        ✎
+                      </button>
+                    )}
                   </>
                 ) : null}
               </div>

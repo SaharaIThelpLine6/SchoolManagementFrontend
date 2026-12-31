@@ -16,6 +16,8 @@ import {
 } from '../features/class/classQuerySlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 import DefaultSelect from '../components/Forms/DefaultSelect';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
@@ -27,6 +29,10 @@ const StudentClassRoutine = ({ pageTitle }) => {
   const methods = useForm();
   const { reset, watch, setValue } = methods;
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.class_routine, 'insert');
+  const canEdit = hasPermission(permissionsDataList.class_routine, 'edit');
+  const canDelete = hasPermission(permissionsDataList.class_routine, 'delete');
   const location = useLocation();
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -129,12 +135,12 @@ const StudentClassRoutine = ({ pageTitle }) => {
   const columnsClassRoutine = [
     {
       title: translate('Action'),
-      field: 'RoutineID',
+      field: 'action',
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.RoutineID)} />
-          <DeleteButton onClick={() => handleDelete(row.RoutineID)} />
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.RoutineID)} />}
+          {canDelete && <DeleteButton onClick={() => handleDelete(row.RoutineID)} />}
         </div>
       ),
     },
@@ -158,7 +164,7 @@ const StudentClassRoutine = ({ pageTitle }) => {
         </p>
       ),
     },
-  ];
+  ].filter((column) => column.field !== 'action' || canEdit || canDelete);
 
   return (
     <FormProvider {...methods}>
@@ -179,7 +185,7 @@ const StudentClassRoutine = ({ pageTitle }) => {
               {translate('Time Slots')}
             </Link>
           </div>
-          <Button onClick={handleOpenModal}>{translate('Create')}</Button>
+          {canAdd && <Button onClick={handleOpenModal}>{translate('Create')}</Button>}
         </div>
 
         {/* Filters */}

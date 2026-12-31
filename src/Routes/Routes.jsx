@@ -424,9 +424,9 @@ const Router = createBrowserRouter([
               {
                 path: 'bulk-image',
                 element: (
-                  <OwenGuide>
+                  <RequirePermission permissionId={permissionsDataList.user_photo}>
                     <BulkImage />
-                  </OwenGuide>
+                  </RequirePermission>
                 ),
               },
               {
@@ -464,7 +464,7 @@ const Router = createBrowserRouter([
                 // মেইন ক্লাস + সেকশন এক পাতায় (ড্র্যাগ-ড্রপ ক্রম)
                 path: 'class-section',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.class}>
+                  <RequirePermission permissionId={[permissionsDataList.class, permissionsDataList.sub_class]}>
                     <ClassSectionManager pageTitle="Class & Sub Class List" />
                   </RequirePermission>
                 ),
@@ -498,12 +498,7 @@ const Router = createBrowserRouter([
               {
                 path: 'english-arobi-name',
                 element: (
-                  <RequirePermission
-                    permissionId={
-                      permissionsDataList.english_name_entry ||
-                      permissionsDataList.arabic_name_entry
-                    }
-                  >
+                  <RequirePermission permissionId={[permissionsDataList.english_name_entry, permissionsDataList.arabic_name_entry]}>
                     <EnglisArobihName pageTitle="English Arobi Name" />
                   </RequirePermission>
                 ),
@@ -596,7 +591,7 @@ const Router = createBrowserRouter([
                 path: 'student-id-card-print',
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.student_admission}
+                    permissionId={permissionsDataList.student_id_card}
                   >
                     <StudentIdCardGenerate pageTitle="Student Id Card Print" />
                   </RequirePermission>
@@ -616,68 +611,66 @@ const Router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_info}
-                  // >
-                  <CreateAttendenceList pageTitle="Employee" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
+                    <CreateAttendenceList pageTitle="Employee" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'time-settings',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <AttendenceTimeSetting pageTitle="Time Settings" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
+                    <AttendenceTimeSetting pageTitle="Time Settings" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'attendance-entry',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <AttendenceHolidayAndLeaveEntry pageTitle="Time Settings" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={[permissionsDataList.student_attendance, permissionsDataList.teacher_attendance]}>
+                    <AttendenceHolidayAndLeaveEntry pageTitle="Time Settings" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'message-settings',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <ClassVideo pageTitle="Message Settings" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
+                    <ClassVideo pageTitle="Message Settings" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'holiday-and-leave',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <AttendenceHolidayAndLeave pageTitle="Holiday And Leave" />
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
+                    <AttendenceHolidayAndLeave pageTitle="Holiday And Leave" />
                   // <AttendenceHolidayAndLeaveEntry pageTitle="Holiday And Leave" />
-                  // </RequirePermission>
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'shift-attendance-entry',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <AttendenceEntry pageTitle="Attendance Entry" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={[permissionsDataList.student_attendance, permissionsDataList.teacher_attendance]}>
+                    <AttendenceEntry pageTitle="Attendance Entry" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'reports',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <UserAttendance pageTitle="Reports" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.attendance_report}>
+                    <UserAttendance pageTitle="Reports" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'absence-list',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <HomWork pageTitle="Absence List" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.attendance_report}>
+                    <HomWork pageTitle="Absence List" />
+                  </RequirePermission>
                 ),
               }
             ],
@@ -688,103 +681,90 @@ const Router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_info}
-                  // >
-                  <StudentClassRoutine pageTitle="Employee" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.class_routine}>
+                    <StudentClassRoutine pageTitle="Employee" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'time-slots',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <StudentClassRoutineTimeSlots pageTitle="Class Video" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.class_routine}>
+                    <StudentClassRoutineTimeSlots pageTitle="Class Video" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'class-video',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <ClassVideo pageTitle="Class Video" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.class_video}>
+                    <ClassVideo pageTitle="Class Video" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'user-notice',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <UserNotice pageTitle="User Notice" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.notice}>
+                    <UserNotice pageTitle="User Notice" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'user-attendance',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <UserAttendance pageTitle="User Notice" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.student_attendance}>
+                    <UserAttendance pageTitle="User Notice" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'home-work',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <HomWork pageTitle="Home Work" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.home_work}>
+                    <HomWork pageTitle="Home Work" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'home-work-group',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <HomWorkGroup pageTitle="Home Work" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.home_work}>
+                    <HomWorkGroup pageTitle="Home Work" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'student-complaint',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.gate_pass_leave}
-                  // >
-                  <StudentComplaint pageTitle="Student Complaints" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.complaint_box}>
+                    <StudentComplaint pageTitle="Student Complaints" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'complaint-box-terms-and-conditions',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.gate_pass_leave}
-                  // >
-                  <ComplaintBoxTermsAndConditions pageTitle="Complaint Box Terms and Conditions" />
-
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.complaint_box}>
+                    <ComplaintBoxTermsAndConditions pageTitle="Complaint Box Terms and Conditions" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'online-admission-message',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.gate_pass_leave}
-                  // >
-                  <StudentAdmissionMessage pageTitle="Online Admission Message" />
-
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.student_admission}>
+                    <StudentAdmissionMessage pageTitle="Online Admission Message" />
+                  </RequirePermission>
                 ),
               },
 
               {
                 path: 'online-admission',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.gate_pass_leave}
-                  // >
-                  <OnlineAdmissionForUserPanel pageTitle="Online Admission" />
-
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.student_admission}>
+                    <OnlineAdmissionForUserPanel pageTitle="Online Admission" />
+                  </RequirePermission>
                 ),
               },
               {
@@ -812,63 +792,65 @@ const Router = createBrowserRouter([
               {
                 path: 'payRole',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_payroll}
-                  // >
-                  <SalaryHeadsPage pageTitle="Pay Role" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.teacher_payroll_heading}>
+                    <SalaryHeadsPage pageTitle="Pay Role" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'payStructure',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_payroll}
-                  // >
-                  <SalaryStructurePage pageTitle="Pay Role" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.salary_setup}>
+                    <SalaryStructurePage pageTitle="Pay Role" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'monthlySalary',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_payroll}
-                  // >
-                  <GenerateSalaryPage pageTitle="Pay Role" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.teacher_payroll}>
+                    <GenerateSalaryPage pageTitle="Pay Role" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'salaryPayment',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_payroll}
-                  // >
-                  <PaymentsPage pageTitle="Pay Role" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.teacher_salary}>
+                    <PaymentsPage pageTitle="Pay Role" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'providentFund',
-                element: <ProvidentFundPage />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.provident_fund}>
+                    <ProvidentFundPage />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'teacherLoan',
-                element: <TeacherLoanPage />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.teacher_loan}>
+                    <TeacherLoanPage />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'salaryIncrement',
-                element: <SalaryIncrementPage />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.salary_setup}>
+                    <SalaryIncrementPage />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'salaryReport',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.teacher_payroll}
-                  // >
-                  <ReportsPage pageTitle="Pay Role" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.teacher_report}>
+                    <ReportsPage pageTitle="Pay Role" />
+                  </RequirePermission>
                 ),
               },
               // {
@@ -914,7 +896,11 @@ const Router = createBrowserRouter([
               {
                 // শুধু অ্যাডমিন: পাতা নিজেও যাচাই করে, backend-ও (১-৫ নং ধরন)
                 path: 'teacher-id-card',
-                element: <TeacherIdCard pageTitle="Teacher ID Card" />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.teacher_id_card} maxType={5}>
+                    <TeacherIdCard pageTitle="Teacher ID Card" />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'all-tutorials-teacher',
@@ -960,9 +946,7 @@ const Router = createBrowserRouter([
               {
                 path: 'exam-hallist',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_fee_setting}
-                  >
+                  <RequirePermission permissionId={permissionsDataList.exam_hall}>
                     <ExamHallList pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
@@ -970,9 +954,7 @@ const Router = createBrowserRouter([
               {
                 path: 'exam-hallsetup',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_fee_setting}
-                  >
+                  <RequirePermission permissionId={permissionsDataList.exam_hall}>
                     <ExamHallSetup pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
@@ -980,9 +962,7 @@ const Router = createBrowserRouter([
               {
                 path: 'exam-halledit/:hallId',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_fee_setting}
-                  >
+                  <RequirePermission permissionId={permissionsDataList.exam_hall}>
                     <ExamHallEdit pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
@@ -990,9 +970,7 @@ const Router = createBrowserRouter([
               {
                 path: 'exam-setplan',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_fee_setting}
-                  >
+                  <RequirePermission permissionId={permissionsDataList.exam_hall}>
                     <ExamSitPlan pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
@@ -1000,9 +978,7 @@ const Router = createBrowserRouter([
               {
                 path: 'create_examshift/:sessionId/:examId',
                 element: (
-                  <RequirePermission
-                    permissionId={permissionsDataList.exam_fee_setting}
-                  >
+                  <RequirePermission permissionId={permissionsDataList.exam_hall}>
                     <CreateExamSitPlan pageTitle="Exam Fee Determine" />
                   </RequirePermission>
                 ),
@@ -1030,7 +1006,9 @@ const Router = createBrowserRouter([
               {
                 path: 'exam-condition',
                 element: (
-                  <ExamCondition pageTitle="Exam Condition" />
+                  <RequirePermission permissionId={permissionsDataList.exam_condition}>
+                    <ExamCondition pageTitle="Exam Condition" />
+                  </RequirePermission>
                 ),
               },
               {
@@ -1066,25 +1044,33 @@ const Router = createBrowserRouter([
               {
                 path: 'routing',
                 element: (
-                  <ExamRoutingList pageTitle="Exam Routing Create" />
+                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                    <ExamRoutingList pageTitle="Exam Routing Create" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'routing-print',
                 element: (
-                  <ExamAllClassRoutine pageTitle="Exam Routing Create" />
+                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                    <ExamAllClassRoutine pageTitle="Exam Routing Create" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'routine-create',
                 element: (
-                  <ExamRoutingCreate pageTitle="Exam Routing Create" />
+                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                    <ExamRoutingCreate pageTitle="Exam Routing Create" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'routine-edit/:sessionID/:examID/:subClassID',
                 element: (
-                  <ExamRoutineEdit pageTitle="Exam Routing Edit" />
+                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                    <ExamRoutineEdit pageTitle="Exam Routing Edit" />
+                  </RequirePermission>
                 ),
               },
               // {
@@ -1096,11 +1082,9 @@ const Router = createBrowserRouter([
               {
                 path: 'rules',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.exam_report}
-                  // >
-                  <ExamRules pageTitle="Exam Rules" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.exam_rules}>
+                    <ExamRules pageTitle="Exam Rules" />
+                  </RequirePermission>
                 ),
               },
               {
@@ -1209,7 +1193,7 @@ const Router = createBrowserRouter([
               {
                 path: 'joint-result-publish',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.result_entry}>
+                  <RequirePermission permissionId={permissionsDataList.joint_result}>
                     <JointResultList pageTitle="যৌথ ফলাফল প্রকাশনা" />
                   </RequirePermission>
                 ),
@@ -1217,7 +1201,7 @@ const Router = createBrowserRouter([
               {
                 path: 'joint-result-publish/entry',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.result_entry}>
+                  <RequirePermission permissionId={permissionsDataList.joint_result}>
                     <JointResultEntry pageTitle="গুচ্ছ পদ্ধতিতে রেজাল্ট প্রকাশ" />
                   </RequirePermission>
                 ),
@@ -1351,9 +1335,9 @@ const Router = createBrowserRouter([
               {
                 path: 'vacation-type',
                 element: (
-                  // <RequirePermission permissionId={permissionsDataList.class}>
-                  <TypeOfVacation pageTitle="Type" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.gate_pass_leave}>
+                    <TypeOfVacation pageTitle="Type" />
+                  </RequirePermission>
                 ),
               },
               {
@@ -1370,11 +1354,9 @@ const Router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  // <RequirePermission 
-                  //   permissionId={permissionsDataList.student_report}
-                  // >
-                  <ComplaintBoxTermsAndConditions pageTitle="Complaint Box Terms and Conditions" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.complaint_box}>
+                    <ComplaintBoxTermsAndConditions pageTitle="Complaint Box Terms and Conditions" />
+                  </RequirePermission>
                 ),
               },
             ],
@@ -1559,27 +1541,25 @@ const Router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  <DonorFeeDetermination pageTitle="Donor Fee Determination" />
+                  <RequirePermission permissionId={permissionsDataList.donor_fee_setting}>
+                    <DonorFeeDetermination pageTitle="Donor Fee Determination" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'fee-collection',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.st}
-                  // >
-                  <FeeCollection pageTitle="Fee Collection Report" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.donor_fee_collection}>
+                    <FeeCollection pageTitle="Fee Collection Report" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'report',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.st}
-                  // >
-                  <DonationReport pageTitle="Donation Report" />
-                  // </RequirePermission>
+                  <RequirePermission permissionId={permissionsDataList.donor_report}>
+                    <DonationReport pageTitle="Donation Report" />
+                  </RequirePermission>
                 ),
               },
             ],
@@ -1590,7 +1570,7 @@ const Router = createBrowserRouter([
               {
                 index: true,
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
                     {/* ডিজিটাল হাজিরা মডিউল (ID 2) চালু না থাকলে ডিভাইস পেজ নয় */}
                     <ModuleGate moduleId={2}>
                       <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
@@ -1617,7 +1597,7 @@ const Router = createBrowserRouter([
               {
                 path: 'time-settings',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
                     <DeviceTimeSettings pageTitle="টাইম সেটিংস" />
                   </RequirePermission>
                 ),
@@ -1625,7 +1605,7 @@ const Router = createBrowserRouter([
               {
                 path: 'manual-attendance',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={[permissionsDataList.student_attendance, permissionsDataList.teacher_attendance]}>
                     <ManualAttendance pageTitle="ম্যানুয়াল হাজিরা" />
                   </RequirePermission>
                 ),
@@ -1633,7 +1613,7 @@ const Router = createBrowserRouter([
               {
                 path: 'attendance-sms',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={permissionsDataList.attendance_device}>
                     <AttendanceSmsSettings pageTitle="হাজিরা এসএমএস সেটিংস" />
                   </RequirePermission>
                 ),
@@ -1641,7 +1621,7 @@ const Router = createBrowserRouter([
               {
                 path: 'live-attendence',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={permissionsDataList.attendance_report}>
                     <LiveAttendence pageTitle="লাইভ হাজিরা" />
                   </RequirePermission>
                 ),
@@ -1649,7 +1629,7 @@ const Router = createBrowserRouter([
               {
                 path: 'attendence-report',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.settings}>
+                  <RequirePermission permissionId={permissionsDataList.attendance_report}>
                     <AttendenceReport pageTitle="হাজিরা রিপোর্ট" />
                   </RequirePermission>
                 ),
@@ -1661,35 +1641,52 @@ const Router = createBrowserRouter([
             children: [
               {
                 index: true,
-                element: <Settings pageTitle="Settings" />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <Settings pageTitle="Settings" />
+                  </RequirePermission>
+                ),
               },
 
               {
                 path: 'add-login-users',
                 element: (
-                  // <RequirePermission
-                  //   permissionId={permissionsDataList.st}+
-                  // >
-                  <AddLoginUsers pageTitle="Add Login Users" />
-
-                  // </RequirePermission>
+                  <RequirePermission maxType={5}>
+                    <AddLoginUsers pageTitle="Add Login Users" />
+                  </RequirePermission>
                 ),
               },
               {
                 path: 'permission-manage',
-                element: <PermissionManage />,
+                element: (
+                  <RequirePermission maxType={5}>
+                    <PermissionManage />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'notice-board',
-                element: <NoticeBoard pageTitle="Notice Board" />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.notice}>
+                    <NoticeBoard pageTitle="Notice Board" />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'website-settings',
-                element: <WebsiteSettings pageTitle="Website Settings" />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.website_settings}>
+                    <WebsiteSettings pageTitle="Website Settings" />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'document-settings',
-                element: <DocumentSettings pageTitle="Document Settings" />,
+                element: (
+                  <RequirePermission permissionId={permissionsDataList.settings}>
+                    <DocumentSettings pageTitle="Document Settings" />
+                  </RequirePermission>
+                ),
               },
               {
                 path: 'all-tutorials-setting',

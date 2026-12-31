@@ -22,6 +22,7 @@ const UserImageCell = ({
   imageSrc = null, // ImageUrl বা পুরনো binary থেকে বানানো data URL
   onUploaded, // upload সফল হলে (সাধারণত refetch)
   size = 'w-16 h-16',
+  canChange = true, // false হলে ছবি শুধু দেখা যায়, বদলানো যায় না
 }) => {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(null); // নতুন তোলা ছবি, refetch আসার আগ পর্যন্ত দেখাতে
@@ -67,9 +68,10 @@ const UserImageCell = ({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="ছবি দেখুন / পরিবর্তন করুন"
-        aria-label={`${userName || 'ব্যবহারকারী'}-এর ছবি পরিবর্তন`}
-        className={`group relative mx-auto block ${size} overflow-hidden rounded-full border-2 border-dashed border-gray-300 bg-gray-50 transition hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300`}
+        disabled={!canChange}
+        title={canChange ? 'ছবি দেখুন / পরিবর্তন করুন' : undefined}
+        aria-label={`${userName || 'ব্যবহারকারী'}-এর ছবি${canChange ? ' পরিবর্তন' : ''}`}
+        className={`group relative mx-auto block ${size} overflow-hidden rounded-full border-2 border-dashed border-gray-300 bg-gray-50 transition enabled:hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300`}
       >
         <img
           src={shownSrc}
@@ -83,9 +85,11 @@ const UserImageCell = ({
             }
           }}
         />
-        <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100">
-          <CameraIcon className="w-5 h-5" />
-        </span>
+        {canChange && (
+          <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <CameraIcon className="w-5 h-5" />
+          </span>
+        )}
       </button>
 
       {open &&

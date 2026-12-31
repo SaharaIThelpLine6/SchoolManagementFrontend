@@ -1374,7 +1374,7 @@ const AddUserFormModal = () => {
                 </button>
               ) : (
                 <ViewPermission
-                  permissionId={permissionsDataList.user_entry}
+                  permissionId={permissionsDataList.student_admission}
                   permissionType="insert"
                 >
                   <button

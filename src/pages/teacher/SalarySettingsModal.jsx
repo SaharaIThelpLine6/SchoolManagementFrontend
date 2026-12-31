@@ -15,6 +15,8 @@ import {
   useSaveAbsentRatesMutation,
   useGetStructuresQuery,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 // JS এর getDay(): 0 = রবি ... 6 = শনি; সপ্তাহ শনিবার থেকে দেখাই
 const WEEK = [
@@ -46,6 +48,10 @@ const SHOW_DAY_RATE = false;
 const EMPTY_HOLIDAY = { id: null, Title: '', StartDate: '', EndDate: '' };
 
 const HolidayList = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_payroll, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_payroll, 'delete');
   const { data, isLoading, error } = useGetSalaryHolidaysQuery();
   const [createHoliday, { isLoading: creating }] = useCreateSalaryHolidayMutation();
   const [updateHoliday, { isLoading: updating }] = useUpdateSalaryHolidayMutation();
@@ -81,26 +87,28 @@ const HolidayList = () => {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={save} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_150px_150px_auto] sm:items-end">
-        <div>
-          <label className={labelCls} htmlFor="holiday-title">বন্ধের নাম</label>
-          <input id="holiday-title" className={inputCls} value={form.Title} maxLength={100} onChange={set('Title')} placeholder="যেমন: ঈদুল আযহা" />
-        </div>
-        <div>
-          <label className={labelCls} htmlFor="holiday-from">শুরু</label>
-          <input id="holiday-from" type="date" className={inputCls} value={form.StartDate} onChange={set('StartDate')} />
-        </div>
-        <div>
-          <label className={labelCls} htmlFor="holiday-to">শেষ (এক দিন হলে খালি)</label>
-          <input id="holiday-to" type="date" className={inputCls} value={form.EndDate} min={form.StartDate} onChange={set('EndDate')} />
-        </div>
-        <div className="flex gap-2">
-          <button type="submit" className={`${primaryBtn} h-10 whitespace-nowrap`} disabled={creating || updating || !form.Title.trim() || !form.StartDate}>
-            {form.id ? 'আপডেট' : 'যোগ করুন'}
-          </button>
-          {form.id && <button type="button" className={`${plainBtn} h-10`} onClick={() => setForm(EMPTY_HOLIDAY)}>বাতিল</button>}
-        </div>
-      </form>
+      {(form.id ? canEdit : canAdd) && (
+        <form onSubmit={save} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_150px_150px_auto] sm:items-end">
+          <div>
+            <label className={labelCls} htmlFor="holiday-title">বন্ধের নাম</label>
+            <input id="holiday-title" className={inputCls} value={form.Title} maxLength={100} onChange={set('Title')} placeholder="যেমন: ঈদুল আযহা" />
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="holiday-from">শুরু</label>
+            <input id="holiday-from" type="date" className={inputCls} value={form.StartDate} onChange={set('StartDate')} />
+          </div>
+          <div>
+            <label className={labelCls} htmlFor="holiday-to">শেষ (এক দিন হলে খালি)</label>
+            <input id="holiday-to" type="date" className={inputCls} value={form.EndDate} min={form.StartDate} onChange={set('EndDate')} />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className={`${primaryBtn} h-10 whitespace-nowrap`} disabled={creating || updating || !form.Title.trim() || !form.StartDate}>
+              {form.id ? 'আপডেট' : 'যোগ করুন'}
+            </button>
+            {form.id && <button type="button" className={`${plainBtn} h-10`} onClick={() => setForm(EMPTY_HOLIDAY)}>বাতিল</button>}
+          </div>
+        </form>
+      )}
 
       {isLoading ? (
         <p className="py-6 text-center text-sm text-slate-500">তথ্য আনা হচ্ছে…</p>
@@ -119,16 +127,20 @@ const HolidayList = () => {
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  onClick={() => setForm({ id: h.HolidayID, Title: h.Title, StartDate: h.StartDate, EndDate: h.EndDate })}
-                >
-                  এডিট
-                </button>
-                <button type="button" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100" onClick={() => remove(h)}>
-                  মুছুন
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    onClick={() => setForm({ id: h.HolidayID, Title: h.Title, StartDate: h.StartDate, EndDate: h.EndDate })}
+                  >
+                    এডিট
+                  </button>
+                )}
+                {canDelete && (
+                  <button type="button" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100" onClick={() => remove(h)}>
+                    মুছুন
+                  </button>
+                )}
               </div>
             </li>
           ))}

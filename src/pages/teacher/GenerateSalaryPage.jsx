@@ -34,6 +34,8 @@ import { LoanCutModal } from './LoanCutModal';
 import { PartMonthModal } from './PartMonthModal';
 import { salaryAlert } from './salaryAlert'; // ✅ উইন্ডোজ alert/confirm এর বদলে SweetAlert2
 import { findCurrentSalaryYear, isCurrentSalaryYear } from '../../Data/salaryReportConfig';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 const toNum = (v) => {
@@ -111,6 +113,9 @@ const calcTotals = (details) => {
 
 // ═══════════════════════════════════════════════════════════════════
 export const GenerateSalaryPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_payroll, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll, 'edit');
   // ─── Year / Month ────────────────────────────────────────────
   const [selectedYearId, setSelectedYearId] = useState(null);
   const [selectedMonthId, setSelectedMonthId] = useState(null);
@@ -235,6 +240,7 @@ export const GenerateSalaryPage = () => {
   // মাসের পাতা খুললে একবার; সেটিং বা হাজিরার জানালা বন্ধ হলে আবার (নিচে)
   const autoRanFor = useRef('');
   useEffect(() => {
+    if (!canAdd && !canEdit) return; // শুধু দেখার পারমিশনে শিট বদলায় না
     if (!hasDraft) {
       if (!sheetsFetching) autoRanFor.current = '';
       return;
@@ -243,10 +249,10 @@ export const GenerateSalaryPage = () => {
     autoRanFor.current = monthKey;
     runAutoCut();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasDraft, sheetsFetching, monthKey]);
+  }, [hasDraft, sheetsFetching, monthKey, canAdd, canEdit]);
   // সেভ না করা লেখা থাকলে চালাই না, না হলে লেখার নিচে টাকা বদলে যেত
   const rerunAutoCut = () => {
-    if (draftCount > 0 && Object.keys(editedMap).length === 0) runAutoCut();
+    if ((canAdd || canEdit) && draftCount > 0 && Object.keys(editedMap).length === 0) runAutoCut();
   };
   const autoNote = autoCut?.key === monthKey && draftCount > 0 ? autoCut : null;
 
@@ -553,9 +559,11 @@ export const GenerateSalaryPage = () => {
             <button type="button" onClick={() => setMonthModalOpen(true)} disabled={!selectedYearId} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
               <Icon d={IC.cal} /> মাস ম্যানেজ
             </button>
-            <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap">
-              <Icon d={IC.gear} /> বেতন সেটিং
-            </button>
+            {canEdit && (
+              <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap">
+                <Icon d={IC.gear} /> বেতন সেটিং
+              </button>
+            )}
             <button type="button" onClick={() => setHolidayOpen(true)} className="inline-flex justify-center items-center gap-1 px-2 sm:px-3 py-2 text-[10px] sm:text-xs font-medium text-white bg-white/20 border border-white/30 rounded-lg hover:bg-white/30 transition-colors backdrop-blur whitespace-nowrap">
               <Icon d={IC.cal} /> বন্ধের তালিকা
             </button>
@@ -569,27 +577,31 @@ export const GenerateSalaryPage = () => {
                 : 'বছর ও মাস সিলেক্ট করুন'}
             </p>
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2">
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={isBusy || !selectedYearId || !selectedMonthId}
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-indigo-700 bg-white border border-indigo-100 rounded-lg shadow hover:bg-indigo-50 transition-colors whitespace-nowrap disabled:opacity-60"
-                title="যাদের এই মাসের শিট নেই, শুধু তাদের জন্য বেতন নির্ধারণ থেকে নতুন শিট তৈরি হবে"
-              >
-                <Icon size={16} d={IC.file} />
-                <span>{isGenerating ? '...' : LABELS.generatePage.generateBtn}</span>
-              </button>
+              {canAdd && (
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={isBusy || !selectedYearId || !selectedMonthId}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-indigo-700 bg-white border border-indigo-100 rounded-lg shadow hover:bg-indigo-50 transition-colors whitespace-nowrap disabled:opacity-60"
+                  title="যাদের এই মাসের শিট নেই, শুধু তাদের জন্য বেতন নির্ধারণ থেকে নতুন শিট তৈরি হবে"
+                >
+                  <Icon size={16} d={IC.file} />
+                  <span>{isGenerating ? '...' : LABELS.generatePage.generateBtn}</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setSyncConfirmOpen(true)}
-                disabled={isBusy || draftCount === 0}
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-                title="সব খসড়া শিটে বেতন নির্ধারণের বর্তমান টাকা আবার বসানো হবে"
-              >
-                <Icon size={16} d={IC.refresh} />
-                <span>{isSyncing ? '...' : 'বেতন নির্ধারণ আপডেট করুন'}</span>
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setSyncConfirmOpen(true)}
+                  disabled={isBusy || draftCount === 0}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                  title="সব খসড়া শিটে বেতন নির্ধারণের বর্তমান টাকা আবার বসানো হবে"
+                >
+                  <Icon size={16} d={IC.refresh} />
+                  <span>{isSyncing ? '...' : 'বেতন নির্ধারণ আপডেট করুন'}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -602,37 +614,43 @@ export const GenerateSalaryPage = () => {
                 <span>অনুপস্থিতি কর্তন দেখুন</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => openAfterSave(setLoanOpen)}
-                disabled={isBusy || draftCount === 0}
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-                title="যাদের ঋণ বাকি তাদের এই মাসের কিস্তি দেখাবে, নিশ্চিত করলে খসড়া শিটে বসবে"
-              >
-                <Icon size={16} d={IC.note} />
-                <span>ঋণের কিস্তি আনুন</span>
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => openAfterSave(setLoanOpen)}
+                  disabled={isBusy || draftCount === 0}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                  title="যাদের ঋণ বাকি তাদের এই মাসের কিস্তি দেখাবে, নিশ্চিত করলে খসড়া শিটে বসবে"
+                >
+                  <Icon size={16} d={IC.note} />
+                  <span>ঋণের কিস্তি আনুন</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => openAfterSave(setPartMonthOpen)}
-                disabled={isBusy || !selectedYearId || !selectedMonthId}
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-                title="যারা মাসের মাঝে যোগ দিয়েছেন বা চাকরি ছেড়েছেন, তাদের বাকি দিনের টাকা কাটবে"
-              >
-                <Icon size={16} d={IC.cal} />
-                <span>যোগদান / বিদায়</span>
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => openAfterSave(setPartMonthOpen)}
+                  disabled={isBusy || !selectedYearId || !selectedMonthId}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                  title="যারা মাসের মাঝে যোগ দিয়েছেন বা চাকরি ছেড়েছেন, তাদের বাকি দিনের টাকা কাটবে"
+                >
+                  <Icon size={16} d={IC.cal} />
+                  <span>যোগদান / বিদায়</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                disabled={draftCount === 0 || isBusy}
-                onClick={() => setFinalizeAllConfirmOpen(true)}
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
-              >
-                <Icon size={16} d={IC.checks} className="text-indigo-600" />
-                <span>{LABELS.generatePage.finalizeAllBtn}</span>
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={draftCount === 0 || isBusy}
+                  onClick={() => setFinalizeAllConfirmOpen(true)}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <Icon size={16} d={IC.checks} className="text-indigo-600" />
+                  <span>{LABELS.generatePage.finalizeAllBtn}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -644,7 +662,9 @@ export const GenerateSalaryPage = () => {
           {autoNote.needsRange && (
             <p>
               এই মাস কোন তারিখে শুরু ও শেষ তা জানা নেই, তাই হাজিরা দেখে টাকা কাটা যায়নি।{' '}
-              <button type="button" className="font-semibold text-indigo-700 underline underline-offset-2" onClick={() => openAfterSave(setAbsenceOpen)}>তারিখ দিন</button>
+              {canEdit && (
+                <button type="button" className="font-semibold text-indigo-700 underline underline-offset-2" onClick={() => openAfterSave(setAbsenceOpen)}>তারিখ দিন</button>
+              )}
             </p>
           )}
           {autoNote.reason && <p>হাজিরা দেখে টাকা কাটা যায়নি: {autoNote.reason}</p>}
@@ -661,7 +681,7 @@ export const GenerateSalaryPage = () => {
         emptyTitle={!selectedMonthId ? 'মাস সিলেক্ট করুন' : LABELS.generatePage.emptyTitle}
         emptyDescription={!selectedMonthId ? 'শিট দেখতে উপরে থেকে বছর এবং মাস সিলেক্ট করুন' : LABELS.generatePage.emptyDesc}
         emptyAction={
-          selectedMonthId && (
+          canAdd && selectedMonthId && (
             <button type="button" onClick={handleGenerate} disabled={isBusy} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-teal-600 rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-60">
               <Icon size={16} d={IC.file} />
               <span>{LABELS.generatePage.generateBtn}</span>
@@ -681,15 +701,17 @@ export const GenerateSalaryPage = () => {
                   {h.headName}
                   {!h.isActive && <span className="ml-1 text-[10px] font-normal text-slate-400">(নিষ্ক্রিয়)</span>}
                   {/* সব শিক্ষকের এই খাতে একসাথে মন্তব্য */}
-                  <button
-                    type="button"
-                    onClick={() => openColumnRemark(h)}
-                    disabled={draftCount === 0 || isBusy}
-                    className={`ml-1.5 inline-flex items-center align-middle rounded p-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${columnRemarkCount(h.headId) ? 'text-amber-600 hover:bg-amber-100' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-600'}`}
-                    title={`সব খসড়া শিটে "${h.headName}" এর মন্তব্য দিন`}
-                  >
-                    <Icon size={13} d={IC.note} />
-                  </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => openColumnRemark(h)}
+                      disabled={draftCount === 0 || isBusy}
+                      className={`ml-1.5 inline-flex items-center align-middle rounded p-0.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${columnRemarkCount(h.headId) ? 'text-amber-600 hover:bg-amber-100' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-600'}`}
+                      title={`সব খসড়া শিটে "${h.headName}" এর মন্তব্য দিন`}
+                    >
+                      <Icon size={13} d={IC.note} />
+                    </button>
+                  )}
                 </th>
               ))}
               <th className="py-2 sm:py-3 px-2 sm:px-4 font-semibold text-right whitespace-nowrap min-w-[105px] sm:min-w-[120px] bg-slate-100/70">{LABELS.generatePage.colNet}</th>
@@ -730,19 +752,19 @@ export const GenerateSalaryPage = () => {
                           <div className="flex-1 min-w-0">
                             <MoneyInput
                               compact
-                              disabled={isFinal}
+                              disabled={isFinal || !canEdit}
                               value={getCellValue(sheet, h.headId)}
                               onChange={(val) => handleCellChange(sheet.sheetId, h.headId, val)}
                               ariaLabel={`${teacher?.name ?? ''} - ${h.headName}`}
                             />
                           </div>
                           {/* মন্তব্য থাকলে সবসময় দেখাবে; চূড়ান্ত শিটে শুধু দেখা যাবে, এডিট নয় */}
-                          {(!isFinal || remark) && (
+                          {((!isFinal && canEdit) || remark) && (
                             <button
                               type="button"
-                              onClick={() => !isFinal && openCellRemark(sheet, h)}
+                              onClick={() => canEdit && !isFinal && openCellRemark(sheet, h)}
                               disabled={isBusy}
-                              className={`shrink-0 rounded p-1 transition-colors ${remark ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-slate-300 hover:text-slate-500 hover:bg-slate-100'} ${isFinal ? 'cursor-default' : ''}`}
+                              className={`shrink-0 rounded p-1 transition-colors ${remark ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-slate-300 hover:text-slate-500 hover:bg-slate-100'} ${isFinal || !canEdit ? 'cursor-default' : ''}`}
                               title={remark ? `মন্তব্য: ${remark}` : 'মন্তব্য যোগ করুন'}
                             >
                               <Icon size={13} d={IC.note} />
@@ -765,15 +787,19 @@ export const GenerateSalaryPage = () => {
                     <div className="inline-flex items-center justify-end gap-1">
                       {!isFinal ? (
                         <>
-                          <button type="button" onClick={() => handleSaveRow(sheet)} disabled={isBusy || !isRowEdited} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap disabled:opacity-50">
-                            <Icon d={IC.save} /><span>{LABELS.generatePage.saveRow}</span>
-                          </button>
-                          <button type="button" onClick={() => handleFinalizeRow(sheet)} disabled={isBusy} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-teal-600 rounded-md hover:bg-teal-700 whitespace-nowrap disabled:opacity-50">
-                            <Icon d={IC.check} /><span>{LABELS.generatePage.finalizeRow}</span>
-                          </button>
+                          {canEdit && (
+                            <button type="button" onClick={() => handleSaveRow(sheet)} disabled={isBusy || !isRowEdited} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap disabled:opacity-50">
+                              <Icon d={IC.save} /><span>{LABELS.generatePage.saveRow}</span>
+                            </button>
+                          )}
+                          {canEdit && (
+                            <button type="button" onClick={() => handleFinalizeRow(sheet)} disabled={isBusy} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-teal-600 rounded-md hover:bg-teal-700 whitespace-nowrap disabled:opacity-50">
+                              <Icon d={IC.check} /><span>{LABELS.generatePage.finalizeRow}</span>
+                            </button>
+                          )}
                         </>
                       ) : (
-                        <button type="button" onClick={() => handleRevertRow(sheet)} disabled={isBusy} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 whitespace-nowrap disabled:opacity-50">
+                        canEdit && <button type="button" onClick={() => handleRevertRow(sheet)} disabled={isBusy} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 whitespace-nowrap disabled:opacity-50">
                           <Icon d={IC.undo} /><span>{LABELS.generatePage.revertRow}</span>
                         </button>
                       )}
@@ -981,6 +1007,9 @@ export const GenerateSalaryPage = () => {
    YEAR MODAL
    ═══════════════════════════════════════════════════════════════ */
 const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_payroll, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll, 'edit');
   const [editYearId, setEditYearId] = useState(null);
   const [yearValue, setYearValue] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -1047,9 +1076,11 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
             <h4 className="text-sm font-bold text-slate-800">বছরসমূহ</h4>
             <p className="text-xs text-slate-500 mt-0.5">মোট {toBengaliDigits(years.length)} টি বছর</p>
           </div>
-          <button onClick={() => handleOpenForm()} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors">
-            <Icon d={IC.plus} /> নতুন বছর
-          </button>
+          {canAdd && (
+            <button onClick={() => handleOpenForm()} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors">
+              <Icon d={IC.plus} /> নতুন বছর
+            </button>
+          )}
         </div>
 
         {formOpen && (
@@ -1106,7 +1137,9 @@ const YearModal = ({ isOpen, onClose, years, selectedYearId, onSelectYear }) => 
                         <StatusPill active={y.IsActive} />
                       </td>
                       <td className="py-2 px-2.5 sm:py-2.5 sm:px-4">
-                        <RowActions onEdit={() => handleOpenForm(y)} onToggle={() => handleToggleStatus(y)} active={y.IsActive} />
+                        {canEdit && (
+                          <RowActions onEdit={() => handleOpenForm(y)} onToggle={() => handleToggleStatus(y)} active={y.IsActive} />
+                        )}
                       </td>
                     </tr>
                   );
@@ -1189,6 +1222,9 @@ const buildMonthName = (num, langs) =>
    MONTH MODAL — একক বা একসাথে ১২ মাস
    ═══════════════════════════════════════════════════════════════ */
 const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMonthId, onSelectYear, onSelectMonth }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_payroll, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll, 'edit');
   const [editMonthId, setEditMonthId] = useState(null);
   const [monthName, setMonthName] = useState('');
   const [monthValue, setMonthValue] = useState('');
@@ -1391,12 +1427,16 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
             <p className="text-xs text-slate-500 mt-0.5">{selectedYearId ? `মোট ${toBengaliDigits(months.length)} টি মাস` : 'আগে বছর সিলেক্ট করুন'}</p>
           </div>
           <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full sm:w-auto">
-            <button onClick={handleOpenBulk} disabled={!selectedYearId} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              <Icon d={IC.grid} /> একসাথে ১২ মাস
-            </button>
-            <button onClick={() => handleOpenForm()} disabled={!selectedYearId || usedValues.size >= 12} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              <Icon d={IC.plus} /> নতুন মাস
-            </button>
+            {canAdd && (
+              <button onClick={handleOpenBulk} disabled={!selectedYearId} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <Icon d={IC.grid} /> একসাথে ১২ মাস
+              </button>
+            )}
+            {canAdd && (
+              <button onClick={() => handleOpenForm()} disabled={!selectedYearId || usedValues.size >= 12} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <Icon d={IC.plus} /> নতুন মাস
+              </button>
+            )}
           </div>
         </div>
 
@@ -1544,7 +1584,7 @@ const MonthModal = ({ isOpen, onClose, years, months, selectedYearId, selectedMo
                         {selected && <span className="ml-2 text-[10px] font-medium text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">সিলেক্টেড</span>}
                       </td>
                       <td className="py-2 px-2.5 sm:py-2.5 sm:px-4"><StatusPill active={m.IsActive} /></td>
-                      <td className="py-2 px-2.5 sm:py-2.5 sm:px-4"><RowActions onEdit={() => handleOpenForm(m)} onToggle={() => handleToggleStatus(m)} active={m.IsActive} /></td>
+                      <td className="py-2 px-2.5 sm:py-2.5 sm:px-4">{canEdit && <RowActions onEdit={() => handleOpenForm(m)} onToggle={() => handleToggleStatus(m)} active={m.IsActive} />}</td>
                     </tr>
                   );
                 })}

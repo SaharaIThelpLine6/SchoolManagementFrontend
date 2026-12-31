@@ -25,7 +25,7 @@ import {
   useLazyDownloadUserImagesZipQuery,
 } from '../features/dashboard/dashboardQuerySlice';
 import { setFilteredStudent } from '../features/student/studentSlice';
-import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 import bnBijoy2Unicode from '../utils/conveter';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
@@ -69,6 +69,8 @@ const UserImage = ({ pageTitle }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const can = (type) => hasPermission(permissionsDataList.user_photo, type);
 
   const [previewImg, setPreviewImg] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -129,6 +131,9 @@ const UserImage = ({ pageTitle }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // আগের ছবি থাকলে সেটা বদলানো (edit), না থাকলে নতুন দেওয়া (insert)
+  const canSaveImage = (oldImage) => can(oldImage ? 'edit' : 'insert');
+
   const handleDeleteOpenModal = async (ImageID) => {
     console.log("Delete ImageID:", ImageID);
 
@@ -184,8 +189,8 @@ const UserImage = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row)} />
-          <DeleteButton onClick={() => handleDeleteOpenModal(row?.UserImage?.ImageID)} />
+          {canSaveImage(userImageSrc(row)) && <EditButton onClick={() => handleEditOpenModal(row)} />}
+          {can('delete') && <DeleteButton onClick={() => handleDeleteOpenModal(row?.UserImage?.ImageID)} />}
         </div>
       ),
     },
@@ -224,6 +229,10 @@ const UserImage = ({ pageTitle }) => {
 
   const onSubmit = async (data) => {
     const file = data.singleImage;
+    if (!canSaveImage(previewImg)) {
+      Swal.fire({ icon: 'warning', title: 'এই কাজের পারমিশন নেই' });
+      return;
+    }
     if (!data.ID) {
       Swal.fire({ icon: 'warning', title: 'ইউজার নির্বাচন করুন', text: 'ফিল্টার অথবা তালিকার এডিট বাটন থেকে ইউজার বেছে নিন।' });
       return;
@@ -401,7 +410,7 @@ const UserImage = ({ pageTitle }) => {
 
               <div className="flex p-4 flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-gray-200">
                 <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                  <ViewPermission permissionId={permissionsDataList.user_photo} permissionType="insert|edit">
+                  {canSaveImage(previewImg) && (
                     <Button
                       className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg w-full sm:w-auto flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg"
                       type="submit"
@@ -412,7 +421,7 @@ const UserImage = ({ pageTitle }) => {
                       {/* আগের ছবি থাকলে আপডেট, না থাকলে আপলোড */}
                       {previewImg ? 'আপডেট করুন' : translate('Upload')}
                     </Button>
-                  </ViewPermission>
+                  )}
 
                   <Button
                     className="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2.5 rounded-lg w-full sm:w-auto flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg"
@@ -439,6 +448,7 @@ const UserImage = ({ pageTitle }) => {
                     </FilterButton>
 
                     {/* New Download All Photos button */}
+                    {can('view') && (
                     <Button
                       onClick={handleDownloadAllPhotos}
                       disabled={isDownloading}
@@ -461,6 +471,7 @@ const UserImage = ({ pageTitle }) => {
                         </>
                       )}
                     </Button>
+                    )}
                   </div>
                 </div>
               </div>

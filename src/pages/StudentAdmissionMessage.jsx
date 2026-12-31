@@ -8,6 +8,8 @@ import { setPageName } from '../features/auth/authSlice';
 import { useGetStudentAdmissionMessageQuery } from '../features/settings/settingsQuerySlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 import Countdown from './userpanel/Countdown';
 import Button from '../components/Button/Button';
 import StudentAdmissionMessageCreate from './StudentAdmissionMessageCreate';
@@ -20,6 +22,10 @@ import Swal from 'sweetalert2';
 const StudentAdmissionMessage = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.student_admission, 'insert');
+  const canEdit = hasPermission(permissionsDataList.student_admission, 'edit');
+  const canDelete = hasPermission(permissionsDataList.student_admission, 'delete');
   const location = useLocation();
   const methods = useForm();
 
@@ -88,8 +94,8 @@ const StudentAdmissionMessage = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.ATID)} />
-          <DeleteButton onClick={() => handleDeleteOpenModal(row.ATID)} />
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.ATID)} />}
+          {canDelete && <DeleteButton onClick={() => handleDeleteOpenModal(row.ATID)} />}
         </div>
       ),
     },
@@ -165,7 +171,7 @@ const StudentAdmissionMessage = ({ pageTitle }) => {
         </div>
       ),
     },
-  ];
+  ].filter((column) => column.field !== 'action' || canEdit || canDelete);
 
   if (isLoading) return <Loading />;
 
@@ -209,7 +215,7 @@ const StudentAdmissionMessage = ({ pageTitle }) => {
               );
             })}
           </div>
-          <fieldset className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm w-full sm:max-w-[400px] mb-2">
+          {canAdd && <fieldset className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm w-full sm:max-w-[400px] mb-2">
             <legend className="text-gray-700 font-medium px-2 text-sm sm:text-base">
               নির্বাচন করুন
             </legend>
@@ -223,11 +229,13 @@ const StudentAdmissionMessage = ({ pageTitle }) => {
                 />
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
         </div>
-        <div className="">
-          <StudentAdmissionMessageCreate ClassType={ClassType} />
-        </div>
+        {canAdd && (
+          <div className="">
+            <StudentAdmissionMessageCreate ClassType={ClassType} />
+          </div>
+        )}
         {studentData.length > 0 ? (
           <SortableTable
             columns={columns}

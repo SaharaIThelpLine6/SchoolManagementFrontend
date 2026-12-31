@@ -10,7 +10,9 @@ import DefaultSelect from '../components/Forms/DefaultSelect';
 import SvgIcon from '../components/icons/SvgIcon';
 import Loading from '../components/Loading/Loading';
 import SortableTable from '../components/Tables/SortableTable';
+import { permissionsDataList } from '../Data/permissions';
 import { setPageName } from '../features/auth/authSlice';
+import { usePermission } from '../hooks/usePermission';
 import { useGetUsersOnlineRegInfoQuery } from '../features/student/studentQuerySlice';
 import bnBijoy2Unicode from '../utils/conveter';
 import useTranslate from '../utils/Translate';
@@ -22,6 +24,8 @@ const OnlineAdmissionTable = ({ pageTitle }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdmit = hasPermission(permissionsDataList.student_admission, 'insert');
   const methods = useForm({
     defaultValues: {
       pageSize: 10,
@@ -168,7 +172,7 @@ const OnlineAdmissionTable = ({ pageTitle }) => {
 
         return (
           <div className="flex justify-center items-center gap-2">
-            {row.Status === 0 ? (
+            {row.Status === 0 && canAdmit ? (
               <Button
                 onClick={() => handleEditStudent(row)}
                 className={buttonClass}

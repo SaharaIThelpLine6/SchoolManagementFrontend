@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import useTranslate from "../../../utils/Translate";
+import { permissionsDataList } from '../../../Data/permissions';
+import { usePermission } from '../../../hooks/usePermission';
 import DefaultInput from "../../../components/Forms/DefaultInput";
 import {
     useGetInstitutionInfoQuery,
@@ -119,6 +121,11 @@ export default function DataExportModel({ dataExport }) {
     ];
 
     const [selectedColumns, setSelectedColumns] = useState([]);
+
+    const { hasPermission } = usePermission();
+    const canInsert = hasPermission(permissionsDataList.student_report, 'insert');
+    const canEdit = hasPermission(permissionsDataList.student_report, 'edit');
+    const canDelete = hasPermission(permissionsDataList.student_report, 'delete');
 
     const {
         data: templatesData,
@@ -753,7 +760,7 @@ export default function DataExportModel({ dataExport }) {
                                         {translate("Refresh")}
                                     </button>
 
-                                    {reports.length > 0 && (
+                                    {canDelete && reports.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={handleClearAllReports}
@@ -781,18 +788,20 @@ export default function DataExportModel({ dataExport }) {
                                     </button>
                                 )}
 
-                                <button
-                                    type="submit"
-                                    disabled={isSaving}
-                                    className={`inline-flex items-center justify-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg text-white border shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${isEditMode
-                                        ? "bg-amber-500 hover:bg-amber-600 border-amber-500 hover:border-amber-600"
-                                        : "bg-emerald-500 hover:bg-emerald-600 border-emerald-500 hover:border-emerald-600"
-                                        }`}
-                                >
-                                    {isSaving
-                                        ? (isEditMode ? translate("Updating...") : translate("Saving..."))
-                                        : (isEditMode ? translate("Update") : translate("Save"))}
-                                </button>
+                                {(isEditMode ? canEdit : canInsert) && (
+                                  <button
+                                      type="submit"
+                                      disabled={isSaving}
+                                      className={`inline-flex items-center justify-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg text-white border shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${isEditMode
+                                          ? "bg-amber-500 hover:bg-amber-600 border-amber-500 hover:border-amber-600"
+                                          : "bg-emerald-500 hover:bg-emerald-600 border-emerald-500 hover:border-emerald-600"
+                                          }`}
+                                  >
+                                      {isSaving
+                                          ? (isEditMode ? translate("Updating...") : translate("Saving..."))
+                                          : (isEditMode ? translate("Update") : translate("Save"))}
+                                  </button>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -850,36 +859,40 @@ export default function DataExportModel({ dataExport }) {
                                             </div>
 
                                             <div className="absolute right-0 flex items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleEditReport(templateKey)}
-                                                    disabled={isDeleting || isCurrentlyEditing}
-                                                    className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${isCurrentlyEditing
-                                                        ? "bg-amber-50 text-amber-600 border-amber-300"
-                                                        : "bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100 hover:border-blue-300"
-                                                        }`}
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                                    </svg>
-                                                    {isCurrentlyEditing ? translate("Editing...") : translate("Edit")}
-                                                </button>
+                                                {canEdit && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => handleEditReport(templateKey)}
+                                                      disabled={isDeleting || isCurrentlyEditing}
+                                                      className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${isCurrentlyEditing
+                                                          ? "bg-amber-50 text-amber-600 border-amber-300"
+                                                          : "bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100 hover:border-blue-300"
+                                                          }`}
+                                                  >
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                      </svg>
+                                                      {isCurrentlyEditing ? translate("Editing...") : translate("Edit")}
+                                                  </button>
+                                                )}
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveReport(templateKey)}
-                                                    disabled={isDeleting}
-                                                    className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 hover:border-red-300 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                                                        <line x1="14" y1="11" x2="14" y2="17"></line>
-                                                    </svg>
-                                                    {translate("Delete")}
-                                                </button>
+                                                {canDelete && (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => handleRemoveReport(templateKey)}
+                                                      disabled={isDeleting}
+                                                      className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 hover:border-red-300 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                  >
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                          <polyline points="3 6 5 6 21 6"></polyline>
+                                                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                          <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                          <line x1="14" y1="11" x2="14" y2="17"></line>
+                                                      </svg>
+                                                      {translate("Delete")}
+                                                  </button>
+                                                )}
                                             </div>
                                         </div>
 

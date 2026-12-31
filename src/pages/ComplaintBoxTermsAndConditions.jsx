@@ -5,6 +5,8 @@ import DefaultPagination from '../components/Pagination/DefaultPagination';
 import SortableTable from '../components/Tables/SortableTable';
 import { setPageName } from '../features/auth/authSlice';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 import { useCallback } from 'react';
 import Swal from 'sweetalert2';
@@ -23,6 +25,10 @@ const PAGE_SIZE = 10;
 const ComplaintBoxTermsAndConditions = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.complaint_box, 'insert');
+  const canEdit = hasPermission(permissionsDataList.complaint_box, 'edit');
+  const canDelete = hasPermission(permissionsDataList.complaint_box, 'delete');
 
   const {
     data: responseData,
@@ -110,8 +116,8 @@ const ComplaintBoxTermsAndConditions = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <DeleteButton onClick={() => handleDelete(row.SCNID)} />
-          <EditButton onClick={() => handleEditOpenModal(row.SCNID)} />
+          {canDelete && <DeleteButton onClick={() => handleDelete(row.SCNID)} />}
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.SCNID)} />}
         </div>
       ),
     },
@@ -121,7 +127,7 @@ const ComplaintBoxTermsAndConditions = ({ pageTitle }) => {
       render: (row) => <p>{row.Details}</p>,
       hozAlign: 'center',
     },
-  ];
+  ].filter((column) => column.field !== 'ID' || canEdit || canDelete);
 
   // ✅ Loading / Error / Empty states
   if (isLoading) return <Loading />;
@@ -141,7 +147,7 @@ const ComplaintBoxTermsAndConditions = ({ pageTitle }) => {
             {translate('Complaint Box Terms and Conditions')}
           </h3>
 
-          <Button onClick={handleCreateOpenForm}>{translate('Create')}</Button>
+          {canAdd && <Button onClick={handleCreateOpenForm}>{translate('Create')}</Button>}
         </div>
         {studentData.length > 0 ? (
           <>

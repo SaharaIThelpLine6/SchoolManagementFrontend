@@ -7,6 +7,8 @@ import SortableTable from '../components/Tables/SortableTable';
 import { setPageName } from '../features/auth/authSlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 import { useForm, useWatch } from 'react-hook-form';
 import Button from '../components/Button/Button';
@@ -24,6 +26,10 @@ const ClassVideo = ({ pageTitle }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.class_video, 'insert');
+  const canEdit = hasPermission(permissionsDataList.class_video, 'edit');
+  const canDelete = hasPermission(permissionsDataList.class_video, 'delete');
   const method = useForm();
   const { control } = method;
 
@@ -153,12 +159,12 @@ const ClassVideo = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.ID)} />
-          <DeleteButton onClick={() => handleDelete(row.ID)} />
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.ID)} />}
+          {canDelete && <DeleteButton onClick={() => handleDelete(row.ID)} />}
         </div>
       ),
     },
-  ];
+  ].filter((column) => column.field !== 'ID' || canEdit || canDelete);
 
   return (
     <div className="font-default bg-white p-6 md:p-4 rounded-xl shadow-lg">
@@ -167,9 +173,11 @@ const ClassVideo = ({ pageTitle }) => {
           <h3 className="font-default text-[20px] font-bold">
             {translate('Class Video')}
           </h3>
-          <Button onClick={() => handleOpenModal()}>
-            {translate('Create')}
-          </Button>
+          {canAdd && (
+            <Button onClick={() => handleOpenModal()}>
+              {translate('Create')}
+            </Button>
+          )}
         </div>
 
         <SortableTable

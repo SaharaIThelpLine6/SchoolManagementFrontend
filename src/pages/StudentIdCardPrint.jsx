@@ -14,7 +14,7 @@ import {
   useGetStudentBySearchQuery,
   usePostChnageStudentGroupMutation,
 } from '../features/student/studentQuerySlice';
-import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 import useTranslate from '../utils/Translate';
 import { setPrintableStudentList } from '../features/student/studentSlice';
 import { showModal } from '../utils/ModalControlar';
@@ -40,6 +40,9 @@ const READY_TEMPLATES = kindOf('student').ready;
 
 const StudentIdCardPrint = ({ pageTitle }) => {
   const navigate = useNavigate()
+  const { hasPermission } = usePermission();
+  const canAddTemplate = hasPermission(permissionsDataList.student_id_card, 'insert');
+  const canSetTemplate = ['edit', 'delete'].some((type) => hasPermission(permissionsDataList.student_id_card, type));
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -483,7 +486,7 @@ const StudentIdCardPrint = ({ pageTitle }) => {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {/* সব ডিজাইন এখন নিচের তালিকায় আছে, তাই বোতামটা লুকানো; 1189-এর আলাদা প্রিন্টারের জন্য শুধু সেখানে থাকে */}
-            {institutionInfo?.InstitutionCode == 1189 && (
+            {canAddTemplate && institutionInfo?.InstitutionCode == 1189 && (
               <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/40 bg-white/15 px-4 py-2 text-[14px] font-bold text-white transition hover:bg-white/25" onClick={handleIdCardModal}>
                 <SvgIcon name={"TbPlus"} /> {translate("Add Design")}
               </button>
@@ -491,15 +494,17 @@ const StudentIdCardPrint = ({ pageTitle }) => {
             <span className="whitespace-nowrap rounded-lg bg-white/15 px-3 py-2 text-[14px] text-white">
               বাছাই <b className="text-[17px]">{bn(selectedRows.length)}</b> জন
             </span>
-            <button
-              type="button"
-              onClick={() => setEditingTemplate({ isNew: true, name: '', options: (cardTemplate || READY_TEMPLATES[0]).options })}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
-            >
-              <FiPlus size={17} /> নতুন টেমপ্লেট
-            </button>
+            {canAddTemplate && (
+              <button
+                type="button"
+                onClick={() => setEditingTemplate({ isNew: true, name: '', options: (cardTemplate || READY_TEMPLATES[0]).options })}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
+              >
+                <FiPlus size={17} /> নতুন টেমপ্লেট
+              </button>
+            )}
             {/* তৈরি ডিজাইন বদলানো যায় না, তাই সেটিং শুধু নিজের সেভ করা টেমপ্লেটে */}
-            {cardTemplate?.TemplateID && (
+            {(canAddTemplate || canSetTemplate) && cardTemplate?.TemplateID && (
               <button
                 type="button"
                 onClick={() => setEditingTemplate(cardTemplate)}
@@ -1346,16 +1351,11 @@ const StudentIdCardPrint = ({ pageTitle }) => {
               />
 
               <div className="pt-6 w-full">
-                <ViewPermission
-                  permissionId={permissionsDataList.student_group_setting}
-                  permissionType="insert"
-                >
-                  {cardTemplate ? (
-                    <PrintButton type="submit" count={selectedRows.length} printing={printing} disabled={printing} />
-                  ) : (
-                    <Button type="submit" className="w-full md:w-auto">{translate('Preview')}</Button>
-                  )}
-                </ViewPermission>
+                {!hasPermission(permissionsDataList.student_id_card, 'view') ? null : cardTemplate ? (
+                  <PrintButton type="submit" count={selectedRows.length} printing={printing} disabled={printing} />
+                ) : (
+                  <Button type="submit" className="w-full md:w-auto">{translate('Preview')}</Button>
+                )}
               </div>
 
 

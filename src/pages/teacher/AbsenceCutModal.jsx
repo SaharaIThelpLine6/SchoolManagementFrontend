@@ -9,6 +9,8 @@ import {
   useApplyAbsenceCutMutation,
   useSaveSalaryMonthRangeMutation,
 } from '../../features/teachers/teachersSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const inputCls =
   'h-9 px-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none';
@@ -47,6 +49,8 @@ export const MonthRangeForm = ({ monthId, range, onDone, onCancel }) => {
 MonthRangeForm.propTypes = { monthId: PropTypes.number, range: PropTypes.object, onDone: PropTypes.func, onCancel: PropTypes.func };
 
 export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, onOpenSettings, onApplied }) => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll, 'edit');
   const { data, error, isFetching } = useGetAbsenceCutQuery(
     { YearID: yearId, MonthID: monthId },
     { skip: !isOpen || !yearId || !monthId, refetchOnMountOrArgChange: true }
@@ -120,9 +124,11 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
           </p>
           <div className="flex gap-2">
             <button type="button" className={plainBtn} onClick={onClose} disabled={applying}>বাতিল</button>
-            <button type="button" className={primaryBtn} onClick={apply} disabled={!ready || isFetching || applying || hasBad || chosen.length === 0}>
-              {applying ? 'বসানো হচ্ছে…' : `${toBn(chosen.length)} জনের শিটে বসান`}
-            </button>
+            {canEdit && (
+              <button type="button" className={primaryBtn} onClick={apply} disabled={!ready || isFetching || applying || hasBad || chosen.length === 0}>
+                {applying ? 'বসানো হচ্ছে…' : `${toBn(chosen.length)} জনের শিটে বসান`}
+              </button>
+            )}
           </div>
         </div>
       }
@@ -132,7 +138,7 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
       {!isFetching && error && (
         <div className="space-y-3 py-8 text-center">
           <p className="text-sm text-rose-600">{error?.data?.error || 'হাজিরা আনতে সমস্যা হয়েছে'}</p>
-          {error?.data?.needsSetting && <button type="button" className={primaryBtn} onClick={onOpenSettings}>বেতন সেটিং খুলুন</button>}
+          {canEdit && error?.data?.needsSetting && <button type="button" className={primaryBtn} onClick={onOpenSettings}>বেতন সেটিং খুলুন</button>}
         </div>
       )}
 
@@ -141,7 +147,9 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             এই মাস কোন তারিখে শুরু ও শেষ তা নিজে থেকে বোঝা যাচ্ছে না (আরবি মাস বা দুই বছরের অর্থ বছর)। একবার লিখে দিন, পরে আর লাগবে না।
           </p>
-          <MonthRangeForm monthId={monthId} onDone={() => {}} />
+          {canEdit && (
+            <MonthRangeForm monthId={monthId} onDone={() => {}} />
+          )}
         </div>
       )}
 
@@ -152,7 +160,9 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
           ) : (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700">
               <span><b>{bnDate(info.range.StartDate)}</b> থেকে <b>{bnDate(info.range.EndDate)}</b> ({toBn(info.monthDays)} দিন)</span>
-              <button type="button" className="text-xs font-semibold text-indigo-700 underline underline-offset-2" onClick={() => setEditRange(true)}>তারিখ বদলান</button>
+              {canEdit && (
+                <button type="button" className="text-xs font-semibold text-indigo-700 underline underline-offset-2" onClick={() => setEditRange(true)}>তারিখ বদলান</button>
+              )}
               <span>খাত: <b>{info.head.HeadName}</b></span>
               {info.holidays.length > 0 && <span>বন্ধ: {info.holidays.map((h) => h.Title).join(', ')}</span>}
             </div>
@@ -180,6 +190,7 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
                       <input
                         type="checkbox"
                         aria-label="সব বাছুন"
+                        disabled={!canEdit}
                         checked={allPicked}
                         onChange={(e) => setPicked(Object.fromEntries(drafts.map((r) => [r.SheetID, e.target.checked])))}
                       />
@@ -204,7 +215,7 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
                           <input
                             type="checkbox"
                             aria-label={`${r.UserName} বাছুন`}
-                            disabled={locked}
+                            disabled={locked || !canEdit}
                             checked={Boolean(picked[r.SheetID])}
                             onChange={(e) => setPicked((p) => ({ ...p, [r.SheetID]: e.target.checked }))}
                           />
@@ -248,7 +259,7 @@ export const AbsenceCutModal = ({ isOpen, onClose, yearId, monthId, monthLabel, 
                             max={info.monthDays}
                             step="0.5"
                             aria-label={`${r.UserName} কর্তনের দিন`}
-                            disabled={off}
+                            disabled={off || !canEdit}
                             value={days[r.SheetID] ?? ''}
                             onChange={(e) => setDays((d) => ({ ...d, [r.SheetID]: e.target.value }))}
                             className={`${inputCls} w-20 text-center disabled:bg-slate-100 ${!off && badDays(r) ? 'border-red-500' : ''}`}

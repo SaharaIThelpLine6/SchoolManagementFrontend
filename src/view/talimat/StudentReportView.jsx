@@ -12,11 +12,15 @@ import {
 } from '../../features/talimat/talimatQuerySlice';
 import { hideModal } from '../../utils/ModalControlar';
 import useTranslate from '../../utils/Translate';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 import { formatToDDMMYYYY } from '../../utils/dateFormat';
 
 const StudentReportView = ({ id }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.complaint_box, 'edit');
   const methods = useForm();
   const { watch } = methods;
   const solutionDescription = watch('solutionDescription');
@@ -168,7 +172,7 @@ console.log(data, 'data');
         )}
 
         {/* Solution Input */}
-        {Number(reportData?.SeeUnSee) !== 1 && (
+        {canEdit && Number(reportData?.SeeUnSee) !== 1 && (
           <div className="mt-6">
             <p className="text-sm font-semibold mb-2 flex items-center gap-2 text-gray-700">
               <span className="text-base">🛠️</span>

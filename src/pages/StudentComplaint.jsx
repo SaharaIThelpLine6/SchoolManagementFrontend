@@ -13,6 +13,8 @@ import {
 } from '../features/talimat/talimatQuerySlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
@@ -20,6 +22,8 @@ const StudentComplaint = ({ pageTitle }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.complaint_box, 'edit');
   const [status, setStatus] = useState(0);
   const ref = useRef(null);
 
@@ -254,7 +258,7 @@ const StudentComplaint = ({ pageTitle }) => {
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
           <div className="w-48">
-            {Number(row.SeeUnSee) !== 1 && (
+            {canEdit && Number(row.SeeUnSee) !== 1 && (
               <StatusSelect
                 value={Number(row.SeeUnSee)}
                 onChange={setStatus}
@@ -270,7 +274,7 @@ const StudentComplaint = ({ pageTitle }) => {
             onClick={() => handleOpenModal(row.SCID)}
           >
             <SvgIcon name="FaEye" size={18} />
-            {Number(row.SeeUnSee) === 1 ? 'দেখুন' : 'সমাধান'}
+            {Number(row.SeeUnSee) === 1 || !canEdit ? 'দেখুন' : 'সমাধান'}
           </button>
         </div>
       ),

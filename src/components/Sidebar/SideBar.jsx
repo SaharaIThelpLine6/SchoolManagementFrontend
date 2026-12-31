@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { NavLink, useLocation } from 'react-router-dom';
-import { permissionsDataList } from '../../Data/permissions';
 import { useGetAllUserPermissionsQuery } from '../../features/permission/permissionSlice';
+import { canAccess } from '../../utils/permissionUtils';
 import useTranslate from '../../utils/Translate';
 import Loading from '../Loading/Loading';
 import SvgIcon from '../icons/SvgIcon';
@@ -23,12 +23,6 @@ const SideBar = () => {
   const { user } = useSelector((state) => state.auth);
   const permissionType = user?.permissionType;
 
-  const checkPaymentRoute = () => {
-    if (permissionType === 1) {
-      return true;
-    }
-    return false;
-  };
   const {
     data: permissions,
     isLoading,
@@ -38,254 +32,13 @@ const SideBar = () => {
     refetchOnMountOrArgChange: true,
   });
 
-  const hasPermission = (...permissionIds) => {
-    if (!permissionIds.length || !permissions?.data) return false;
-    return permissionIds.some((permissionId) => {
-      const perm = permissions.data.find(
-        (p) => p.PermissionListID === permissionId
-      );
-      return (
-        perm?.PermissionView === true ||
-        perm?.PermissionInsert === true ||
-        perm?.PermissionEdit === true ||
-        perm?.PermissionDelete === true
-      );
-    });
-  };
-
   const filteredMenuData = useMemo(() => {
     if (!permissions?.data || !user) return []; // Check permissions.data instead of permissions
 
     return menuData
       .map((menu) => {
         if (Array.isArray(menu.subMenu)) {
-          const filteredSubMenu = menu.subMenu.filter((subItem) => {
-            /**
-             * Main Route
-             * General Information
-             * Complete
-             */
-            if (subItem.name === 'New User') {
-              return hasPermission(permissionsDataList.user_entry);
-            }
-            if (subItem.name === 'User Reports') {
-              return hasPermission(permissionsDataList.user_report);
-            }
-            if (subItem.name === 'SMS') {
-              return hasPermission(permissionsDataList.sms);
-            }
-            if (subItem.name === 'All Madrasah') {
-              return typeof permissionType === 'number' && permissionType <= 4;
-            }
-            if (
-              subItem.name === 'Attendance Device' ||
-              subItem.name === 'Device User' ||
-              subItem.name === 'Device Time Settings' ||
-              subItem.name === 'Attendance SMS' ||
-              subItem.name === 'Manual Attendance' ||
-              subItem.name === 'Live Attendance' ||
-              subItem.name === 'Attendance Report'
-            ) {
-              return hasPermission(permissionsDataList.settings);
-            }
-            // পারমিশন ব্যবস্থাপনা: শুধু অ্যাডমিন (১-৫), backend-এও একই নিয়ম
-            if (subItem.name === 'Permission Management') {
-              return typeof permissionType === 'number' && permissionType <= 5;
-            }
-            // শিক্ষকের আইডি কার্ড: শুধু অ্যাডমিন (১-৫), সাধারণ Users পাবে না
-            if (subItem.name === 'Teacher ID Card') {
-              return typeof permissionType === 'number' && permissionType <= 5;
-            }
-            if (subItem.name === 'RFID Card') {
-              return typeof permissionType === 'number' && permissionType <= 4;
-            }
-            if (subItem.name === 'Institution Information') {
-              return hasPermission(permissionsDataList.institute_info);
-            }
-            if (subItem.name === 'Month Name') {
-              return hasPermission(permissionsDataList.month_name);
-            }
-            if (subItem.name === 'User Image') {
-              return hasPermission(permissionsDataList.user_photo);
-            }
-            /**
-             * Main Route
-             * Student
-             */
-            if (subItem.name === 'Session') {
-              return hasPermission(permissionsDataList.academic_year);
-            }
-            if (subItem.name === 'Class') {
-              return hasPermission(permissionsDataList.class);
-            }
-            if (subItem.name === 'Class & Sub Class List') {
-              return hasPermission(permissionsDataList.class);
-            }
-            if (subItem.name === 'Sub Class') {
-              return hasPermission(permissionsDataList.sub_class);
-            }
-            if (subItem.name === 'Students Admission') {
-              return hasPermission(permissionsDataList.student_admission);
-            }
-            if (subItem.name === 'English & Arobi Name') {
-              return hasPermission(
-                permissionsDataList.english_name_entry ||
-                permissionsDataList.arabic_name_entry
-              );
-            }
-            if (subItem.name === 'Book') {
-              return hasPermission(permissionsDataList.kitab_entry);
-            }
-            if (subItem.name === 'Group Distribution') {
-              return hasPermission(permissionsDataList.student_group_setting);
-            }
-            if (subItem.name === 'Data Export') {
-              return hasPermission(permissionsDataList.user_report);
-            }
-            if (subItem.name === 'Certificate of Attestation') {
-              return hasPermission(permissionsDataList.certificate);
-            }
-            if (subItem.name === 'Students Report') {
-              return hasPermission(permissionsDataList.student_report);
-            }
-            if (subItem.name === 'Online Admission') {
-              return hasPermission(permissionsDataList.student_admission);
-            }
-            if (subItem.name === 'Student ID Card') {
-              return hasPermission(permissionsDataList.student_id_card);
-            }
-            if (subItem.name === 'Class Routine') {
-              return hasPermission(permissionsDataList.class);
-            }
-            /**
-             * Main Route
-             * Exam
-             */
-            if (subItem.name === 'Exam') {
-              return hasPermission(permissionsDataList.exam_name);
-            }
-            if (subItem.name === 'Exam Fee Determine') {
-              return hasPermission(permissionsDataList.exam_fee_setting);
-            }
-            if (subItem.name === 'Exam Condition') {
-              return hasPermission(permissionsDataList.exam_condition);
-            }
-
-            // if (subItem.name === 'List of Candidates') {
-            //   return hasPermission(permissionsDataList.exam_list_generation);
-            // }
-            if (subItem.name === 'Exam Group Select') {
-              return hasPermission(permissionsDataList.exam_list_generation);
-            }
-            if (subItem.name === 'Talent Condition') {
-              return hasPermission(permissionsDataList.merit_condition);
-            }
-
-            if (subItem.name === 'Exam Admit Card') {
-              return hasPermission(permissionsDataList.admit_card);
-            }
-            if (subItem.name === 'Exam Routing Create') {
-              return hasPermission(permissionsDataList.routine_with_signature);
-            }
-            if (subItem.name === 'Setup Exam Room') {
-              return hasPermission(permissionsDataList.routine_with_signature);
-            }
-
-            /**
-             * Main Route
-             * Result
-             */
-            if (subItem.name === 'Result Entry & Publish') {
-              return hasPermission(permissionsDataList.result_entry);
-            }
-            if (subItem.name === 'Average V: Report') {
-              return hasPermission(permissionsDataList.result_report);
-            }
-
-            /**
-             * Main Route
-             * Darul Ikama
-             */
-            if (subItem.name === 'Character Report') {
-              return hasPermission(permissionsDataList.certificate);
-            }
-            if (subItem.name === 'Gate pass and leave') {
-              return hasPermission(permissionsDataList.gate_pass_leave);
-            }
-            /**
-             * Main Route
-             * Accounting
-             */
-            if (subItem.name === 'Deposit Costs') {
-              return hasPermission(permissionsDataList.income_expense);
-            }
-            if (subItem.name === 'Deposit Costs Report') {
-              return hasPermission(permissionsDataList.income_expense_report);
-            }
-            if (subItem.name === 'Fee Setting') {
-              return hasPermission(permissionsDataList.fee_setting);
-            }
-            if (subItem.name === 'Student Fee Collection') {
-              return hasPermission(permissionsDataList.collect_student_fee);
-            }
-            if (subItem.name === 'Dues List') {
-              return hasPermission(permissionsDataList.due_list);
-            }
-            if (subItem.name === 'Monthly Dues') {
-              return hasPermission(permissionsDataList.monthly_due_list);
-            }
-            if (subItem.name === 'Fee Collection Report') {
-              return hasPermission(permissionsDataList.transaction_report);
-            }
-            if (subItem.name === 'Balance Transfer') {
-              return hasPermission(permissionsDataList.balance_transfer);
-            }
-            if (subItem.name === 'Delete Edit Record') {
-              return hasPermission(permissionsDataList.user_transaction);
-            }
-            /**
-             * Main Route
-             * Accounting
-             */
-            if (subItem.name === 'Teacher Info') {
-              return hasPermission(permissionsDataList.teacher_info);
-            }
-            if (subItem.name === 'Pay-role Heading') {
-              return hasPermission(permissionsDataList.teacher_payroll);
-            }
-            if (subItem.name === 'Pay-role Name') {
-              return hasPermission(permissionsDataList.teacher_payroll_name);
-            }
-            if (subItem.name === 'Students Report') {
-              return hasPermission(permissionsDataList.teacher_report);
-            }
-            if (subItem.name === 'Designation') {
-              return hasPermission(permissionsDataList.teacher_designation);
-            }
-
-            if (subItem.name === 'Exam Report') {
-              return hasPermission(permissionsDataList.exam_report);
-            }
-
-            if (subItem.name === 'Point Result Entry') {
-              return hasPermission(permissionsDataList.result_entry);
-            }
-
-            if (subItem.name === 'Point Based Mark Sheet') {
-              return hasPermission(permissionsDataList.marksheet);
-            }
-            if (subItem.name === 'Teacher Subject Assign') {
-              return hasPermission(permissionsDataList.result_teacher_subject_asign);
-            }
-
-            // Payment
-
-            if (subItem.name === 'Maddrasah Payment Info') {
-              return checkPaymentRoute();
-            }
-
-            return true; // Default allow
-          });
+          const filteredSubMenu = menu.subMenu.filter((subItem) => canAccess(subItem, permissions.data, permissionType));
 
           return { ...menu, subMenu: filteredSubMenu };
         }

@@ -31,6 +31,8 @@ import {
   useGetFundNamesQuery,
   useGetSubLedgerQuery,
 } from '../../features/feeCollection/feeCollectionSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 /* ------------------------------------------------------------------ */
 /*  Backend row → frontend shape                                      */
@@ -53,7 +55,7 @@ const mapHead = (h) => ({
 /* ------------------------------------------------------------------ */
 /*  Sortable row                                                      */
 /* ------------------------------------------------------------------ */
-const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
+const SortableHeadRow = ({ head, canEdit, isToggling, onToggle, onEdit, LABELS }) => {
   const {
     attributes,
     listeners,
@@ -61,7 +63,7 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: head.headId });
+  } = useSortable({ id: head.headId, disabled: !canEdit });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -80,32 +82,34 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
     >
       {/* Drag handle */}
       <td className="py-3 px-2 w-10">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-1 rounded"
-          aria-label="Drag to reorder"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {canEdit && (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-1 rounded"
+            aria-label="Drag to reorder"
           >
-            <circle cx="9" cy="12" r="1" />
-            <circle cx="9" cy="5" r="1" />
-            <circle cx="9" cy="19" r="1" />
-            <circle cx="15" cy="12" r="1" />
-            <circle cx="15" cy="5" r="1" />
-            <circle cx="15" cy="19" r="1" />
-          </svg>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="9" cy="12" r="1" />
+              <circle cx="9" cy="5" r="1" />
+              <circle cx="9" cy="19" r="1" />
+              <circle cx="15" cy="12" r="1" />
+              <circle cx="15" cy="5" r="1" />
+              <circle cx="15" cy="19" r="1" />
+            </svg>
+          </button>
+        )}
       </td>
 
       {/* Sort order */}
@@ -153,7 +157,7 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
             aria-checked={head.isActive}
             aria-label={`${head.headName} ${LABELS.headsPage.colStatus}`}
             onClick={() => onToggle(head)}
-            disabled={isToggling}
+            disabled={isToggling || !canEdit}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-60 ${head.isActive ? 'bg-teal-600' : 'bg-slate-300'
               }`}
           >
@@ -170,27 +174,29 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
 
       {/* Actions */}
       <td className="py-3 px-4 text-right">
-        <button
-          type="button"
-          onClick={() => onEdit(head)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-colors whitespace-nowrap shrink-0"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(head)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-colors whitespace-nowrap shrink-0"
           >
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
-          </svg>
-          <span>{LABELS.common.edit}</span>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+            </svg>
+            <span>{LABELS.common.edit}</span>
+          </button>
+        )}
       </td>
     </tr>
   );
@@ -200,6 +206,9 @@ const SortableHeadRow = ({ head, isToggling, onToggle, onEdit, LABELS }) => {
 /*  Main page                                                         */
 /* ------------------------------------------------------------------ */
 export const SalaryHeadsPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_payroll_heading, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_payroll_heading, 'edit');
   /* ---------- Queries ---------- */
   const {
     data: res,
@@ -485,28 +494,30 @@ export const SalaryHeadsPage = () => {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={openAddModal}
-              disabled={isSaving}
-              className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-bold text-indigo-700 shadow transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            {canAdd && (
+              <button
+                type="button"
+                onClick={openAddModal}
+                disabled={isSaving}
+                className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-bold text-indigo-700 shadow transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <path d="M12 5v14" />
-                <path d="M5 12h14" />
-              </svg>
-              <span>{LABELS.headsPage.addButton}</span>
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+                <span>{LABELS.headsPage.addButton}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -603,6 +614,7 @@ export const SalaryHeadsPage = () => {
                     key={head.headId}
                     head={head}
                     isToggling={isToggling}
+                    canEdit={canEdit}
                     onToggle={handleToggleClick}
                     onEdit={openEditModal}
                     LABELS={LABELS}

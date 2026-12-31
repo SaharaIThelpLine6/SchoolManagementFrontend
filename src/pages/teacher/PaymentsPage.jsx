@@ -46,6 +46,8 @@ import {
   useGetGeneralLedgersByCAIDQuery,
   useGetSubLedgersByGLIDQuery,
 } from '../../features/feeCollection/feeCollectionSlice';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 /* ---------------- Icon ---------------- */
 const Icon = ({ d, size = 14, className = '' }) => (
@@ -84,6 +86,10 @@ const yearValueOf = (y) => y?.YearValue ?? y?.yearValue ?? y?.Year ?? '';
 
 /* ============================================================================ */
 export const PaymentsPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_salary, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_salary, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_salary, 'delete');
   /* ---------------- UI States ---------------- */
   const [isModalOpen, setIsModalOpen] = useState(false);
   // ✅ স্লিপের কাগজের সেটিংস — পেজ থেকেই (localStorage এ সেভ হয়, স্লিপ খুললে সেটাই পড়ে)
@@ -513,12 +519,14 @@ export const PaymentsPage = () => {
               <circle cx="12" cy="12" r="3" />
             </svg>
           </button>
-          <button
-            onClick={openModal}
-            className="bg-white text-indigo-700 px-3 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm shadow hover:bg-slate-50 transition whitespace-nowrap"
-          >
-            + নতুন পেমেন্ট
-          </button>
+          {canAdd && (
+            <button
+              onClick={openModal}
+              className="bg-white text-indigo-700 px-3 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm shadow hover:bg-slate-50 transition whitespace-nowrap"
+            >
+              + নতুন পেমেন্ট
+            </button>
+          )}
         </div>
       </div>
 
@@ -628,14 +636,16 @@ export const PaymentsPage = () => {
                 <thead className="bg-slate-50 text-slate-600 border-b">
                   <tr>
                     <th className="py-2 pl-2 sm:pl-3 w-8">
-                      <input
-                        type="checkbox"
-                        checked={allPendingSelected}
-                        disabled={pendingOnPage.length === 0}
-                        onChange={toggleSelectAll}
-                        title="এই পেজের সব অপেক্ষমাণ পেমেন্ট নির্বাচন"
-                        className="h-4 w-4 accent-emerald-600 disabled:opacity-30"
-                      />
+                      {canEdit && (
+                        <input
+                          type="checkbox"
+                          checked={allPendingSelected}
+                          disabled={pendingOnPage.length === 0}
+                          onChange={toggleSelectAll}
+                          title="এই পেজের সব অপেক্ষমাণ পেমেন্ট নির্বাচন"
+                          className="h-4 w-4 accent-emerald-600 disabled:opacity-30"
+                        />
+                      )}
                     </th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">তারিখ</th>
                     <th className="py-2 px-2 sm:py-2.5 sm:px-3 font-semibold whitespace-nowrap">রিসিপ্ট</th>
@@ -663,7 +673,7 @@ export const PaymentsPage = () => {
                         title="বিস্তারিত দেখতে ক্লিক করুন"
                       >
                         <td className="py-2 pl-2 sm:pl-3" onClick={(e) => e.stopPropagation()}>
-                          {state === 'PENDING' && (
+                          {canEdit && state === 'PENDING' && (
                             <input
                               type="checkbox"
                               checked={selectedIds.has(p.paymentId)}
@@ -724,78 +734,84 @@ export const PaymentsPage = () => {
                             {state === 'PENDING' && (
                               <>
                                 {/* Edit */}
-                                <button
-                                  onClick={stop(() => setEditPayment(p))}
-                                  disabled={actionBusy}
-                                  title="এডিট"
-                                  className="group p-2 text-slate-600 bg-slate-50 rounded-lg
-            border border-slate-200
-            hover:bg-slate-700 hover:text-white hover:border-slate-700
-            hover:shadow-md hover:shadow-slate-200
-            hover:-translate-y-0.5 active:scale-95
-            disabled:opacity-50 disabled:cursor-not-allowed
-            transition-all duration-200 ease-out"
-                                >
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M12 20h9" />
-                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
-                                  </svg>
-                                </button>
+                                {canEdit && (
+                                  <button
+                                    onClick={stop(() => setEditPayment(p))}
+                                    disabled={actionBusy}
+                                    title="এডিট"
+                                    className="group p-2 text-slate-600 bg-slate-50 rounded-lg
+              border border-slate-200
+              hover:bg-slate-700 hover:text-white hover:border-slate-700
+              hover:shadow-md hover:shadow-slate-200
+              hover:-translate-y-0.5 active:scale-95
+              disabled:opacity-50 disabled:cursor-not-allowed
+              transition-all duration-200 ease-out"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                      viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M12 20h9" />
+                                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                    </svg>
+                                  </button>
+                                )}
 
                                 {/* Delete */}
-                                <button
-                                  onClick={stop(() => setDeleteTarget(p))}
-                                  disabled={actionBusy}
-                                  title="ডিলিট"
-                                  className="group p-2 text-red-600 bg-red-50 rounded-lg
-            border border-red-100
-            hover:bg-red-600 hover:text-white hover:border-red-600
-            hover:shadow-md hover:shadow-red-200
-            hover:-translate-y-0.5 active:scale-95
-            disabled:opacity-50 disabled:cursor-not-allowed
-            transition-all duration-200 ease-out"
-                                >
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M3 6h18" />
-                                    <path d="M8 6V4h8v2" />
-                                    <path d="m19 6-1 14H6L5 6" />
-                                    <path d="M10 11v5M14 11v5" />
-                                  </svg>
-                                </button>
+                                {canDelete && (
+                                  <button
+                                    onClick={stop(() => setDeleteTarget(p))}
+                                    disabled={actionBusy}
+                                    title="ডিলিট"
+                                    className="group p-2 text-red-600 bg-red-50 rounded-lg
+              border border-red-100
+              hover:bg-red-600 hover:text-white hover:border-red-600
+              hover:shadow-md hover:shadow-red-200
+              hover:-translate-y-0.5 active:scale-95
+              disabled:opacity-50 disabled:cursor-not-allowed
+              transition-all duration-200 ease-out"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                      viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M3 6h18" />
+                                      <path d="M8 6V4h8v2" />
+                                      <path d="m19 6-1 14H6L5 6" />
+                                      <path d="M10 11v5M14 11v5" />
+                                    </svg>
+                                  </button>
+                                )}
 
                                 {/* Approve */}
-                                <button
-                                  onClick={stop(() => setApproveTargets([p]))}
-                                  disabled={actionBusy}
-                                  title="অনুমোদন"
-                                  className="group inline-flex items-center gap-1.5 px-3 py-2
-            text-xs font-semibold text-white
-            bg-gradient-to-r from-emerald-500 to-green-600
-            rounded-lg border border-emerald-500
-            shadow-sm shadow-emerald-200
-            hover:from-emerald-600 hover:to-green-700
-            hover:shadow-md hover:shadow-emerald-200
-            hover:-translate-y-0.5 active:scale-95
-            disabled:opacity-50 disabled:cursor-not-allowed
-            transition-all duration-200 ease-out"
-                                >
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                                    className="group-hover:scale-110 transition-transform duration-200">
-                                    <path d="M20 6 9 17l-5-5" />
-                                    <circle cx="12" cy="12" r="10" />
-                                  </svg>
-                                  <span>অনুমোদন</span>
-                                </button>
+                                {canEdit && (
+                                  <button
+                                    onClick={stop(() => setApproveTargets([p]))}
+                                    disabled={actionBusy}
+                                    title="অনুমোদন"
+                                    className="group inline-flex items-center gap-1.5 px-3 py-2
+              text-xs font-semibold text-white
+              bg-gradient-to-r from-emerald-500 to-green-600
+              rounded-lg border border-emerald-500
+              shadow-sm shadow-emerald-200
+              hover:from-emerald-600 hover:to-green-700
+              hover:shadow-md hover:shadow-emerald-200
+              hover:-translate-y-0.5 active:scale-95
+              disabled:opacity-50 disabled:cursor-not-allowed
+              transition-all duration-200 ease-out"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
+                                      viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                                      className="group-hover:scale-110 transition-transform duration-200">
+                                      <path d="M20 6 9 17l-5-5" />
+                                      <circle cx="12" cy="12" r="10" />
+                                    </svg>
+                                    <span>অনুমোদন</span>
+                                  </button>
+                                )}
                               </>
                             )}
 
-                            {state === 'APPROVED' && (
+                            {canEdit && state === 'APPROVED' && (
                               /* Reverse Approval */
                               <button
                                 onClick={stop(() => setReverseTarget(p))}

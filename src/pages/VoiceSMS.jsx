@@ -19,6 +19,8 @@ import {
 } from '../features/sms/smsSlice';
 import { clearAllUsersData, clearParentsData } from '../features/student/studentSlice';
 import { setPageName } from '../features/auth/authSlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 import { mobileOf, toEnglishDigits, toSmsNumber } from '../helper/mobileNumber';
 import VoiceRecording from '../components/VoiceRecording';
 
@@ -93,6 +95,8 @@ const VoiceSMS = ({ pageTitle }) => {
     error: packagesError,
   } = useGetVoicePackagesQuery(undefined, { skip: !isConfigured });
   const { data: payments = [] } = useGetVoicePaymentsQuery(undefined, { skip: !account });
+  const { hasPermission } = usePermission();
+  const canSend = hasPermission(permissionsDataList.sms, 'insert');
   const [startVoiceDeposit, { isLoading: isStartingPayment }] = useStartVoiceDepositMutation();
   const [checkVoicePayment] = useCheckVoicePaymentMutation();
   const [buyingPackageId, setBuyingPackageId] = useState(null);
@@ -281,7 +285,7 @@ const VoiceSMS = ({ pageTitle }) => {
               className="mt-3 w-full"
               onClick={() => handleBuy(pkg)}
               loading={buyingPackageId === pkg.package_id}
-              disabled={isStartingPayment || !account}
+              disabled={isStartingPayment || !account || !canSend}
             >
               কিনুন
             </Button>
@@ -396,7 +400,7 @@ const VoiceSMS = ({ pageTitle }) => {
             type="button"
             onClick={handleSend}
             loading={isSending}
-            disabled={!VOICE_SEND_AVAILABLE || !account || isSending}
+            disabled={!VOICE_SEND_AVAILABLE || !account || isSending || !canSend}
           >
             Voice SMS পাঠান
           </Button>

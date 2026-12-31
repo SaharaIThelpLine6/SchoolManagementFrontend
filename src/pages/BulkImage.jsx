@@ -5,6 +5,8 @@ import { usePostUserMultipleImagesUploadMutation } from "../features/dashboard/d
 import Swal from "sweetalert2";
 import { useState } from "react";
 import useTranslate from "../utils/Translate";
+import { usePermission } from "../hooks/usePermission";
+import { permissionsDataList } from "../Data/permissions";
 
 // ✅ একবারে সর্বোচ্চ কয়টা ছবি (backend-এও একই সীমা)
 const MAX_BULK_FILES = 50;
@@ -30,6 +32,9 @@ const validateBulkFile = (file, currentFiles) => {
 
 const BulkImage = () => {
   const translate = useTranslate();
+  const { hasPermission, isLoading: permissionLoading } = usePermission();
+  // কারও আগের ছবি থাকলে সেটাও বদলে যায়, তাই insert আর edit দুটোই লাগে
+  const canUpload = ["insert", "edit"].every((type) => hasPermission(permissionsDataList.user_photo, type));
   const methods = useForm({
     defaultValues: {
       multiImages: [],
@@ -51,6 +56,7 @@ const BulkImage = () => {
   ] = usePostUserMultipleImagesUploadMutation();
 
   const onSubmit = async (formData) => {
+    if (!canUpload) return;
     const files = formData.multiImages;
 
     if (!files || files.length === 0) {
@@ -149,6 +155,13 @@ const BulkImage = () => {
             )}
           </div>
 
+          {!canUpload && !permissionLoading && (
+            <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800">
+              একসাথে ছবি আপলোড করতে ‘ইউজার ছবি’-তে যোগ করা ও পরিবর্তন, দুটো পারমিশনই লাগবে।
+            </p>
+          )}
+
+          {canUpload && (
           <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
             <DefaultMultiImageUpload
               label="Upload Profile Images"
@@ -216,6 +229,7 @@ const BulkImage = () => {
               </Button>
             </div>
           </form>
+          )}
 
           {uploadError && (
             <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">

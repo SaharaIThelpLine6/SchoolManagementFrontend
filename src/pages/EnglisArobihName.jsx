@@ -19,7 +19,7 @@ import {
   setCharacterReportEditMode,
   setFilteredStudent,
 } from '../features/student/studentSlice';
-import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 import bnBijoy2Unicode from '../utils/conveter';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
@@ -29,6 +29,9 @@ const EnglisArobihName = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const methods = useForm();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canEnglish = hasPermission(permissionsDataList.english_name_entry, 'insert');
+  const canArabic = hasPermission(permissionsDataList.arabic_name_entry, 'insert');
 
   const { academicSession, status } = useSelector((state) => state.settings);
   const { filteredStudent } = useSelector((state) => state.student);
@@ -277,41 +280,40 @@ const EnglisArobihName = ({ pageTitle }) => {
               <DefaultInput
                 registerKey={'EnglishName'}
                 label="Student Name"
+                disable={!canEnglish}
               />
               <DefaultInput
                 registerKey={'EnglishFather'}
                 label="Father Name"
+                disable={!canEnglish}
               />
               <DefaultInput
                 registerKey={'EnglishMother'}
                 label="Mother Name"
+                disable={!canEnglish}
               />
               <DefaultInput
                 registerKey={'EnglishShortAdd'}
                 label="English Short Address"
+                disable={!canEnglish}
               />
             </div>
 
             {/* Arabic Column */}
             <div className="space-y-4">
-              <DefaultInput registerKey={'ArabicName'} label="اسم الطالب " />
-              <DefaultInput registerKey={'ArabicFather'} label="اسم الأب " />
-              <DefaultInput registerKey={'ArabicMother'} label="اسم الأم " />
+              <DefaultInput registerKey={'ArabicName'} label="اسم الطالب " disable={!canArabic} />
+              <DefaultInput registerKey={'ArabicFather'} label="اسم الأب " disable={!canArabic} />
+              <DefaultInput registerKey={'ArabicMother'} label="اسم الأم " disable={!canArabic} />
               <DefaultInput
                 registerKey={'ArabicShortAdd'}
                 label="عنوان قصير باللغة العربية "
+                disable={!canArabic}
               />
             </div>
           </div>
 
           <div className="mt-6">
-            <ViewPermission
-              permissionId={
-                permissionsDataList.english_name_entry ||
-                permissionsDataList.english_name_entry
-              }
-              permissionType="insert"
-            >
+            {(canEnglish || canArabic) && (
               <button
                 type="submit"
                 className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded"
@@ -319,7 +321,7 @@ const EnglisArobihName = ({ pageTitle }) => {
               >
                 {isLoading ? 'Submitting...' : 'Submit'}
               </button>
-            </ViewPermission>
+            )}
           </div>
         </form>
       </FormProvider>

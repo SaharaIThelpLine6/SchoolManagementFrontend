@@ -15,12 +15,17 @@ import {
 } from '../features/class/classQuerySlice';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
 const StudentClassRoutineTimeSlots = ({ pageTitle }) => {
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.class_routine, 'insert');
+  const canDelete = hasPermission(permissionsDataList.class_routine, 'delete');
   const location = useLocation();
 
   // ✅ Fetch Data
@@ -95,7 +100,7 @@ const StudentClassRoutineTimeSlots = ({ pageTitle }) => {
       ), },
     { title: translate('Start Time'), field: 'StartTime', hozAlign: 'center' },
     { title: translate('End Time'), field: 'EndTime', hozAlign: 'center' },
-  ];
+  ].filter((column) => column.field !== 'id' || canDelete);
 
   const tabs = [
     {
@@ -136,7 +141,7 @@ const StudentClassRoutineTimeSlots = ({ pageTitle }) => {
               );
             })}
           </div>
-          <Button onClick={handleOpenModal}>{translate('Create')}</Button>
+          {canAdd && <Button onClick={handleOpenModal}>{translate('Create')}</Button>}
         </div>
 
         {/* Table Area */}

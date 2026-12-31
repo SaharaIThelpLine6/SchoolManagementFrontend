@@ -17,13 +17,13 @@ export const toggleBit = (mask, bit) => {
   return mask | bit | VIEW;
 };
 
-/** এই মাদরাসার database-এ যে কাজগুলো আছে শুধু সেগুলো; নতুন কোনো কাজ মডিউলে না থাকলে "অন্যান্য"-তে আসে */
+/** SAHARAIT-এর তালিকায় যে কাজগুলো আছে শুধু সেগুলো; নতুন কোনো কাজ মডিউলে না থাকলে "অন্যান্য"-তে আসে */
 const buildModules = (items) => {
-  const known = new Set(PERMISSION_MODULES.flatMap((m) => m.items.map((i) => i.id)));
-  const present = new Set(items.map((i) => i.id));
+  const byId = new Map(items.map((i) => [i.id, { id: i.id, name: i.name || `কাজ ${i.id}` }]));
+  const known = new Set(PERMISSION_MODULES.flatMap((m) => m.items));
   return [
-    ...PERMISSION_MODULES.map((m) => ({ ...m, items: m.items.filter((i) => present.has(i.id)) })),
-    { id: 'other', name: 'অন্যান্য', items: items.filter((i) => !known.has(i.id)).map((i) => ({ id: i.id, name: i.name || `কাজ ${i.id}` })) },
+    ...PERMISSION_MODULES.map((m) => ({ ...m, items: m.items.map((id) => byId.get(id)).filter(Boolean) })),
+    { id: 'other', name: 'অন্যান্য', items: [...byId.values()].filter((i) => !known.has(i.id)) },
   ].filter((m) => m.items.length);
 };
 

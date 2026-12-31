@@ -12,6 +12,8 @@ import DefaultPagination from "../components/Pagination/DefaultPagination";
 import DefaultSelect from "../components/Forms/DefaultSelect";
 import DefaultInput from "../components/Forms/DefaultInput";
 import useTranslate from "../utils/Translate";
+import { usePermission } from "../hooks/usePermission";
+import { permissionsDataList } from "../Data/permissions";
 import { showModal } from "../utils/ModalControlar";
 import { setPageName } from "../features/auth/authSlice";
 
@@ -31,6 +33,10 @@ const UserNotice = ({ pageTitle }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.notice, "insert");
+  const canEdit = hasPermission(permissionsDataList.notice, "edit");
+  const canDelete = hasPermission(permissionsDataList.notice, "delete");
 
   const method = useForm({
     defaultValues: {
@@ -295,12 +301,16 @@ const UserNotice = ({ pageTitle }) => {
       width: 120,
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.UNID)} />
-          <DeleteButton onClick={() => handleDelete(row.UNID)} />
+          {canEdit && <EditButton onClick={() => handleEditOpenModal(row.UNID)} />}
+          {canDelete && <DeleteButton onClick={() => handleDelete(row.UNID)} />}
         </div>
       ),
     },
-  ];
+  ].filter(
+    (column) =>
+      (column.field !== "checkbox" || canDelete) &&
+      (column.field !== "UNID" || canEdit || canDelete)
+  );
 
   const selectData = [
     { id: 1, name: translate("User Name") },
@@ -314,7 +324,7 @@ const UserNotice = ({ pageTitle }) => {
         {/* Header & Filters */}
         <div className="filter_header border-b border-[#e9edf4] flex flex-col sm:flex-row items-start sm:items-center justify-between sm:px-5 py-5 pt-0 sm:pt-5 mb-6 gap-4">
           <h3 className="font-SolaimanLipi text-[20px] font-bold">{translate("User Notice")}</h3>
-          <Button onClick={handleOpenModal}>{translate("Create New")}</Button>
+          {canAdd && <Button onClick={handleOpenModal}>{translate("Create New")}</Button>}
         </div>
 
         <div className="bg-gray-50 p-4 rounded-lg mb-6">
@@ -386,7 +396,7 @@ const UserNotice = ({ pageTitle }) => {
               {translate("Total Records")}: {totalRecords}
             </div>
             {
-              selectedRows.length > 0 &&
+              canDelete && selectedRows.length > 0 &&
               <DeleteButton onClick={handleDeletes} />
             }
           </div>

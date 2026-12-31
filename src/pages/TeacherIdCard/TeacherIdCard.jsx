@@ -11,6 +11,8 @@ import CardPrint from '../StudentIdCard/CardPrint';
 import PrintButton from '../StudentIdCard/PrintButton';
 import TemplatePicker, { lastKeyOf } from '../StudentIdCard/TemplatePicker';
 import { bn, imageSource, kindOf, makeOptions, toTeacher } from '../StudentIdCard/cardOptions';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 /* শুধু অ্যাডমিন: Owner, Project Administrator, Project Moderator, Reseller, Users Admin */
 const canUseTeacherIdCard = (permissionType) => [1, 2, 3, 4, 5].includes(Number(permissionType));
@@ -42,6 +44,10 @@ const field =
 const card = 'rounded-2xl border border-gray-200 bg-white';
 
 const TeacherIdCard = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.teacher_id_card, 'insert');
+  const canEdit = hasPermission(permissionsDataList.teacher_id_card, 'edit');
+  const canDelete = hasPermission(permissionsDataList.teacher_id_card, 'delete');
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
   const allowed = canUseTeacherIdCard(user?.permissionType);
@@ -128,15 +134,17 @@ const TeacherIdCard = ({ pageTitle }) => {
           <span className="whitespace-nowrap rounded-lg bg-white/15 px-3 py-2 text-[14px] text-white">
             বাছাই <b className="text-[17px]">{bn(picked.length)}</b> জন
           </span>
-          <button
-            type="button"
-            onClick={() => setEditing({ isNew: true, name: '', options: (template || READY[0]).options })}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
-          >
-            <FiPlus size={17} /> নতুন টেমপ্লেট
-          </button>
+          {canAdd && (
+            <button
+              type="button"
+              onClick={() => setEditing({ isNew: true, name: '', options: (template || READY[0]).options })}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 shadow transition hover:bg-indigo-50"
+            >
+              <FiPlus size={17} /> নতুন টেমপ্লেট
+            </button>
+          )}
           {/* তৈরি ডিজাইন বদলানো যায় না, তাই সেটিং শুধু নিজের সেভ করা টেমপ্লেটে */}
-          {template?.TemplateID && (
+          {(canAdd || canEdit || canDelete) && template?.TemplateID && (
             <button
               type="button"
               onClick={() => setEditing(template)}
