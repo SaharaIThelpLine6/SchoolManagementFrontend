@@ -156,6 +156,12 @@ const EXTRA_UI = {
     qrBox: 'QR কোড উপর-নিচ',
     qrHint: 'মাঝ বরাবরই থাকে, শুধু উপরে-নিচে সরে',
     auto: 'স্বয়ংক্রিয়',
+    photoBox: 'ছবির ঘর',
+    photoNote: 'ছাপা কাগজে ছবির ঘরটা আগে থেকেই ছাপা থাকে — শুধু ছবিটা বসে। ঘরের সাথে না মিললে নিচের দুইটা দিয়ে সরিয়ে নিন।',
+    photoYBox: 'ছবি উপর-নিচ',
+    photoYHint: 'মাইনাস = উপরে, প্লাস = নিচে',
+    photoXBox: 'ছবি ডানে-বামে',
+    photoXHint: 'মাইনাস = বামে, প্লাস = ডানে',
     overprintShort: 'ছাপা কাগজে',
     overprintBlank: 'খালি কাগজ',
     overprintOpenNote: 'নকশা, ঘর আর সব সেটিং — সব এই এক পপআপেই',
@@ -184,6 +190,12 @@ const EXTRA_UI = {
     qrBox: 'QR code up/down',
     qrHint: 'Stays centred, moves up or down only',
     auto: 'Auto',
+    photoBox: 'Photo box',
+    photoNote: 'On pre-printed paper the frame is already on the sheet — only the picture is placed. Use the two below to line it up.',
+    photoYBox: 'Photo up/down',
+    photoYHint: 'Minus = up, plus = down',
+    photoXBox: 'Photo left/right',
+    photoXHint: 'Minus = left, plus = right',
     overprintShort: 'Pre-printed',
     overprintBlank: 'Blank paper',
     overprintOpenNote: 'Design, zones and every setting — all in this one popup',
@@ -212,6 +224,12 @@ const EXTRA_UI = {
     qrBox: 'موضع رمز QR',
     qrHint: 'يبقى في الوسط، يتحرك للأعلى أو الأسفل',
     auto: 'تلقائي',
+    photoBox: 'إطار الصورة',
+    photoNote: 'على الورق المطبوع مسبقاً يكون الإطار موجوداً أصلاً — توضع الصورة وحدها. استخدم الشريطين أدناه لمحاذاتها.',
+    photoYBox: 'موضع الصورة رأسياً',
+    photoYHint: 'سالب = أعلى، موجب = أسفل',
+    photoXBox: 'موضع الصورة أفقياً',
+    photoXHint: 'سالب = يسار، موجب = يمين',
     overprintShort: 'ورق مطبوع',
     overprintBlank: 'ورق فارغ',
     overprintOpenNote: 'التصميم والمناطق وكل الإعدادات في هذه النافذة وحدها',
@@ -600,6 +618,12 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
   const [signOffsetY, setSignOffsetY] = useState(0);
   const [qrOffsetY, setQrOffsetY] = useState(0);
 
+  // The student photo box. It is the one piece of the header the press cannot
+  // print for us, so on pre-printed paper it still goes on the sheet — and it
+  // has to be nudged onto the frame that is already there.
+  const [photoOffsetX, setPhotoOffsetX] = useState(0);
+  const [photoOffsetY, setPhotoOffsetY] = useState(0);
+
   const [lang, setLang] = useState(DEFAULT_ADMIT_LANG);
   const ui = (key) => getUIText(key, lang);
   const rui = (key) => getRoutineUIText(key, lang);
@@ -917,6 +941,12 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
     if (setup.qrOffsetY !== undefined && setup.qrOffsetY !== null) {
       setQrOffsetY(Number(setup.qrOffsetY) || 0);
     }
+    if (setup.photoOffsetX !== undefined && setup.photoOffsetX !== null) {
+      setPhotoOffsetX(Number(setup.photoOffsetX) || 0);
+    }
+    if (setup.photoOffsetY !== undefined && setup.photoOffsetY !== null) {
+      setPhotoOffsetY(Number(setup.photoOffsetY) || 0);
+    }
 
     if (setup.overprint !== undefined) setOverprint(Boolean(setup.overprint));
     if (setup.overprintDesign) setOverprintDesign(String(setup.overprintDesign));
@@ -1023,7 +1053,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
   }, [
     selectedTemplate, checkboxState, reportType, lang, qrEnabled, watermarkEnabled, photoEnabled,
     najemSign, najemSignName, najemSignDate, principalSign, principalSignName, principalSignDate,
-    contentZoom, seatOffsetY, signOffsetY, qrOffsetY, admitMode, routeTemplate, routineColor,
+    contentZoom, seatOffsetY, signOffsetY, qrOffsetY, photoOffsetX, photoOffsetY,
+    admitMode, routeTemplate, routineColor,
     routineColumns, seatEnabled, overprint, overprintDesign, overprintOffsets, zoneOffsets,
   ]);
 
@@ -1279,6 +1310,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
       seatOffsetY,
       signOffsetY,
       qrOffsetY,
+      photoOffsetX,
+      photoOffsetY,
       overprint,
       overprintDesign,
       overprintOffsets: sanitizeOffsets(overprintOffsets),
@@ -1533,6 +1566,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                         seatOffsetY={seatOffsetY}
                         signOffsetY={signOffsetY}
                         qrOffsetY={qrOffsetY}
+                        photoOffsetX={photoOffsetX}
+                        photoOffsetY={photoOffsetY}
                       />
                     </div>
                   </div>
@@ -1564,6 +1599,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                       seatOffsetY={seatOffsetY}
                       signOffsetY={signOffsetY}
                       qrOffsetY={qrOffsetY}
+                      photoOffsetX={photoOffsetX}
+                      photoOffsetY={photoOffsetY}
                       seatText={seatEnabled ? previewSeatText : ''}
                     />
                   </div>
@@ -1681,6 +1718,43 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                 <p className="mt-2 text-[12px] font-medium" style={{ color: hallSeats.size ? '#15803d' : '#b45309' }}>
                   {routineFetching ? ui('loading') : hallSeats.size ? `${rui('seatPlanReady')} — ${toLangDigit(hallSeats.size, lang)} ${rui('seatPlanRows')}` : rui('noSeatPlan')}
                 </p>
+              ) : null}
+
+              {/* The photo's own settings, and only while the photo is on —
+                  switched off there is nothing here to move. */}
+              {photoEnabled ? (
+                <div className="mt-4 border-t border-gray-200 pt-4">
+                  <p className="text-[14px] font-bold text-gray-800">{xui('photoBox')}</p>
+                  <p className="mt-0.5 mb-3 text-[12px] leading-relaxed text-gray-500">
+                    {xui('photoNote')}
+                  </p>
+                  <div className="grid grid-cols-1 gap-3">
+                    <SliderControl
+                      label={xui('photoYBox')}
+                      hint={xui('photoYHint')}
+                      value={photoOffsetY}
+                      onChange={setPhotoOffsetY}
+                      step={1}
+                      min={SEAT_OFF_MIN}
+                      max={SEAT_OFF_MAX}
+                      suffix="px"
+                      resetTo={0}
+                      resetLabel={xui('auto')}
+                    />
+                    <SliderControl
+                      label={xui('photoXBox')}
+                      hint={xui('photoXHint')}
+                      value={photoOffsetX}
+                      onChange={setPhotoOffsetX}
+                      step={1}
+                      min={SEAT_OFF_MIN}
+                      max={SEAT_OFF_MAX}
+                      suffix="px"
+                      resetTo={0}
+                      resetLabel={xui('auto')}
+                    />
+                  </div>
+                </div>
               ) : null}
             </div>
 
@@ -2105,6 +2179,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               seatOffsetY={seatOffsetY}
               signOffsetY={signOffsetY}
               qrOffsetY={qrOffsetY}
+              photoOffsetX={photoOffsetX}
+              photoOffsetY={photoOffsetY}
             />
           ) : (
             <AdmitCardGenerate
@@ -2137,6 +2213,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               seatOffsetY={seatOffsetY}
               signOffsetY={signOffsetY}
               qrOffsetY={qrOffsetY}
+              photoOffsetX={photoOffsetX}
+              photoOffsetY={photoOffsetY}
             />
           )}
         </div>
