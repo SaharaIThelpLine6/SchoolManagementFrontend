@@ -255,6 +255,13 @@ const ZOOM_STEP = 5;
 const SEAT_OFF_MIN = -60;
 const SEAT_OFF_MAX = 60;
 
+// The photo box must be able to reach any corner of the card, so its range is
+// the card itself rather than the small nudge the other sliders get. The card
+// clips whatever goes past its edge, so an extreme value can only park the box
+// out of sight — never break the layout.
+const PHOTO_OFF_X = CARD_W;
+const PHOTO_OFF_Y = CARD_H;
+
 const SliderControl = ({
   label,
   hint,
@@ -1735,8 +1742,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                       value={photoOffsetY}
                       onChange={setPhotoOffsetY}
                       step={1}
-                      min={SEAT_OFF_MIN}
-                      max={SEAT_OFF_MAX}
+                      min={-PHOTO_OFF_Y}
+                      max={PHOTO_OFF_Y}
                       suffix="px"
                       resetTo={0}
                       resetLabel={xui('auto')}
@@ -1747,8 +1754,8 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                       value={photoOffsetX}
                       onChange={setPhotoOffsetX}
                       step={1}
-                      min={SEAT_OFF_MIN}
-                      max={SEAT_OFF_MAX}
+                      min={-PHOTO_OFF_X}
+                      max={PHOTO_OFF_X}
                       suffix="px"
                       resetTo={0}
                       resetLabel={xui('auto')}
