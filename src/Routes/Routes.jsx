@@ -1210,7 +1210,10 @@ const Router = createBrowserRouter([
                 path: 'joint-result-publish',
                 element: (
                   <RequirePermission permissionId={permissionsDataList.result_entry}>
-                    <JointResultList pageTitle="যৌথ ফলাফল প্রকাশনা" />
+                    {/* যৌথ ফলাফল মডিউল (ID 11): অ্যাডমিন যাদের অনুমতি দেয় শুধু তারা */}
+                    <ModuleGate moduleId={11}>
+                      <JointResultList pageTitle="যৌথ ফলাফল প্রকাশনা" />
+                    </ModuleGate>
                   </RequirePermission>
                 ),
               },
@@ -1218,7 +1221,9 @@ const Router = createBrowserRouter([
                 path: 'joint-result-publish/entry',
                 element: (
                   <RequirePermission permissionId={permissionsDataList.result_entry}>
-                    <JointResultEntry pageTitle="গুচ্ছ পদ্ধতিতে রেজাল্ট প্রকাশ" />
+                    <ModuleGate moduleId={11}>
+                      <JointResultEntry pageTitle="গুচ্ছ পদ্ধতিতে রেজাল্ট প্রকাশ" />
+                    </ModuleGate>
                   </RequirePermission>
                 ),
               },
@@ -1592,7 +1597,7 @@ const Router = createBrowserRouter([
                 element: (
                   <RequirePermission permissionId={permissionsDataList.settings}>
                     {/* ডিজিটাল হাজিরা মডিউল (ID 2) চালু না থাকলে ডিভাইস পেজ নয় */}
-                    <ModuleGate moduleId={2}>
+                    <ModuleGate moduleId={2} note="ম্যানুয়াল হাজিরা আগের মতোই নেওয়া যাবে।">
                       <AttendanceDevices pageTitle="হাজিরা ডিভাইস" />
                     </ModuleGate>
                   </RequirePermission>

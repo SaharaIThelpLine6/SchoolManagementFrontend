@@ -207,6 +207,8 @@ export const audiences = {
   teacher: { label: 'শিক্ষক অ্যাপ', cls: 'bg-blue-50 text-blue-600 ring-blue-100' },
   parent: { label: 'অভিভাবক অ্যাপ', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-100' },
   both: { label: 'শিক্ষক ও অভিভাবক অ্যাপ', cls: 'bg-amber-50 text-amber-700 ring-amber-100' },
+  // মাদ্রাসার মডিউল তালিকায় দেখায় না
+  admin: { label: 'শুধু অ্যাডমিন (লুকানো)', cls: 'bg-slate-100 text-slate-700 ring-slate-300' },
 };
 
 /* ───────────── মূল্যের ধরন ───────────── */

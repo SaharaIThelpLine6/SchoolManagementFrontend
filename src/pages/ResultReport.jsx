@@ -11,13 +11,17 @@ import {
   useGetExamFilterExamsQuery,
   useGetExamFilterSubclassesQuery,
   useGetExamSessionQuery,
+  useGetSessionExamSubclassesQuery,
 } from '../features/exam/examQuerySlice';
 import {
   useGetClassWiseResultReportQuery,
   useGetLabelNameListsQuery,
   useGetResultReportDataQuery,
+  useGetSessionResultReportQuery,
 } from '../features/result/resultSilce';
 import StudentResultSheet, { ClassWiseResultSheet } from '../view/result/Reports/StudentResultSheet';
+import StudentSessionResultSheet from '../view/result/Reports/StudentSessionResultSheet';
+import { buildSessionExams, buildSessionStudents } from '../view/result/Reports/sessionResult';
 import { exportClassResultExcel } from '../view/result/Reports/exportClassResultExcel';
 import AttendanceSheet from '../view/result/Reports/AttendanceSheet';
 import ClassDivisionSummarySheet from '../view/result/Reports/ClassDivisionSummarySheet';
@@ -49,6 +53,9 @@ const API_REPORT_ID = { 9: 5 };
 
 // ✅ Report 10 (মূল ক্লাস ভিত্তিক ফলাফল): মূল ক্লাসের সব সাব ক্লাসের Report 1 এর ডেটা একসাথে আনে
 const CLASS_WISE_REPORT_ID = 10;
+
+// ✅ Report 11 (সকল শিক্ষার্থীর সব পরীক্ষার ফলাফল): সাব ক্লাসের সেশনের সব পরীক্ষার Report 1 এর ডেটা একসাথে আনে
+const SESSION_RESULT_REPORT_ID = 11;
 
 // ✅ যেসব রিপোর্টে আবাসিক ফিল্টার চলবে
 const RESIDENTIAL_REPORTS = [1, 2, 6, 7, 8];
@@ -281,9 +288,60 @@ const ResultReport = () => {
     () => (classWiseData ?? []).filter((report) => report?.studentResults?.length > 0),
     [classWiseData]
   );
+  // ✅ Report 11: সাব ক্লাসের সবাই এক তালিকায়; পরীক্ষা বাছাই টিক দিয়ে
+  const isSessionResult = Number(selectedReportID) === SESSION_RESULT_REPORT_ID;
+  const [hiddenExamIDs, setHiddenExamIDs] = useState([]);
+  const {
+    currentData: sessionExamData,
+    isFetching: isSessionExamFetching,
+    error: sessionExamError,
+  } = useGetSessionExamSubclassesQuery({ SessionID: sessionID }, { skip: !isSessionResult || !sessionID });
+  const sessionSubclasses = useMemo(
+    () =>
+      [...new Map((sessionExamData ?? []).flatMap((row) => row.subclasses).map((sub) => [sub.SubClassID, sub])).values()]
+        .sort((a, b) => (Number(a.Serial) || 0) - (Number(b.Serial) || 0) || a.SubClassID - b.SubClassID),
+    [sessionExamData]
+  );
+  const sessionExamIDs = (sessionExamData ?? [])
+    .filter((row) => row.subclasses.some((sub) => sameId(sub.SubClassID, subClassID)))
+    .map((row) => row.exam.ExamID);
+  const sessionResultParams =
+    isSessionResult && sessionExamIDs.length > 0
+      ? {
+        session_id: sessionID,
+        subclass_id: subClassID,
+        exam_ids: sessionExamIDs,
+        ...(isSpecificResidential(RDID) ? { residential_id: Number(RDID) } : {}),
+      }
+      : null;
+  const {
+    currentData: sessionResultData,
+    isFetching: isSessionResultFetching,
+    error: sessionResultError,
+  } = useGetSessionResultReportQuery(sessionResultParams, { skip: !sessionResultParams });
+
+  const sessionExams = useMemo(() => buildSessionExams(sessionResultData), [sessionResultData]);
+  const selectedExams = useMemo(
+    () => sessionExams.filter((exam) => !hiddenExamIDs.includes(exam.id)),
+    [sessionExams, hiddenExamIDs]
+  );
+  // নির্বাচিত পরীক্ষার অন্তত একটিতে ফলাফল আছে এমন শিক্ষার্থী
+  const sessionStudents = useMemo(() => buildSessionStudents(selectedExams), [selectedExams]);
+  const showSessionResult = !!sessionResultParams && selectedExams.length > 0 && sessionStudents.length > 0;
+  const toggleExam = (id) =>
+    setHiddenExamIDs((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+
+  useEffect(() => {
+    setHiddenExamIDs([]);
+  }, [selectedReportID, sessionID, subClassID]);
+
   const showClassWise = !!classWiseParams && !classWiseError && classWiseReports.length > 0;
-  const activeError = isClassWise ? classWiseParams && classWiseError : error;
-  const busy = isFetching || isClassWiseFetching;
+  const activeError = isClassWise
+    ? classWiseParams && classWiseError
+    : isSessionResult
+      ? sessionExamError || (sessionResultParams && sessionResultError)
+      : error;
+  const busy = isFetching || isClassWiseFetching || isSessionExamFetching || isSessionResultFetching;
 
   const classExportRef = useRef(null);
   const handleClassExcel = async () => {
@@ -357,6 +415,8 @@ const ResultReport = () => {
         return ['ReportID', 'SessionID', 'ExamID', 'TeacherFilters', "LAN"].includes(fieldName);
       case CLASS_WISE_REPORT_ID:
         return ['ReportID', 'SessionID', 'ExamID', 'ClassID', 'RDID'].includes(fieldName);
+      case SESSION_RESULT_REPORT_ID:
+        return ['ReportID', 'SessionID', 'SubClassID', 'RDID'].includes(fieldName);
       default:
         return false;
     }
@@ -536,7 +596,7 @@ const ResultReport = () => {
                     Excel
                   </button>
                 )}
-                {(showReport || showClassWise) && (
+                {(showReport || showClassWise || showSessionResult) && (
                   <button
                     onClick={handlePrintPDF}
                     aria-label="Print"
@@ -644,7 +704,7 @@ const ResultReport = () => {
                     valueField="SubClassID"
                     // ✅ Report 7: সব SubClass; বাকি report: পরীক্ষাভিত্তিক SubClass
                     // toArray: API object দিলেও .map crash করবে না
-                    options={subclassListData ?? []}
+                    options={isSessionResult ? sessionSubclasses : subclassListData ?? []}
                     require="This Field is required"
 
                   />
@@ -733,6 +793,32 @@ const ResultReport = () => {
               )}
 
             </div>
+
+            {/* ✅ Report 11: কোন কোন পরীক্ষা রিপোর্টে থাকবে */}
+            {isSessionResult && sessionExams.length > 0 && (
+              <div className={`${filtersOpen ? 'flex' : 'hidden'} lg:flex flex-wrap items-center gap-2 mt-3 font-SolaimanLipi text-sm`}>
+                <span className="font-bold text-black">পরীক্ষা নির্বাচন :</span>
+                {sessionExams.map((exam) => {
+                  const checked = !hiddenExamIDs.includes(exam.id);
+                  return (
+                    <label
+                      key={exam.id}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer select-none ${checked
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-bold'
+                        : 'bg-white border-slate-300 text-slate-500'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleExam(exam.id)}
+                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      />
+                      {exam.report.conditionAverage?.Exam?.ExamName || `#${exam.id}`}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </header>
 
@@ -803,8 +889,8 @@ const ResultReport = () => {
             </div>
           )}
 
-          {!showReport && !showClassWise && !isLoading && !busy && !activeError && (
-            <EmptyState noResult={!!classWiseParams} />
+          {!showReport && !showClassWise && !showSessionResult && !isLoading && !busy && !activeError && (
+            <EmptyState noResult={!!classWiseParams || (!!sessionResultParams && sessionExams.length === 0)} />
           )}
 
           {showClassWise && (
@@ -818,6 +904,16 @@ const ResultReport = () => {
                     labels={labels}
                     exportRef={classExportRef}
                   />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showSessionResult && !activeError && (
+            <div className="p-2 sm:p-4 lg:p-6 print:p-0">
+              <div className="overflow-x-auto overscroll-x-contain rounded-lg print:overflow-visible">
+                <div className="min-w-fit">
+                  <StudentSessionResultSheet exams={selectedExams} students={sessionStudents} labels={labels} />
                 </div>
               </div>
             </div>

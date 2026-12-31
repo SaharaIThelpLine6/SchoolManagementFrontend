@@ -8,7 +8,7 @@ import AnimatedSelect from "../../components/Forms/AnimatedSelect";
 import ResultLayout from "./ResultLayout";
 
 const MaritListForm = () => {
-  const { academicSession, exam, classList, status, error, maritListStatus, resultError } =
+  const { academicSession, exam, classList, status, error, maritListStatus, resultError, schoolData } =
     useSelector((state) => state.studentResultPublicView);
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -43,6 +43,13 @@ const MaritListForm = () => {
       setValue("ExamID", examid)
     }
   }, [classList])
+
+  // সেটিংস (TblPrintView ID 40) থেকে মেধা তালিকা বন্ধ থাকলে হোমে ফেরত
+  useEffect(() => {
+    if (schoolData?.isMeritListShowable?.Action === 0) {
+      navigate(`/${schoolid}`, { replace: true });
+    }
+  }, [schoolData, navigate, schoolid]);
 
   const toastShown = useRef(false);
   useEffect(() => {

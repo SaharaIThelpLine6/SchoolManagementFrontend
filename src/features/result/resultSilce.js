@@ -2,6 +2,24 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
+// কয়েকটি Report 1 একসাথে আনা; একটিও না এলে অসম্পূর্ণ রিপোর্ট না দেখিয়ে error
+const fetchResultReports = async (baseQuery, list) => {
+  const responses = await Promise.all(
+    list.map(({ session_id, exam_id, subclass_id, residential_id }) => {
+      const params = new URLSearchParams({
+        reportid: 1,
+        sessionid: session_id,
+        examid: exam_id,
+        subclassid: subclass_id,
+      });
+      if (residential_id) params.append("residentialID", residential_id);
+      return baseQuery(`result_report?${params.toString()}`);
+    })
+  );
+  const failed = responses.find((response) => response.error);
+  return failed ? { error: failed.error } : { data: responses.map((response) => response.data) };
+};
+
 export const resultSilce = createApi({
   reducerPath: "result",
   baseQuery: fetchBaseQuery({
@@ -169,23 +187,14 @@ export const resultSilce = createApi({
     }),
     // মূল ক্লাস ভিত্তিক ফলাফল: প্রতিটি সাব ক্লাসের Report 1 এর ডেটা একসাথে
     getClassWiseResultReport: builder.query({
-      queryFn: async ({ session_id, exam_id, subclass_ids, residential_id }, _api, _extra, baseQuery) => {
-        const responses = await Promise.all(
-          subclass_ids.map((subclassId) => {
-            const params = new URLSearchParams({
-              reportid: 1,
-              sessionid: session_id,
-              examid: exam_id,
-              subclassid: subclassId,
-            });
-            if (residential_id) params.append("residentialID", residential_id);
-            return baseQuery(`result_report?${params.toString()}`);
-          })
-        );
-        // একটি সাব ক্লাসও না এলে অসম্পূর্ণ রিপোর্ট না দেখিয়ে error
-        const failed = responses.find((response) => response.error);
-        return failed ? { error: failed.error } : { data: responses.map((response) => response.data) };
-      },
+      queryFn: ({ subclass_ids, ...params }, _api, _extra, baseQuery) =>
+        fetchResultReports(baseQuery, subclass_ids.map((subclass_id) => ({ ...params, subclass_id }))),
+      providesTags: ["getResultReportData"],
+    }),
+    // শিক্ষার্থীর সব পরীক্ষার ফলাফল: এক সাব ক্লাসের সেশনের সব পরীক্ষার Report 1 একসাথে
+    getSessionResultReport: builder.query({
+      queryFn: ({ exam_ids, ...params }, _api, _extra, baseQuery) =>
+        fetchResultReports(baseQuery, exam_ids.map((exam_id) => ({ ...params, exam_id }))),
       providesTags: ["getResultReportData"],
     }),
     getTeacherSubjectInfo: builder.query({
@@ -397,6 +406,7 @@ export const {
   useGetUserSingleResultQuery,
   useGetResultReportDataQuery,
   useGetClassWiseResultReportQuery,
+  useGetSessionResultReportQuery,
   useGetMarkSheetQuery,
   useGetLabelNameListsQuery,
   useGetMarkSheetSettingsQuery,

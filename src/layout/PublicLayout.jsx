@@ -111,7 +111,10 @@ const PublicLayout = () => {
               href: `/${schoolid}/classes`,
               label: "ক্লাশ/মারহালা ভিত্তিক ফলাফল",
             },
-            { href: `/${schoolid}/maritlist_request`, label: "মেধা তালিকা" },
+            schoolData?.isMeritListShowable?.Action != 0 && {
+              href: `/${schoolid}/maritlist_request`,
+              label: "মেধা তালিকা",
+            },
             { href: `/${schoolid}/online_admission`, label: "অনলাইন ভর্তি" },
             ...importantLinksList.map((l) => ({
               href: l.link,
@@ -201,9 +204,11 @@ const PublicLayout = () => {
                       </Link>
                     )}
 
-                    <Link to={`/${schoolid}/maritlist_request`} className="block px-5 py-2.5 text-[16px] text-gray-600 hover:bg-green-50 hover:text-green-700 transition font-bold">
-                      মেধা তালিকা
-                    </Link>
+                    {schoolData?.isMeritListShowable?.Action != 0 && (
+                      <Link to={`/${schoolid}/maritlist_request`} className="block px-5 py-2.5 text-[16px] text-gray-600 hover:bg-green-50 hover:text-green-700 transition font-bold">
+                        মেধা তালিকা
+                      </Link>
+                    )}
 
                     {importantLinksList.map((l, idx) => (
                       <a
@@ -347,15 +352,17 @@ const PublicLayout = () => {
                     </Link>
                   </li>
                 )}
-                <li>
-                  <Link
-                    to={`/${schoolid}/maritlist_request`}
-                    className="text-gray-300 text-[22px] hover:text-amber-300 transition duration-300 relative inline-block group"
-                  >
-                    মেধা তালিকা
-                    <span className="absolute left-0 bottom-0 w-0 h-0.5 bg-amber-400 group-hover:w-full transition-all duration-300"></span>
-                  </Link>
-                </li>
+                {schoolData?.isMeritListShowable?.Action != 0 && (
+                  <li>
+                    <Link
+                      to={`/${schoolid}/maritlist_request`}
+                      className="text-gray-300 text-[22px] hover:text-amber-300 transition duration-300 relative inline-block group"
+                    >
+                      মেধা তালিকা
+                      <span className="absolute left-0 bottom-0 w-0 h-0.5 bg-amber-400 group-hover:w-full transition-all duration-300"></span>
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link
                     to={`/${schoolid}/online_admission`}

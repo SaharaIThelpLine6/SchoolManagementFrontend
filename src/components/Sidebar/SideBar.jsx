@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { NavLink, useLocation } from 'react-router-dom';
 import { permissionsDataList } from '../../Data/permissions';
 import { useGetAllUserPermissionsQuery } from '../../features/permission/permissionSlice';
+import { useGetMyModulesQuery } from '../../features/modules/modulesSlice';
 import useTranslate from '../../utils/Translate';
 import Loading from '../Loading/Loading';
 import SvgIcon from '../icons/SvgIcon';
@@ -38,6 +39,10 @@ const SideBar = () => {
     refetchOnMountOrArgChange: true,
   });
 
+  // moduleId দেওয়া মেনু শুধু মডিউল চালু থাকলে দেখায়
+  const { data: moduleData } = useGetMyModulesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const activeModuleIds = moduleData?.activeIds;
+
   const hasPermission = (...permissionIds) => {
     if (!permissionIds.length || !permissions?.data) return false;
     return permissionIds.some((permissionId) => {
@@ -60,6 +65,7 @@ const SideBar = () => {
       .map((menu) => {
         if (Array.isArray(menu.subMenu)) {
           const filteredSubMenu = menu.subMenu.filter((subItem) => {
+            if (subItem.moduleId && !activeModuleIds?.includes(subItem.moduleId)) return false;
             /**
              * Main Route
              * General Information
@@ -298,7 +304,7 @@ const SideBar = () => {
         }
         return true;
       });
-  }, [permissions?.data, user, permissionType]); // Updated to permissions.data
+  }, [permissions?.data, user, permissionType, activeModuleIds]); // Updated to permissions.data
 
   // useEffect(() => {
   //   if (!permissions?.data || !user) return; // Check permissions.data instead of permissions

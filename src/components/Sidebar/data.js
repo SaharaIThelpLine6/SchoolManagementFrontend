@@ -548,6 +548,8 @@ const allMenu = [
         id: '9',
         name: 'Joint Result Publication',
         route: 'result/joint-result-publish',
+        // এই মডিউল চালু থাকলেই মেনুতে দেখায় (SideBar.jsx)
+        moduleId: 11,
         icon: 'SubReport',
       },
       {

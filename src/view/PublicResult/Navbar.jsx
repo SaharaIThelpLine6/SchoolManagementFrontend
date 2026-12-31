@@ -117,12 +117,14 @@ const Navbar = ({ schoolData, bufferConveter }) => {
                             </a>
                           </li>
                         )}
-                        <li>
-                          <a href={`/${schoolid}/maritlist_request`}
-                            className="block px-4 py-2 font-bold text-[16px] hover:bg-gray-100">
-                            মেধা তালিকা
-                          </a>
-                        </li>
+                        {schoolData?.isMeritListShowable?.Action != 0 && (
+                          <li>
+                            <a href={`/${schoolid}/maritlist_request`}
+                              className="block px-4 py-2 font-bold text-[16px] hover:bg-gray-100">
+                              মেধা তালিকা
+                            </a>
+                          </li>
+                        )}
                         <li>
                           <a href="https://hems.alhaiatululya.org/exam-result" target="_blank"
                             className="block px-4 py-2 font-bold text-[16px] hover:bg-gray-100">
