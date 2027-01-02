@@ -167,6 +167,10 @@ const AdmitCardGenerate = ({
   qrOffsetY = 0,
   photoOffsetX = 0,
   photoOffsetY = 0,
+  watermarkSize = null,
+  watermarkOpacity = null,
+  watermarkOffsetX = 0,
+  watermarkOffsetY = 0,
 }) => {
   const template = templateObj || getTemplate(templateId);
   const layout = getPrintLayout(reportType);
@@ -223,6 +227,10 @@ const AdmitCardGenerate = ({
                   qrOffsetY={qrOffsetY}
                   photoOffsetX={photoOffsetX}
                   photoOffsetY={photoOffsetY}
+                  watermarkSize={watermarkSize}
+                  watermarkOpacity={watermarkOpacity}
+                  watermarkOffsetX={watermarkOffsetX}
+                  watermarkOffsetY={watermarkOffsetY}
                   seatText={
                     seats?.get?.(
                       String(student.AdmissionID ?? student.UserID ?? student.StudentCode)
@@ -405,6 +413,12 @@ export const AdmitCardFace = ({
   // card that sets nothing is drawn exactly where it always was.
   photoOffsetX = 0,
   photoOffsetY = 0,
+  // The centre watermark, moved from the settings. null keeps the template's
+  // own value, so a card that sets nothing looks exactly as it always did.
+  watermarkSize = null,
+  watermarkOpacity = null,
+  watermarkOffsetX = 0,
+  watermarkOffsetY = 0,
   // মাস্টার কন্ট্রোল — একটা মানেই চারটা অংশ (তথ্যের ঘর, বাঁ স্বাক্ষর,
   // QR, ডান স্বাক্ষর) একসাথে ছোট-বড় হয়। ১ = আগের মাপ, তাই প্রপটা না
   // দিলে কার্ডের চেহারা একটুও বদলায় না।
@@ -454,6 +468,10 @@ export const AdmitCardFace = ({
         qrOffsetY={qrOffsetY}
         photoOffsetX={photoOffsetX}
         photoOffsetY={photoOffsetY}
+        watermarkSize={watermarkSize}
+        watermarkOpacity={watermarkOpacity}
+        watermarkOffsetX={watermarkOffsetX}
+        watermarkOffsetY={watermarkOffsetY}
         zoom={zoom}
         printDate={printDate}
         labelOverrides={labelOverrides}
@@ -588,6 +606,20 @@ export const AdmitCardFace = ({
   const photoShiftX = (t.photoOffsetX ?? 0) + (Number(photoOffsetX) || 0);
   const photoShiftY = (t.photoOffsetY ?? 0) + (Number(photoOffsetY) || 0);
 
+  // The watermark: the settings win where they say something, otherwise the
+  // template's own value, otherwise the shared default. Opacity arrives as a
+  // percentage from the editor, because a 0-1 slider is hard to aim.
+  const wmSize =
+    Number(watermarkSize) > 0
+      ? Number(watermarkSize)
+      : t.watermarkSize ?? WATERMARK_DEFAULTS.size;
+  const wmOpacity =
+    watermarkOpacity === null || watermarkOpacity === undefined || watermarkOpacity === ''
+      ? t.watermarkOpacity ?? WATERMARK_DEFAULTS.opacity
+      : Math.max(0, Math.min(100, Number(watermarkOpacity) || 0)) / 100;
+  const wmShiftX = Number(watermarkOffsetX) || 0;
+  const wmShiftY = Number(watermarkOffsetY) || 0;
+
   // "প্রবেশপত্র" ব্যাজটা বাদ গেলে ওই জায়গাটা খালি পড়ে থাকত, তাই পরীক্ষার
   // নামের স্ট্রিপটা ঠিক ওখানেই নেমে আসে — কাগজের ছাপা ব্যাজের নিচে।
   const examStripTop = overlay ? ribbonTop : examTop;
@@ -705,19 +737,28 @@ export const AdmitCardFace = ({
       {/* ---------------------------------------------- মাঝের লোগো ওয়াটারমার্ক
           ব্যাকগ্রাউন্ডের ঠিক পরে, কিন্তু বাকি সব লেখার আগে — তাই লেখাগুলো
           লোগোর উপরে পড়ে, নিচে চাপা পড়ে না। pointer-events-none দেওয়া আছে
-          যাতে কার্ডের উপর কোনো ক্লিক আটকে না যায়। */}
+          যাতে কার্ডের উপর কোনো ক্লিক আটকে না যায়।
+
+          `admit-paper-only` নেই — ইচ্ছে করেই। ছাপা কাগজে নকশা, হেডার আর
+          ব্যাজ আগে থেকেই ছাপা থাকে, কিন্তু ওয়াটারমার্কটা থাকে না; ওটা
+          প্রতিষ্ঠানের লোগো, আর বসায় অ্যাপই। কারো কাগজে আগে থেকে থাকলে
+          "কী কী দেখাবে" থেকে ওয়াটারমার্ক বন্ধ করে দিলেই হলো। */}
       {watermark ? (
         <div
-          className={`absolute inset-0 flex items-center justify-center pointer-events-none${paperOnly}`}
-          style={{ opacity: t.watermarkOpacity ?? WATERMARK_DEFAULTS.opacity }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          style={{ opacity: wmOpacity }}
         >
           <img
             src={watermark}
             alt=""
             style={{
-              width: t.watermarkSize ?? WATERMARK_DEFAULTS.size,
-              height: t.watermarkSize ?? WATERMARK_DEFAULTS.size,
+              width: wmSize,
+              height: wmSize,
               objectFit: 'contain',
+              transform:
+                wmShiftX || wmShiftY
+                  ? `translate(${wmShiftX}px, ${wmShiftY}px)`
+                  : undefined,
             }}
           />
         </div>

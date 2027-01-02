@@ -102,6 +102,10 @@ const AdmitCardRoutinegenerate = ({
   qrOffsetY = 0,
   photoOffsetX = 0,
   photoOffsetY = 0,
+  watermarkSize = null,
+  watermarkOpacity = null,
+  watermarkOffsetX = 0,
+  watermarkOffsetY = 0,
 }) => {
   // A4 মোডের কার্ডের ডিজাইন সম্পূর্ণ আলাদা তালিকা থেকে আসে
   // (admitCardRoutineconfig.js এর ROUTINE_CARD_TEMPLATES)।
@@ -179,10 +183,13 @@ const AdmitCardRoutinegenerate = ({
                   seatOffsetY={seatOffsetY}
                   signOffsetY={signOffsetY}
                   qrOffsetY={qrOffsetY}
+
+                  watermarkSize={watermarkSize}
+                  watermarkOpacity={watermarkOpacity}
+                  watermarkOffsetX={watermarkOffsetX}
+                  watermarkOffsetY={watermarkOffsetY}
                   photoOffsetX={photoOffsetX}
                   photoOffsetY={photoOffsetY}
-                  // photoOffsetX={photoOffsetX}
-                  // photoOffsetY={photoOffsetY}
                   printDate={printDate}
                 />
               </div>
@@ -295,6 +302,10 @@ export const RoutineCardFace = ({
   qrOffsetY = 0,
   photoOffsetX = 0,
   photoOffsetY = 0,
+  watermarkSize = null,
+  watermarkOpacity = null,
+  watermarkOffsetX = 0,
+  watermarkOffsetY = 0,
   printDate,
   labelOverrides = {},
 }) => {

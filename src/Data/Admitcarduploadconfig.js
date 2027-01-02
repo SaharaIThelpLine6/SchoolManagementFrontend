@@ -1,3 +1,4 @@
+//! Admitcarduploadconfig.js
 // ---------------------------------------------------------------------------
 // নিজের ডিজাইন আপলোড — config
 //
@@ -221,13 +222,15 @@ export const readOffsets = (rec = {}) => sanitizeOffsets(asDesign(rec));
 // করে আসে। তখন প্রিন্টারে ওই ছাপা কাগজটাই দেওয়া হয়, আর অ্যাপের কাজ শুধু
 // ফাঁকা ঘরগুলো ভরা।
 //
-// এই মোডে ছাপার সময় বাদ যায় — ব্যাকগ্রাউন্ডের ছবি, ওয়াটারমার্ক, হেডারের
-// ঘর (লোগো, নাম, ঠিকানা) আর "প্রবেশপত্র" ব্যাজ। কারণ এগুলো কাগজে আগে
-// থেকেই ছাপা আছে; আবার ছাপলে দুইটা লেখা একটার উপর আরেকটা পড়ত।
+// এই মোডে ছাপার সময় বাদ যায় — ব্যাকগ্রাউন্ডের ছবি, হেডারের ঘর (লোগো,
+// নাম, ঠিকানা) আর "প্রবেশপত্র" ব্যাজ। কারণ এগুলো কাগজে আগে থেকেই ছাপা
+// আছে; আবার ছাপলে দুইটা লেখা একটার উপর আরেকটা পড়ত।
 //
 // যা ছাপে — পরীক্ষার নাম, শিক্ষার্থীর তথ্য (লেবেল ও মান), আসনের পট্টি,
-// স্বাক্ষরের নাম, তারিখ আর QR। আর শিক্ষার্থীর ছবিটাও, কারণ প্রেস ওটা
-// আগে থেকে ছাপতে পারে না — কাগজে কেবল ঘরটার দাগ থাকে, ছবিটা আমরাই বসাই।
+// স্বাক্ষরের নাম, তারিখ আর QR। আর শিক্ষার্থীর ছবি ও মাঝের ওয়াটারমার্ক,
+// কারণ প্রেস ওই দুইটা আগে থেকে ছাপতে পারে না — ছবির ঘরে কেবল দাগটা
+// থাকে, আর ওয়াটারমার্কটা অ্যাপই বসায়। কারো কাগজে আগে থেকে ওয়াটারমার্ক
+// থাকলে সেটিং থেকে বন্ধ করে দিলেই হলো।
 //
 // ⚠️ পর্দায় কিছুই লুকানো হয় না — ডিজাইনটা দেখা যায় বলেই ঘরগুলো ঠিক
 // জায়গায় বসানো যায়। লুকানো হয় কেবল @media print এ।
@@ -413,7 +416,7 @@ export const UPLOAD_UI = {
     overlayTitle: 'ছাপা কাগজের উপর ছাপা',
     overlayLabel: 'নকশা ছাপা হবে না — শুধু লেখাগুলো বসবে',
     overlayNote:
-      'প্রেস থেকে ছাপানো প্রবেশপত্রের কাগজ প্রিন্টারে দিলে এটা চালু করুন। তখন নকশা, লোগো, প্রতিষ্ঠানের নাম-ঠিকানা, ছবির ঘরের দাগ আর "প্রবেশপত্র" লেখাটি ছাপা হবে না — কাগজে ওগুলো আগে থেকেই আছে। শুধু পরীক্ষার নাম, শিক্ষার্থীর তথ্য ও ছবি, আসন, স্বাক্ষরের নাম, তারিখ ও QR ছাপবে। পরীক্ষার নামটি "প্রবেশপত্র" এর জায়গায় নেমে আসবে।',
+      'প্রেস থেকে ছাপানো প্রবেশপত্রের কাগজ প্রিন্টারে দিলে এটা চালু করুন। তখন নকশা, লোগো, প্রতিষ্ঠানের নাম-ঠিকানা, ছবির ঘরের দাগ আর "প্রবেশপত্র" লেখাটি ছাপা হবে না — কাগজে ওগুলো আগে থেকেই আছে। শুধু পরীক্ষার নাম, শিক্ষার্থীর তথ্য ও ছবি, আসন, স্বাক্ষরের নাম, তারিখ, QR আর মাঝের ওয়াটারমার্ক ছাপবে। পরীক্ষার নামটি "প্রবেশপত্র" এর জায়গায় নেমে আসবে।',
     overlayOn: 'চালু',
     previewModeDesign: 'ডিজাইনসহ',
     previewModePrint: 'যা ছাপা হবে',
@@ -471,7 +474,7 @@ export const UPLOAD_UI = {
     overlayTitle: 'Print onto pre-printed paper',
     overlayLabel: 'Do not print the design — place only the text',
     overlayNote:
-      'Turn this on when you feed press-printed admit card paper into the printer. The design, logo, institution name and address, the photo frame and the "Admit Card" badge are then not printed — the paper already carries them. Only the exam name, student details and photo, seat, signature names, date and QR print. The exam name moves down into the badge\'s place.',
+      'Turn this on when you feed press-printed admit card paper into the printer. The design, logo, institution name and address, the photo frame and the "Admit Card" badge are then not printed — the paper already carries them. Only the exam name, student details and photo, seat, signature names, date, QR and the centre watermark print. The exam name moves down into the badge\'s place.',
     overlayOn: 'On',
     previewModeDesign: 'With design',
     previewModePrint: 'What will print',
@@ -529,7 +532,7 @@ export const UPLOAD_UI = {
     overlayTitle: 'الطباعة على ورق مطبوع مسبقاً',
     overlayLabel: 'لا تطبع التصميم — ضع النصوص فقط',
     overlayNote:
-      'فعّل هذا عند استخدام ورق بطاقات الدخول المطبوع من المطبعة. عندها لا يُطبع التصميم ولا الشعار ولا اسم المؤسسة وعنوانها ولا إطار الصورة ولا عبارة «بطاقة الدخول» — فهي موجودة على الورق أصلاً. يُطبع فقط اسم الامتحان وبيانات الطالب وصورته والمقعد وأسماء التواقيع والتاريخ ورمز QR. وينزل اسم الامتحان إلى موضع العبارة.',
+      'فعّل هذا عند استخدام ورق بطاقات الدخول المطبوع من المطبعة. عندها لا يُطبع التصميم ولا الشعار ولا اسم المؤسسة وعنوانها ولا إطار الصورة ولا عبارة «بطاقة الدخول» — فهي موجودة على الورق أصلاً. يُطبع فقط اسم الامتحان وبيانات الطالب وصورته والمقعد وأسماء التواقيع والتاريخ ورمز QR والعلامة المائية في الوسط. وينزل اسم الامتحان إلى موضع العبارة.',
     overlayOn: 'مُفعّل',
     previewModeDesign: 'مع التصميم',
     previewModePrint: 'ما سيُطبع',

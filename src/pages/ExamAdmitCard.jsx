@@ -156,6 +156,16 @@ const EXTRA_UI = {
     qrBox: 'QR কোড উপর-নিচ',
     qrHint: 'মাঝ বরাবরই থাকে, শুধু উপরে-নিচে সরে',
     auto: 'স্বয়ংক্রিয়',
+    wmBox: 'ওয়াটারমার্ক',
+    wmNote: 'কার্ডের মাঝখানে হালকা করে বসা লোগো। আলাদা লোগো দেওয়া না থাকলে প্রতিষ্ঠানের লোগোটাই বসে।',
+    wmOpacity: 'গাঢ়ত্ব',
+    wmOpacityHint: 'কম = হালকা, বেশি = স্পষ্ট',
+    wmSize: 'ওয়াটারমার্কের মাপ',
+    wmSizeHint: 'ছোট-বড়',
+    wmY: 'ওয়াটারমার্ক উপর-নিচ',
+    wmYHint: 'মাইনাস = উপরে, প্লাস = নিচে',
+    wmX: 'ওয়াটারমার্ক ডানে-বামে',
+    wmXHint: 'মাইনাস = বামে, প্লাস = ডানে',
     photoBox: 'ছবির ঘর',
     photoNote: 'ছাপা কাগজে ছবির ঘরটা আগে থেকেই ছাপা থাকে — শুধু ছবিটা বসে। ঘরের সাথে না মিললে নিচের দুইটা দিয়ে সরিয়ে নিন।',
     photoYBox: 'ছবি উপর-নিচ',
@@ -190,6 +200,16 @@ const EXTRA_UI = {
     qrBox: 'QR code up/down',
     qrHint: 'Stays centred, moves up or down only',
     auto: 'Auto',
+    wmBox: 'Watermark',
+    wmNote: 'The faint logo in the middle of the card. With no separate logo set, the institution logo is used.',
+    wmOpacity: 'Strength',
+    wmOpacityHint: 'Low = faint, high = solid',
+    wmSize: 'Watermark size',
+    wmSizeHint: 'Smaller or larger',
+    wmY: 'Watermark up/down',
+    wmYHint: 'Minus = up, plus = down',
+    wmX: 'Watermark left/right',
+    wmXHint: 'Minus = left, plus = right',
     photoBox: 'Photo box',
     photoNote: 'On pre-printed paper the frame is already on the sheet — only the picture is placed. Use the two below to line it up.',
     photoYBox: 'Photo up/down',
@@ -224,6 +244,16 @@ const EXTRA_UI = {
     qrBox: 'موضع رمز QR',
     qrHint: 'يبقى في الوسط، يتحرك للأعلى أو الأسفل',
     auto: 'تلقائي',
+    wmBox: 'العلامة المائية',
+    wmNote: 'الشعار الباهت في وسط البطاقة. إن لم يُحدَّد شعار خاص، يُستخدم شعار المؤسسة.',
+    wmOpacity: 'الوضوح',
+    wmOpacityHint: 'قليل = باهت، كثير = واضح',
+    wmSize: 'حجم العلامة المائية',
+    wmSizeHint: 'أصغر أو أكبر',
+    wmY: 'موضعها رأسياً',
+    wmYHint: 'سالب = أعلى، موجب = أسفل',
+    wmX: 'موضعها أفقياً',
+    wmXHint: 'سالب = يسار، موجب = يمين',
     photoBox: 'إطار الصورة',
     photoNote: 'على الورق المطبوع مسبقاً يكون الإطار موجوداً أصلاً — توضع الصورة وحدها. استخدم الشريطين أدناه لمحاذاتها.',
     photoYBox: 'موضع الصورة رأسياً',
@@ -261,6 +291,12 @@ const SEAT_OFF_MAX = 60;
 // out of sight — never break the layout.
 const PHOTO_OFF_X = CARD_W;
 const PHOTO_OFF_Y = CARD_H;
+
+// The watermark sits in the middle, so it needs half the card in each
+// direction to reach an edge — the full card keeps it simple and symmetric.
+const WM_SIZE_MIN = 60;
+const WM_SIZE_MAX = 400;
+const WM_OPACITY_MAX = 100;
 
 const SliderControl = ({
   label,
@@ -631,6 +667,13 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
   const [photoOffsetX, setPhotoOffsetX] = useState(0);
   const [photoOffsetY, setPhotoOffsetY] = useState(0);
 
+  // The centre watermark. The defaults match what the card drew before these
+  // sliders existed, so nobody's card changes until they move one.
+  const [watermarkSize, setWatermarkSize] = useState(230);
+  const [watermarkOpacity, setWatermarkOpacity] = useState(7);
+  const [watermarkOffsetX, setWatermarkOffsetX] = useState(0);
+  const [watermarkOffsetY, setWatermarkOffsetY] = useState(0);
+
   const [lang, setLang] = useState(DEFAULT_ADMIT_LANG);
   const ui = (key) => getUIText(key, lang);
   const rui = (key) => getRoutineUIText(key, lang);
@@ -836,9 +879,16 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
     return raw.map(normalizeAdmitRow);
   }, [studentAdmitCards]);
 
+  // The watermark is the institution's own logo — the very one the header
+  // draws in the top-left corner. It used to come from a separate source
+  // (WebsiteSettings.documentLogo), which most institutions never set, and
+  // where it was set it often pointed at a file that no longer exists: the
+  // card then drew a broken image instead of a watermark. That source is
+  // still honoured, but only as a fallback now.
   const watermarkLogo = useMemo(
-    () => buildAssetUrl(studentAdmitCards?.documentLogo),
-    [studentAdmitCards]
+    () =>
+      institutionInfo?.Logo || buildAssetUrl(studentAdmitCards?.documentLogo) || '',
+    [studentAdmitCards, institutionInfo]
   );
 
   const { data: routineData, isFetching: routineFetching } = useGetExamRoutineCardQuery(
@@ -954,6 +1004,18 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
     if (setup.photoOffsetY !== undefined && setup.photoOffsetY !== null) {
       setPhotoOffsetY(Number(setup.photoOffsetY) || 0);
     }
+    if (setup.watermarkSize !== undefined && setup.watermarkSize !== null) {
+      setWatermarkSize(Number(setup.watermarkSize) || 230);
+    }
+    if (setup.watermarkOpacity !== undefined && setup.watermarkOpacity !== null) {
+      setWatermarkOpacity(Number(setup.watermarkOpacity) || 0);
+    }
+    if (setup.watermarkOffsetX !== undefined && setup.watermarkOffsetX !== null) {
+      setWatermarkOffsetX(Number(setup.watermarkOffsetX) || 0);
+    }
+    if (setup.watermarkOffsetY !== undefined && setup.watermarkOffsetY !== null) {
+      setWatermarkOffsetY(Number(setup.watermarkOffsetY) || 0);
+    }
 
     if (setup.overprint !== undefined) setOverprint(Boolean(setup.overprint));
     if (setup.overprintDesign) setOverprintDesign(String(setup.overprintDesign));
@@ -1061,6 +1123,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
     selectedTemplate, checkboxState, reportType, lang, qrEnabled, watermarkEnabled, photoEnabled,
     najemSign, najemSignName, najemSignDate, principalSign, principalSignName, principalSignDate,
     contentZoom, seatOffsetY, signOffsetY, qrOffsetY, photoOffsetX, photoOffsetY,
+    watermarkSize, watermarkOpacity, watermarkOffsetX, watermarkOffsetY,
     admitMode, routeTemplate, routineColor,
     routineColumns, seatEnabled, overprint, overprintDesign, overprintOffsets, zoneOffsets,
   ]);
@@ -1319,6 +1382,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
       qrOffsetY,
       photoOffsetX,
       photoOffsetY,
+      watermarkSize,
+      watermarkOpacity,
+      watermarkOffsetX,
+      watermarkOffsetY,
       overprint,
       overprintDesign,
       overprintOffsets: sanitizeOffsets(overprintOffsets),
@@ -1575,6 +1642,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                         qrOffsetY={qrOffsetY}
                         photoOffsetX={photoOffsetX}
                         photoOffsetY={photoOffsetY}
+                        watermarkSize={watermarkSize}
+                        watermarkOpacity={watermarkOpacity}
+                        watermarkOffsetX={watermarkOffsetX}
+                        watermarkOffsetY={watermarkOffsetY}
                       />
                     </div>
                   </div>
@@ -1608,6 +1679,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                       qrOffsetY={qrOffsetY}
                       photoOffsetX={photoOffsetX}
                       photoOffsetY={photoOffsetY}
+                      watermarkSize={watermarkSize}
+                      watermarkOpacity={watermarkOpacity}
+                      watermarkOffsetX={watermarkOffsetX}
+                      watermarkOffsetY={watermarkOffsetY}
                       seatText={seatEnabled ? previewSeatText : ''}
                     />
                   </div>
@@ -1725,6 +1800,68 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                 <p className="mt-2 text-[12px] font-medium" style={{ color: hallSeats.size ? '#15803d' : '#b45309' }}>
                   {routineFetching ? ui('loading') : hallSeats.size ? `${rui('seatPlanReady')} — ${toLangDigit(hallSeats.size, lang)} ${rui('seatPlanRows')}` : rui('noSeatPlan')}
                 </p>
+              ) : null}
+
+              {/* The watermark's own settings, and only while it is on.
+                  Every default below is what the card already drew, so an
+                  untouched card looks exactly as it did before. */}
+              {watermarkEnabled && watermarkLogo ? (
+                <div className="mt-4 border-t border-gray-200 pt-4">
+                  <p className="text-[14px] font-bold text-gray-800">{xui('wmBox')}</p>
+                  <p className="mt-0.5 mb-3 text-[12px] leading-relaxed text-gray-500">
+                    {xui('wmNote')}
+                  </p>
+                  <div className="grid grid-cols-1 gap-3">
+                    <SliderControl
+                      label={xui('wmOpacity')}
+                      hint={xui('wmOpacityHint')}
+                      value={watermarkOpacity}
+                      onChange={setWatermarkOpacity}
+                      step={1}
+                      min={0}
+                      max={WM_OPACITY_MAX}
+                      suffix="%"
+                      resetTo={7}
+                      resetLabel={xui('auto')}
+                    />
+                    <SliderControl
+                      label={xui('wmSize')}
+                      hint={xui('wmSizeHint')}
+                      value={watermarkSize}
+                      onChange={setWatermarkSize}
+                      step={5}
+                      min={WM_SIZE_MIN}
+                      max={WM_SIZE_MAX}
+                      suffix="px"
+                      resetTo={230}
+                      resetLabel={xui('auto')}
+                    />
+                    <SliderControl
+                      label={xui('wmY')}
+                      hint={xui('wmYHint')}
+                      value={watermarkOffsetY}
+                      onChange={setWatermarkOffsetY}
+                      step={1}
+                      min={-PHOTO_OFF_Y}
+                      max={PHOTO_OFF_Y}
+                      suffix="px"
+                      resetTo={0}
+                      resetLabel={xui('auto')}
+                    />
+                    <SliderControl
+                      label={xui('wmX')}
+                      hint={xui('wmXHint')}
+                      value={watermarkOffsetX}
+                      onChange={setWatermarkOffsetX}
+                      step={1}
+                      min={-PHOTO_OFF_X}
+                      max={PHOTO_OFF_X}
+                      suffix="px"
+                      resetTo={0}
+                      resetLabel={xui('auto')}
+                    />
+                  </div>
+                </div>
               ) : null}
 
               {/* The photo's own settings, and only while the photo is on —
@@ -2188,6 +2325,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               qrOffsetY={qrOffsetY}
               photoOffsetX={photoOffsetX}
               photoOffsetY={photoOffsetY}
+              watermarkSize={watermarkSize}
+              watermarkOpacity={watermarkOpacity}
+              watermarkOffsetX={watermarkOffsetX}
+              watermarkOffsetY={watermarkOffsetY}
             />
           ) : (
             <AdmitCardGenerate
@@ -2222,6 +2363,10 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
               qrOffsetY={qrOffsetY}
               photoOffsetX={photoOffsetX}
               photoOffsetY={photoOffsetY}
+              watermarkSize={watermarkSize}
+              watermarkOpacity={watermarkOpacity}
+              watermarkOffsetX={watermarkOffsetX}
+              watermarkOffsetY={watermarkOffsetY}
             />
           )}
         </div>
