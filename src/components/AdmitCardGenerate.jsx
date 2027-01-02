@@ -147,6 +147,16 @@ const AdmitCardGenerate = ({
   showQR,
   showWatermark,
   showPhoto,
+  // Each side has its own three switches. They must reach the card, or it
+  // falls back to the combined ones below and prints a side that the
+  // settings switched off.
+  najemShowSign,
+  najemShowName,
+  najemShowDate,
+  principalShowSign,
+  principalShowName,
+  principalShowDate,
+  // The older combined switches, used only where a per-side one is absent.
   showSign,
   showSignName,
   showSignDate,
@@ -198,6 +208,12 @@ const AdmitCardGenerate = ({
                   showQR={showQR}
                   showWatermark={showWatermark}
                   showPhoto={showPhoto}
+                  najemShowSign={najemShowSign}
+                  najemShowName={najemShowName}
+                  najemShowDate={najemShowDate}
+                  principalShowSign={principalShowSign}
+                  principalShowName={principalShowName}
+                  principalShowDate={principalShowDate}
                   showSign={showSign}
                   showSignName={showSignName}
                   showSignDate={showSignDate}
