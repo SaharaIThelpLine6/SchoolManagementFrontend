@@ -62,7 +62,14 @@ export const paperSize = (settings) => {
   };
 };
 
-export const columnCount = (value) => (Number(value) === 2 ? 2 : 1);
+export const COLUMN_OPTIONS = [
+  { id: 1, label: '১ কলাম' },
+  { id: 2, label: '২ কলাম' },
+  { id: 3, label: '৩ কলাম' },
+];
+
+export const columnCount = (value) =>
+  COLUMN_OPTIONS.some((c) => c.id === Number(value)) ? Number(value) : 1;
 
 /* ───────────────────────────────────────────────────────────────────────────
    ঘরগুলো
@@ -81,13 +88,79 @@ export const NUMBER_SHEET_FIELDS = [
   { key: 'Blank',           label: 'ফাঁকা ঘর',          width: 20, align: 'center', defaultOn: false, blank: true },
 ];
 
+/* ───────────────────────────────────────────────────────────────────────────
+   আরবি কাগজ — ভাষাটা সেটিংসের ভেতরেই থাকে (settings.lang), তাই কাগজ আর
+   সেটিংস মডাল দুই জায়গাতেই একই লেখা বসে।
+   ─────────────────────────────────────────────────────────────────────────── */
+export const isArabic = (settings) => settings?.lang === 'ar';
+
+const ARABIC_FIELD_LABELS = {
+  SL: 'م',
+  AdmissionSerial: 'رقم القيد',
+  UserCode: 'رقم الهوية',
+  UserName: 'اسم الطالب',
+  FatherName: 'اسم الأب',
+  MotherName: 'اسم الأم',
+  Signature: 'التوقيع',
+  Mark: 'الدرجة',
+  MonthlyMark: 'الدرجة الشهرية',
+  TotalMark: 'مجموع الدرجات',
+  Blank: 'خانة فارغة',
+};
+
+/** আরবি কাগজে নামের ঘরগুলো এই কলাম থেকে ভরে; না থাকলে বাংলা নামটাই বসে */
+const ARABIC_VALUE_KEYS = {
+  UserName: 'ArabicName',
+  FatherName: 'ArabicFather',
+  MotherName: 'ArabicMother',
+};
+
+const PAPER_TEXT = {
+  bn: {
+    mobile: 'মোবাইল',
+    subClass: 'শ্রেণি/জামাত',
+    session: 'শিক্ষাবর্ষ',
+    exam: 'পরীক্ষা',
+    kitab: 'কিতাব',
+    total: 'মোট',
+    examiner: 'পরীক্ষকের নাম',
+    examDate: 'পরীক্ষার তারিখ',
+    page: 'পৃষ্ঠা',
+  },
+  ar: {
+    mobile: 'الجوال',
+    subClass: 'الصف',
+    session: 'العام الدراسي',
+    exam: 'الامتحان',
+    kitab: 'الكتاب',
+    total: 'المجموع',
+    examiner: 'اسم الممتحن',
+    examDate: 'تاريخ الامتحان',
+    page: 'صفحة',
+  },
+};
+
+export const paperText = (settings) => (isArabic(settings) ? PAPER_TEXT.ar : PAPER_TEXT.bn);
+
+/* নিজের লেখা থাকলে সেটা, নইলে ভাষার ডিফল্ট। আগে আরবিতেও বাংলা ডিফল্টই
+   সেভ হয়ে যেত, তাই আরবি কাগজে সেটাকে নিজের লেখা ধরা হয় না। */
+const customText = (settings, value, defaults) => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (isArabic(settings)) return text && text !== defaults.bn ? text : defaults.ar;
+  return text || defaults.bn;
+};
+
 export const fieldByKey = (key) => NUMBER_SHEET_FIELDS.find((f) => f.key === key) || null;
 
 export const MAX_FIELDS = 8;
 export const MAX_FIELDS_TWO_UP = 4;
+export const MAX_FIELDS_THREE_UP = 3;
 
-export const maxFieldsFor = (columns) =>
-  columnCount(columns) === 2 ? MAX_FIELDS_TWO_UP : MAX_FIELDS;
+export const maxFieldsFor = (columns) => {
+  const count = columnCount(columns);
+  if (count === 3) return MAX_FIELDS_THREE_UP;
+  return count === 2 ? MAX_FIELDS_TWO_UP : MAX_FIELDS;
+};
 
 export const WIDTH_MIN = 5;
 export const WIDTH_MAX = 120;
@@ -175,8 +248,6 @@ export const langCode = (languageId) => (Number(languageId) === 2 ? 'ar' : 'bn')
    Bengali text and wins whenever it is filled in; otherwise the date is
    rebuilt in ১৫/১০/২০২৬ form — the same rule the routine paper follows.
    ─────────────────────────────────────────────────────────────────────────── */
-export const EXAM_DATE_LABEL = 'পরীক্ষার তারিখ';
-
 const padTwo = (n) => String(n).padStart(2, '0');
 
 export const examDateParts = (value) => {
@@ -203,8 +274,18 @@ export const examDateParts = (value) => {
 };
 
 /** Printable date of one routine row: { ExamDate, BnExamDate }. */
-export const examDateText = (subject) => {
+export const examDateText = (subject, settings) => {
   if (!subject) return '';
+
+  // আরবি কাগজে আসল তারিখটাই আগে — BnExamDate এ বাংলা লেখা থাকতে পারে
+  if (isArabic(settings)) {
+    const p = examDateParts(subject.ExamDate);
+    if (p) return toPaperDigits(`${padTwo(p.d)}/${padTwo(p.m)}/${p.y}`, settings);
+    return toPaperDigits(
+      String(subject.ExamDate || subject.BnExamDate || '').trim(),
+      settings
+    );
+  }
 
   const bn = String(subject.BnExamDate ?? '').trim();
   if (bn) return bn;
@@ -222,9 +303,23 @@ export const examDateText = (subject) => {
 export const SUBMISSION_DATE_SUFFIX = 'তারিখ';
 export const SUBMISSION_DATE_DEFAULT = 'জমার';
 
+/* আরবিতে ফিক্সড শব্দটা আগে বসে: "تاريخ التسليم" */
+export const submissionDateFixed = (settings) =>
+  isArabic(settings) ? 'تاريخ' : SUBMISSION_DATE_SUFFIX;
+export const submissionDateDefault = (settings) =>
+  isArabic(settings) ? 'التسليم' : SUBMISSION_DATE_DEFAULT;
+
 /** Leading words only; strips the fixed suffix if an older saved value carries it. */
 export const submissionDatePrefix = (settings) => {
   const raw = String(settings?.submissionDateText ?? '').trim();
+
+  if (isArabic(settings)) {
+    return customText(settings, raw.replace(/^تاريخ(\s+|$)/, ''), {
+      bn: SUBMISSION_DATE_DEFAULT,
+      ar: submissionDateDefault(settings),
+    });
+  }
+
   if (!raw) return SUBMISSION_DATE_DEFAULT;
 
   const cut = raw.replace(/\s*তারিখ\s*$/, '').trim();
@@ -233,10 +328,13 @@ export const submissionDatePrefix = (settings) => {
 
 /** Full label as printed, e.g. "শুরু হবার তারিখ". */
 export const submissionDateLabel = (settings) =>
-  `${submissionDatePrefix(settings)} ${SUBMISSION_DATE_SUFFIX}`;
+  isArabic(settings)
+    ? `${submissionDateFixed(settings)} ${submissionDatePrefix(settings)}`
+    : `${submissionDatePrefix(settings)} ${SUBMISSION_DATE_SUFFIX}`;
 
 /** ডিফল্ট সেটিংস */
-export const defaultNumberSheetSettings = () => ({
+export const defaultNumberSheetSettings = (languageId = 1) => ({
+  lang: langCode(languageId),
   visible: NUMBER_SHEET_FIELDS.filter((f) => f.defaultOn).map((f) => f.key),
   labels: {},
   widths: {},
@@ -268,7 +366,7 @@ export const defaultNumberSheetSettings = () => ({
 
   // ⭐ নতুন যোগ করা হলো - জমার তারিখ (হাতে লেখার জন্য)
   showSubmissionDate: false,
-  submissionDateText: SUBMISSION_DATE_DEFAULT,
+  submissionDateText: submissionDateDefault({ lang: langCode(languageId) }),
 
   showWatermark: false,
   watermarkOpacity: WATERMARK_DEFAULT,
@@ -287,30 +385,43 @@ export const TITLE_DEFAULT = 'নম্বর পত্র';
 /** Label in front of the blank the total is written into by hand. */
 export const TOTAL_STUDENT_DEFAULT = 'মোট শিক্ষার্থী উপস্থিতঃ';
 
-export const totalStudentText = (settings) => {
-  const v = settings?.totalStudentText;
-  return typeof v === 'string' && v.trim() ? v.trim() : TOTAL_STUDENT_DEFAULT;
-};
+const TOTAL_STUDENT_DEFAULTS = { bn: TOTAL_STUDENT_DEFAULT, ar: 'عدد الطلاب الحاضرين:' };
+const TITLE_DEFAULTS = { bn: TITLE_DEFAULT, ar: 'كشف الدرجات' };
 
-export const titleText = (settings) => {
-  const v = settings?.title;
-  return typeof v === 'string' && v.trim() ? v.trim() : TITLE_DEFAULT;
-};
+/** কিছু না লিখলে যা ছাপা হবে — ইনপুটের placeholder এ বসে */
+export const totalStudentDefault = (settings) =>
+  customText(settings, '', TOTAL_STUDENT_DEFAULTS);
+export const titleDefault = (settings) => customText(settings, '', TITLE_DEFAULTS);
+
+export const totalStudentText = (settings) =>
+  customText(settings, settings?.totalStudentText, TOTAL_STUDENT_DEFAULTS);
+
+export const titleText = (settings) => customText(settings, settings?.title, TITLE_DEFAULTS);
 
 export const SIGN_DEFAULTS = {
   signLeft: 'প্রধান পরীক্ষকের স্বাক্ষর',
   signRight: 'হল পরিদর্শকের স্বাক্ষর',
 };
 
-export const signText = (settings, key) => {
-  const v = settings?.[key];
-  return typeof v === 'string' && v.trim() ? v.trim() : SIGN_DEFAULTS[key] || '';
+const SIGN_DEFAULTS_AR = {
+  signLeft: 'توقيع رئيس الممتحنين',
+  signRight: 'توقيع مراقب القاعة',
 };
+
+const signDefaultsFor = (key) => ({
+  bn: SIGN_DEFAULTS[key] || '',
+  ar: SIGN_DEFAULTS_AR[key] || '',
+});
+
+export const signDefault = (settings, key) => customText(settings, '', signDefaultsFor(key));
+
+export const signText = (settings, key) =>
+  customText(settings, settings?.[key], signDefaultsFor(key));
 
 const storageKey = (languageId) => `examNumberSheet:settings:${langCode(languageId)}`;
 
-export const normalizeNumberSheetSettings = (saved) => {
-  const fallback = defaultNumberSheetSettings();
+export const normalizeNumberSheetSettings = (saved, languageId = 1) => {
+  const fallback = defaultNumberSheetSettings(languageId);
   if (!saved || typeof saved !== 'object') return fallback;
 
   const visible = (Array.isArray(saved.visible) ? saved.visible : []).filter((k) => fieldByKey(k));
@@ -323,6 +434,7 @@ export const normalizeNumberSheetSettings = (saved) => {
   return {
     ...fallback,
     ...rest,
+    lang: fallback.lang,
     visible: visible.length ? visible : fallback.visible,
     labels: saved.labels && typeof saved.labels === 'object' ? saved.labels : {},
     widths: saved.widths && typeof saved.widths === 'object' ? saved.widths : {},
@@ -348,7 +460,7 @@ export const normalizeNumberSheetSettings = (saved) => {
 
     // ⭐ নতুন যোগ করা হলো
     showSubmissionDate: saved.showSubmissionDate === true,
-    submissionDateText: submissionDatePrefix(saved),
+    submissionDateText: submissionDatePrefix({ ...saved, lang: fallback.lang }),
 
     showWatermark: saved.showWatermark === true,
     watermarkOpacity: clampWatermark(saved.watermarkOpacity),
@@ -364,10 +476,10 @@ export const normalizeNumberSheetSettings = (saved) => {
 export const loadNumberSheetSettings = (languageId = 1) => {
   try {
     const raw = localStorage.getItem(storageKey(languageId));
-    if (!raw) return defaultNumberSheetSettings();
-    return normalizeNumberSheetSettings(JSON.parse(raw));
+    if (!raw) return defaultNumberSheetSettings(languageId);
+    return normalizeNumberSheetSettings(JSON.parse(raw), languageId);
   } catch {
-    return defaultNumberSheetSettings();
+    return defaultNumberSheetSettings(languageId);
   }
 };
 
@@ -392,11 +504,15 @@ export const visibleFields = (settings) => {
 
 export const resolveFields = (settings) =>
   visibleFields(settings).map((f) => {
-    const label = settings?.labels?.[f.key];
     const width = clampWidth(settings?.widths?.[f.key]);
     return {
       ...f,
-      label: typeof label === 'string' && label.trim() ? label.trim() : f.label,
+      label: customText(settings, settings?.labels?.[f.key], {
+        bn: f.label,
+        ar: ARABIC_FIELD_LABELS[f.key] || f.label,
+      }),
+      // আরবি কাগজ ডান থেকে বাঁয়ে, তাই নামও ডান ঘেঁষে
+      align: isArabic(settings) && f.align === 'left' ? 'right' : f.align,
       width: width ?? f.width,
     };
   });
@@ -474,10 +590,25 @@ export const toBn = (value) => {
   return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 };
 
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** কাগজের ভাষার অঙ্ক — আরবিতে ١٢٣, নইলে ১২৩ */
+export const toPaperDigits = (value, settings) => {
+  if (!isArabic(settings)) return toBn(value);
+  if (value === null || value === undefined || value === '') return '';
+  return String(value)
+    .replace(/[০-৯]/g, (d) => AR_DIGITS[BN_DIGITS.indexOf(d)])
+    .replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+};
+
 export const hasValue = (v) => v !== null && v !== undefined && String(v).trim() !== '';
 
-export const cellValue = (field, row) => {
+export const cellValue = (field, row, settings) => {
   if (!field || field.blank) return '';
+
+  const arabicKey = isArabic(settings) ? ARABIC_VALUE_KEYS[field.key] : null;
+  if (arabicKey && hasValue(row?.[arabicKey])) return row[arabicKey];
+
   const v = row?.[field.key] ?? row?.User?.[field.key];
   return hasValue(v) ? v : '';
 };

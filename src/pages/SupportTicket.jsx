@@ -1,22 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { setPageName } from "../features/auth/authSlice";
+import { useDispatch } from "react-redux";
+import { useForm } from "react-hook-form";
 import useTranslate from "../utils/Translate";
-import DefaultSelect from "../components/Forms/DefaultSelect";
-import Button from "../components/Button/Button";
-import DefaultInput from "../components/Forms/DefaultInput";
-import { useCreateSupportTicketsMutation, useDeleteSupportTicketMutation, useGetSupportTicketsListQuery, useSupportTicketsDepartmentQuery } from "../features/settings/settingsQuerySlice";
+import { useDeleteSupportTicketMutation, useGetSupportTicketsListQuery, useSupportTicketsDepartmentQuery } from "../features/settings/settingsQuerySlice";
 import Swal from "sweetalert2";
-import Loading from "../components/Loading/Loading";
-import SortableTable from "../components/Tables/SortableTable";
-import DefaultPagination from "../components/Pagination/DefaultPagination";
-import { useMemo } from "react";
-import SvgIcon from "../components/icons/SvgIcon";
 import { Link } from "react-router-dom";
 import { showModal } from "../utils/ModalControlar";
-import DeleteButton from "../components/Button/DeleteButton";
-import { useDeleteStudentCharacterReportMutation } from "../features/student/studentQuerySlice";
 import CategoryTable from "../components/Categorytable ";
 const PAGE_SIZE = 10;
 const SupportTicket = ({ pageTitle }) => {
@@ -152,7 +141,6 @@ const SupportTicket = ({ pageTitle }) => {
         options: departmentOptions,
         title: translate("Department"),
         hozAlign: "center",
-
             render: (row) => <React.Fragment>{row?.department.Department}</React.Fragment>,
         },
         {

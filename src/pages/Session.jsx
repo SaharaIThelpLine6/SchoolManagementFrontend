@@ -49,14 +49,9 @@ const GripIcon = () => (
     <circle cx="7" cy="15" r="1.5" /><circle cx="13" cy="15" r="1.5" />
   </svg>
 );
-const ArrowIcon = ({ up }) => (
-  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {up ? <path d="M12 19V5M5 12l7-7 7 7" /> : <path d="M12 5v14M19 12l-7 7-7-7" />}
-  </svg>
-);
 
 /* ---------- এক সারি (ড্র্যাগযোগ্য) ---------- */
-const SessionRow = ({ row, index, total, disabled, onMove, onStatusToggle, onEdit, onDelete }) => {
+const SessionRow = ({ row, index, disabled, onStatusToggle, onEdit, onDelete }) => {
   const {
     attributes,
     listeners,
@@ -74,9 +69,6 @@ const SessionRow = ({ row, index, total, disabled, onMove, onStatusToggle, onEdi
     zIndex: isDragging ? 20 : 'auto',
   };
 
-  const arrowBtn =
-    'flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:border-blue-400 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-gray-200 disabled:hover:text-gray-600';
-
   return (
     <tr
       ref={setNodeRef}
@@ -84,10 +76,10 @@ const SessionRow = ({ row, index, total, disabled, onMove, onStatusToggle, onEdi
       className={`border-b border-gray-100 text-[14px] text-gray-700 ${isDragging ? 'bg-blue-50 shadow-lg ring-1 ring-blue-300' : index % 2 ? 'bg-gray-50' : 'bg-white'
         }`}
     >
-      {/* ক্রম বদলানো: ড্র্যাগ হ্যান্ডেল + ↑ ↓ (শুধু edit permission থাকলে) */}
+      {/* ক্রম বদলানো: ড্র্যাগ হ্যান্ডেল (শুধু edit permission থাকলে) */}
       <td className="px-3 py-3">
         <ViewPermission permissionId={permissionsDataList.academic_year} permissionType="edit" empty={true}>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center">
             <button
               type="button"
               ref={setActivatorNodeRef}
@@ -99,26 +91,6 @@ const SessionRow = ({ row, index, total, disabled, onMove, onStatusToggle, onEdi
               className="flex h-8 w-7 cursor-grab touch-none items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing disabled:cursor-not-allowed"
             >
               <GripIcon />
-            </button>
-            <button
-              type="button"
-              className={arrowBtn}
-              disabled={disabled || index === 0}
-              onClick={() => onMove(index, index - 1)}
-              title="এক ঘর উপরে"
-              aria-label={`${row.SessionName} এক ঘর উপরে`}
-            >
-              <ArrowIcon up />
-            </button>
-            <button
-              type="button"
-              className={arrowBtn}
-              disabled={disabled || index === total - 1}
-              onClick={() => onMove(index, index + 1)}
-              title="এক ঘর নিচে"
-              aria-label={`${row.SessionName} এক ঘর নিচে`}
-            >
-              <ArrowIcon />
             </button>
           </div>
         </ViewPermission>
@@ -298,7 +270,7 @@ const Session = ({ pageTitle }) => {
             {translate('Session')}
           </h3>
           <p className="mt-1 text-[12px] text-gray-500">
-            ⠿ ধরে টেনে বা ↑ ↓ চেপে ক্রম বদলান — সাথে সাথে সেভ হয়, সব ড্রপডাউনে এই ক্রমেই দেখাবে।
+            ⠿ ধরে টেনে ক্রম বদলান — সাথে সাথে সেভ হয়, সব ড্রপডাউনে এই ক্রমেই দেখাবে।
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -341,7 +313,7 @@ const Session = ({ pageTitle }) => {
           <table className="w-full min-w-[760px] border-collapse">
             <thead className="bg-gray-50">
               <tr>
-                <th className={`${th} w-[130px]`}>ক্রম বদলান</th>
+                <th className={`${th} w-[100px]`}>ক্রম বদলান</th>
                 <th className={`${th} w-[60px]`}>ক্র</th>
                 <th className={th}>{translate('ID')}</th>
                 <th className={th}>{translate('Session Name')}</th>
@@ -358,9 +330,7 @@ const Session = ({ pageTitle }) => {
                     key={row.SessionID}
                     row={row}
                     index={index}
-                    total={items.length}
                     disabled={isSaving}
-                    onMove={handleMove}
                     onStatusToggle={handleStatusToggle}
                     onEdit={handleEditOpenForm}
                     onDelete={handleDeleteOpenForm}

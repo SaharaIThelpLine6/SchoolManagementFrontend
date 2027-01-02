@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  EXAM_DATE_LABEL,
   cellValue,
   clampBlankRows,
   clampFont,
@@ -11,14 +10,16 @@ import {
   defaultNumberSheetSettings,
   examDateText,
   fieldPercents,
+  isArabic,
   paperSize,
+  paperText,
   resolveFields,
   rowHeightMm,
   signText,
   sortRows,
   submissionDateLabel,
   titleText,
-  toBn,
+  toPaperDigits,
   totalStudentText,
   toLogoSrc,
 } from '../../../../Data/numberSheetColumns';
@@ -63,6 +64,10 @@ const NumberSheetPaper = ({
 }) => {
   const cfg = settings || defaultNumberSheetSettings();
 
+  const arabic = isArabic(cfg);
+  const txt = paperText(cfg);
+  const digits = (value) => toPaperDigits(value, cfg);
+
   const page = paperSize(cfg);
   const cols = columnCount(cfg.columns);
   const font = clampFont(cfg.fontSize);
@@ -85,18 +90,21 @@ const NumberSheetPaper = ({
   }, [rows, cfg.blankRows]);
 
   const info = useMemo(() => {
-    const contactRaw = header?.ContactNumber || first.ContactNumber || '';
+    /* আরবি কাগজে আরবি কলামটা আগে; ওটা ফাঁকা থাকলে বাংলাটাই বসে। */
+    const pick = (key, arabicKey) =>
+      (arabic && (header?.[arabicKey] || first[arabicKey])) || header?.[key] || first[key] || '';
+
+    const contactRaw = pick('ContactNumber', 'AraContactNumber');
 
     /* One row for both the teacher and the date, matched on the kitab name. */
     const subjectRow = findSubjectRow(header?.Subjects, kitabName);
 
     return {
-      institutionName: header?.InstitutionName || first.InstitutionName || '',
-      address: header?.Address || first.Address || '',
+      institutionName: pick('InstitutionName', 'AraInstitutionName'),
+      address: pick('Address', 'AraAddress'),
       contact: String(contactRaw).split('#')[0].trim(),
-      examName: header?.ExamName || first.ExamName || '',
-      sessionName: header?.SessionName || first.SessionName || '',
-      sessionAraName: header?.SessionAraName || first.SessionAraName || '',
+      examName: pick('ExamName', 'ExamAraName'),
+      sessionName: pick('SessionName', 'SessionAraName') || pick('SessionAraName', 'SessionAraName'),
       subClassName:
         subClassName || header?.SubClass || first.SubClassName || first.SubClass || '',
       kitabName,
@@ -106,7 +114,7 @@ const NumberSheetPaper = ({
       /* The exam date comes from the routine of this very kitab, so changing
          the kitab in the toolbar changes the date printed here. With no kitab
          chosen the line stays blank, ready to be written by hand. */
-      examDate: String(examDate ?? '').trim() || examDateText(subjectRow),
+      examDate: String(examDate ?? '').trim() || examDateText(subjectRow, cfg),
 
       logo:
         toLogoSrc(header?.InstitutionLogo) ||
@@ -117,7 +125,7 @@ const NumberSheetPaper = ({
       stamp: toLogoSrc(watermarkLogo),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [header, first, subClassName, kitabName, examinerName, examDate, instituteLogo, watermarkLogo]);
+  }, [arabic, header, first, subClassName, kitabName, examinerName, examDate, instituteLogo, watermarkLogo]);
 
   const stampSrc = info.stamp || info.logo;
   const wmAlpha = clampWatermark(cfg.watermarkOpacity) / 100;
@@ -220,6 +228,7 @@ const NumberSheetPaper = ({
   const [rowsPerColumn, setRowsPerColumn] = useState(null);
 
   const stamp = [
+    arabic,
     page.id, page.orientation, cols, font, rowH,
     fields.map((f) => f.key).join(','),
     cfg.showHeader, cfg.showLogo, cfg.showExamBand, cfg.showMeta,
@@ -292,7 +301,7 @@ const NumberSheetPaper = ({
           <div className="ns-inst-txt">
             {info.institutionName && <div className="ns-inst">{info.institutionName}</div>}
             {info.address && <div className="ns-addr">{info.address}</div>}
-            {info.contact && <div className="ns-contact">মোবাইল: {info.contact}</div>}
+            {info.contact && <div className="ns-contact">{txt.mobile}: {digits(info.contact)}</div>}
           </div>
         </div>
       )}
@@ -333,33 +342,33 @@ const NumberSheetPaper = ({
 
       {cfg.showMeta !== false && (
         <div className="ns-meta">
-          {(info.examName || info.sessionName || info.sessionAraName) && (
+          {(info.examName || info.sessionName) && (
             <div className="ns-meta-cell">
-              <span className="ns-meta-lbl">শ্রেণি/জামাত: </span>
+              <span className="ns-meta-lbl">{txt.subClass}: </span>
               {info.subClassName}
             </div>
           )}
-          {(info.examName || info.sessionName || info.sessionAraName) && (
+          {(info.examName || info.sessionName) && (
             <div className="ns-meta-cell">
-              <span className="ns-meta-lbl">শিক্ষাবর্ষ: </span>
+              <span className="ns-meta-lbl">{txt.session}: </span>
               {/* Only the session chosen in the filter. The Hijri name is a
                   separate field and was being joined on with a slash. */}
-              {toBn(info.sessionName || info.sessionAraName)}
+              {digits(info.sessionName)}
             </div>
           )}
           {info.examName && (
             <div className="ns-meta-cell">
-              <span className="ns-meta-lbl">পরীক্ষা: </span>
+              <span className="ns-meta-lbl">{txt.exam}: </span>
               {info.examName}
             </div>
           )}
           <div className="ns-meta-cell">
-            <span className="ns-meta-lbl">কিতাব: </span>
+            <span className="ns-meta-lbl">{txt.kitab}: </span>
             {info.kitabName}
           </div>
           <div className="ns-meta-cell ns-meta-total">
-            <span className="ns-meta-lbl">মোট: </span>
-            {toBn(rows.length)}
+            <span className="ns-meta-lbl">{txt.total}: </span>
+            {digits(rows.length)}
           </div>
         </div>
       )}
@@ -370,7 +379,7 @@ const NumberSheetPaper = ({
         <div className="ns-examiner">
           {cfg.showExaminerName === true && (
             <span>
-              পরীক্ষকের নাম:{' '}
+              {txt.examiner}:{' '}
               <span className="ns-dotted ns-dotted-wide">{info.examinerName}</span>
             </span>
           )}
@@ -379,7 +388,7 @@ const NumberSheetPaper = ({
               routine of the chosen kitab, not from today's clock. */}
           {cfg.showExamDate !== false && (
             <span className="ns-exam-date">
-              {EXAM_DATE_LABEL}: <span className="ns-dotted">{info.examDate}</span>
+              {txt.examDate}: <span className="ns-dotted">{info.examDate}</span>
             </span>
           )}
 
@@ -422,7 +431,7 @@ const NumberSheetPaper = ({
               if (f.key === 'SL') {
                 return (
                   <td key={f.key} style={{ textAlign: f.align }}>
-                    {row ? toBn(startSerial + i) : '\u00A0'}
+                    {row ? digits(startSerial + i) : '\u00A0'}
                   </td>
                 );
               }
@@ -430,10 +439,10 @@ const NumberSheetPaper = ({
               return (
                 <td
                   key={f.key}
-                  className={f.align === 'left' ? 'ns-txt' : ''}
+                  className={f.align === 'center' ? '' : 'ns-txt'}
                   style={{ textAlign: f.align }}
                 >
-                  {(row ? toBn(cellValue(f, row)) : '') || '\u00A0'}
+                  {(row ? digits(cellValue(f, row, cfg)) : '') || '\u00A0'}
                 </td>
               );
             })}
@@ -454,7 +463,7 @@ const NumberSheetPaper = ({
 
       {pageCount > 1 && (
         <div className="ns-pageno">
-          পৃষ্ঠা {toBn(pageIndex + 1)} / {toBn(pageCount)}
+          {txt.page} {digits(pageIndex + 1)} / {digits(pageCount)}
         </div>
       )}
     </div>
@@ -490,6 +499,12 @@ const NumberSheetPaper = ({
           flex-direction: column;
         }
 
+        ${arabic ? `
+        .ns-page, .ns-measure {
+          direction: rtl;
+          font-family: 'Amiri', 'Traditional Arabic', 'Times New Roman', SolaimanLipi, serif;
+        }` : ''}
+
         .ns-page { position: relative; }
         .ns-watermark {
           position: absolute;
@@ -513,7 +528,7 @@ const NumberSheetPaper = ({
           padding-bottom: 1.5mm;
         }
         .ns-logo {
-          position: absolute; left: 0; top: 50%;
+          position: absolute; inset-inline-start: 0; top: 50%;
           transform: translateY(-50%);
           height: ${font > 10 ? 14 : 11}mm; width: auto; max-width: 26mm;
           object-fit: contain;
@@ -532,7 +547,7 @@ const NumberSheetPaper = ({
         }
         .ns-band-side { flex: 1 1 0; min-width: 0; }
         .ns-total {
-          text-align: right;
+          text-align: end;
           font-size: ${font}pt;
           font-weight: 700;
           white-space: nowrap;
@@ -575,7 +590,7 @@ const NumberSheetPaper = ({
         .ns-meta-cell {
           flex: 1.3; min-width: 0;
           padding: 1mm 2mm;
-          border-right: 0.3mm solid ${RULE};
+          border-inline-end: 0.3mm solid ${RULE};
           background: ${HEAD_BG};
           -webkit-print-color-adjust: exact; print-color-adjust: exact;
 
@@ -590,7 +605,7 @@ const NumberSheetPaper = ({
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
-        .ns-meta-cell:last-child { border-right: 0; }
+        .ns-meta-cell:last-child { border-inline-end: 0; }
         .ns-meta-total { flex: 0.6; text-align: center; }
         .ns-meta-lbl { color: #475569; font-weight: 600; }
 
@@ -644,7 +659,7 @@ const NumberSheetPaper = ({
           text-overflow: clip;
           height: auto;
         }
-        .ns-table .ns-txt { padding-left: 1.5mm; }
+        .ns-table .ns-txt { padding-inline-start: 1.5mm; }
 
         .ns-head,
         .ns-cols,
@@ -659,6 +674,10 @@ const NumberSheetPaper = ({
         .ns-signs {
           display: flex; justify-content: space-between; gap: 8mm;
 
+          /* The settings name these boxes left and right, so their sides stay
+             put on the right-to-left Arabic paper too. */
+          direction: ltr;
+
           /* Offset with position, not transform or margin. A margin would
              change the page height and so the row count measured earlier,
              and Chrome drops some transforms when printing; an offset box
@@ -668,6 +687,7 @@ const NumberSheetPaper = ({
         }
         .ns-sign {
           width: 40mm; text-align: center;
+          direction: ${arabic ? 'rtl' : 'ltr'};
           border-top: 0.35mm solid ${RULE};
           padding-top: 0.8mm;
           font-size: ${font - 1}pt; font-weight: 700;

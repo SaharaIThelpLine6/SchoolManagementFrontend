@@ -65,6 +65,7 @@ import { loadSeatCardSettings } from '../Data/seatCardFields';
 import NumberSheetPaper from '../view/exam/ExamReportPdf/numberLetter/NumberSheetPaper';
 import NumberSheetSettingsModal from '../components/Modals/NumberSheetSettingsModal';
 import {
+  COLUMN_OPTIONS,
   NUMBER_SHEET_FIELDS,
   ORIENTATIONS,
   PAPERS,
@@ -72,8 +73,6 @@ import {
   SIGN_OFFSET_MIN,
   SIGN_OFFSET_STEP,
   SORT_KEYS,
-  TITLE_DEFAULT,
-  TOTAL_STUDENT_DEFAULT,
   clampSignOffset,
   columnCount,
   loadNumberSheetSettings,
@@ -83,7 +82,9 @@ import {
   saveNumberSheetSettings,
   sortKeyValue,
   sortOrderValue,
+  titleDefault,
   toggleField,
+  totalStudentDefault,
   visibleFields,
 } from '../Data/numberSheetColumns';
 
@@ -1092,9 +1093,8 @@ const ExamReportList = ({ pageTitle }) => {
                               })}
 
                               <p className="px-4 pt-1.5 pb-1 text-[11px] text-slate-400 border-t border-slate-100 mt-1">
-                                {columnCount(numberSettings.columns) === 2
-                                  ? 'দুই কলামে সর্বোচ্চ ৪টি ঘর বসে'
-                                  : 'সর্বোচ্চ ৮টি ঘর বসে'}
+                                {toBn(columnCount(numberSettings.columns))} কলামে সর্বোচ্চ{' '}
+                                {toBn(numberFieldLimit)}টি ঘর বসে
                               </p>
                             </div>
                           )}
@@ -1110,7 +1110,7 @@ const ExamReportList = ({ pageTitle }) => {
                           <input
                             type="text"
                             value={numberSettings.title ?? ''}
-                            placeholder={TITLE_DEFAULT}
+                            placeholder={titleDefault(numberSettings)}
                             onChange={(e) => changeNumberSetting({ title: e.target.value })}
                             title="কাগজের শিরোনাম — কাগজের পট্টিতেও সরাসরি লেখা যায়"
                             className="w-full rounded-lg border border-violet-300 bg-white py-1.5 pl-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
@@ -1197,10 +1197,7 @@ const ExamReportList = ({ pageTitle }) => {
                             key: 'columns',
                             title: 'কলাম',
                             value: columnCount(numberSettings.columns),
-                            options: [
-                              { id: 1, label: '১ কলাম' },
-                              { id: 2, label: '২ কলাম' },
-                            ],
+                            options: COLUMN_OPTIONS,
                             pick: (v) => changeNumberSetting({ columns: columnCount(v) }),
                           },
                         ].map((sel) => (
@@ -1243,7 +1240,7 @@ const ExamReportList = ({ pageTitle }) => {
                         <input
                           type="text"
                           value={numberSettings.totalStudentText ?? ''}
-                          placeholder={TOTAL_STUDENT_DEFAULT}
+                          placeholder={totalStudentDefault(numberSettings)}
                           disabled={numberSettings.showTotalStudent === false}
                           onChange={(e) =>
                             saveNumberSetting({ totalStudentText: e.target.value })

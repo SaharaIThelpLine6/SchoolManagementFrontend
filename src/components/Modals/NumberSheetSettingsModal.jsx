@@ -2,18 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   BLANK_ROWS_MAX,
+  COLUMN_OPTIONS,
   FONT_MAX,
   ROW_HEIGHT_MAX,
   FONT_MIN,
   NUMBER_SHEET_FIELDS,
   ORIENTATIONS,
   PAPERS,
-  SIGN_DEFAULTS,
   SORT_KEYS,
-  SUBMISSION_DATE_DEFAULT,
-  SUBMISSION_DATE_SUFFIX,
-  TITLE_DEFAULT,
-  TOTAL_STUDENT_DEFAULT,
   WATERMARK_MAX,
   WATERMARK_MIN,
   WIDTH_MAX,
@@ -25,6 +21,7 @@ import {
   clampWidth,
   columnCount,
   defaultNumberSheetSettings,
+  isArabic,
   loadNumberSheetSettings,
   maxFieldsFor,
   orientationValue,
@@ -35,12 +32,17 @@ import {
   rowHeightMm,
   saveNumberSheetSettings,
   setFieldWidth,
+  signDefault,
   sortKeyValue,
   sortOrderValue,
+  submissionDateDefault,
+  submissionDateFixed,
   submissionDateLabel,
+  titleDefault,
   toBn,
   toLogoSrc,
   toggleField,
+  totalStudentDefault,
   visibleFields,
 } from '../../Data/numberSheetColumns';
 import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuerySlice';
@@ -54,7 +56,7 @@ import { useGetInstitutionInfoQuery } from '../../features/settings/settingsQuer
 //   ১) কাগজের হেডার — ঠিক যেভাবে ছাপা হবে সেভাবেই দেখায়, উপরে আটকানো।
 //      ওখানেই নাম বদলানো, টেনে ক্রম বদলানো আর কিনারা ধরে চওড়া কমানো-বাড়ানো।
 //   ২) কী কী দেখাবে — টিকের পিল, সীমার মধ্যে।
-//   ৩) কাগজ ও সাজ — A4/A5, লম্বালম্বি/আড়াআড়ি, এক/দুই কলাম।
+//   ৩) কাগজ ও সাজ — A4/A5, লম্বালম্বি/আড়াআড়ি, এক/দুই/তিন কলাম।
 //   ৪) সাজানোর ক্রম — ভর্তি নং না আইডি নং।
 //   ৫) কাগজের সেটিংস — মাথার অংশগুলো, লেখার আকার, জলছাপ।
 //   ৬) কাগজের শিরোনাম — উপরের পট্টিতে কী বসবে।
@@ -137,7 +139,7 @@ const NumberSheetSettingsModal = ({
   // জলছাপের নমুনায় বসে — না পেলে নমুনাটা ছাড়াই চলে
   watermarkLogo = '',
 }) => {
-  const [settings, setSettings] = useState(defaultNumberSheetSettings);
+  const [settings, setSettings] = useState(() => defaultNumberSheetSettings(language));
   const [previewOpen, setPreviewOpen] = useState(true);
 
   const [dragKey, setDragKey] = useState(null);
@@ -258,7 +260,9 @@ const NumberSheetSettingsModal = ({
     const r = resizeRef.current;
     if (!r) return;
 
-    const want = r.startPx + (e.clientX - r.startX);
+    // আরবিতে ছক ডান থেকে বাঁয়ে — হাতলটা বাঁ কিনারায়, তাই টানার দিকও উল্টো
+    const dir = isArabic(settings) ? -1 : 1;
+    const want = r.startPx + (e.clientX - r.startX) * dir;
 
     if (r.others > 0 && r.tableW > 0) {
       const f = Math.min(Math.max(want / r.tableW, 0.02), 0.9);
@@ -332,7 +336,7 @@ const NumberSheetSettingsModal = ({
   };
 
   const handleReset = () => {
-    setSettings(defaultNumberSheetSettings());
+    setSettings(defaultNumberSheetSettings(language));
     setWidthKey(null);
   };
 
@@ -462,12 +466,12 @@ const NumberSheetSettingsModal = ({
                     border-collapse: separate; border-spacing: 0;
                   }
                   .ns-preview-table th, .ns-preview-table td {
-                    border-right: 1px solid #cbd5e1;
+                    border-inline-end: 1px solid #cbd5e1;
                     border-bottom: 1px solid #cbd5e1;
                     overflow-wrap: anywhere; word-break: break-word;
                   }
                   .ns-preview-table th:first-child,
-                  .ns-preview-table td:first-child { border-left: 1px solid #cbd5e1; }
+                  .ns-preview-table td:first-child { border-inline-start: 1px solid #cbd5e1; }
                   .ns-preview-table thead th { border-top: 1px solid #cbd5e1; position: relative; }
 
                   /* ---- কিনারার হাতল (এক্সেলের মতো) ----
@@ -475,7 +479,7 @@ const NumberSheetSettingsModal = ({
                      চোখে পড়ে না, কিন্তু মাউস ধরতে কষ্ট হয় না। */
                   .ns-col-grip {
                     position: absolute;
-                    top: 0; right: 0; bottom: 0;
+                    top: 0; inset-inline-end: 0; bottom: 0;
                     width: 7px;
                     cursor: col-resize;
                     touch-action: none;
@@ -484,7 +488,7 @@ const NumberSheetSettingsModal = ({
                   .ns-col-grip::after {
                     content: '';
                     position: absolute;
-                    top: 3px; bottom: 3px; right: 2px;
+                    top: 3px; bottom: 3px; inset-inline-end: 2px;
                     width: 2px;
                     border-radius: 2px;
                     background: transparent;
@@ -495,7 +499,7 @@ const NumberSheetSettingsModal = ({
                 `}</style>
 
                 <div className="rounded-lg overflow-hidden">
-                  <table className="ns-preview-table" style={{ fontSize: `${font + 3}px` }}>
+                  <table className="ns-preview-table" dir={isArabic(settings) ? 'rtl' : 'ltr'} style={{ fontSize: `${font + 3}px` }}>
                     <colgroup>
                       {previewFields.map((col) => {
                         const total = previewFields.reduce((s, c) => s + (c.width || 20), 0);
@@ -761,10 +765,9 @@ const NumberSheetSettingsModal = ({
             <div>
               <h3 className="font-bold text-slate-800 mb-1">কাগজের সাজ</h3>
               <p className="text-xs text-slate-500 mb-3">
-                দুই কলামে কাগজের দুই পাশে দুইটা তালিকা পাশাপাশি বসে — বাঁ দিকটা
-                ভরে তারপর ডান দিক। একই সংখ্যক শিক্ষার্থীতে কাগজ প্রায় অর্ধেক
-                লাগে। তবে প্রতিটা তালিকা অর্ধেক চওড়া পায়, তাই ঘরের সীমাও কমে —
-                ৮ এর বদলে ৪। প্রতি পাতায় কয়টা সারি ধরবে সেটা নিজে থেকেই হিসাব
+                দুই বা তিন কলামে তালিকাগুলো পাশাপাশি বসে — একটা ভরে তারপর
+                পরেরটা, তাই কাগজ কম লাগে। তবে প্রতিটা তালিকা কম চওড়া পায়, তাই
+                ঘরের সীমাও কমে — ১ কলামে ৮টা, ২ কলামে ৪টা, ৩ কলামে ৩টা। প্রতি পাতায় কয়টা সারি ধরবে সেটা নিজে থেকেই হিসাব
                 হয়, তাই কাগজ ছোট-বড় করলে সারিও কমে-বাড়ে।
               </p>
 
@@ -791,10 +794,7 @@ const NumberSheetSettingsModal = ({
                   <span className="block text-[11px] text-slate-500 mb-1.5">কলাম</span>
                   <div className="flex items-center gap-3">
                     <Pills
-                      options={[
-                        { id: 1, label: '১ কলাম' },
-                        { id: 2, label: '২ কলাম' },
-                      ]}
+                      options={COLUMN_OPTIONS}
                       value={columns}
                       onPick={setColumns}
                     />
@@ -848,13 +848,13 @@ const NumberSheetSettingsModal = ({
               প্রতিষ্ঠানের নামের নিচে গোল পট্টিতে যে লেখাটা বসবে। ⭐ আগে
               ওখানে পরীক্ষার নাম ও শিক্ষাবর্ষ বসত — ওগুলো এখন নিচের
               শ্রেণি/জামাতের সারিতে নেমে গেছে, কারণ পট্টির আসল কাজ কাগজটা
-              কী তা বলা। ফাঁকা রাখলে "{TITLE_DEFAULT}" ছাপা হবে।
+              কী তা বলা। ফাঁকা রাখলে "{titleDefault(settings)}" ছাপা হবে।
             </p>
 
             <input
               type="text"
               value={settings.title ?? ''}
-              placeholder={TITLE_DEFAULT}
+              placeholder={titleDefault(settings)}
               onChange={(e) => set({ title: e.target.value })}
               className="w-full max-w-md rounded-md border border-slate-200 px-3 py-2 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
             />
@@ -871,14 +871,14 @@ const NumberSheetSettingsModal = ({
                 <p className="text-[11px] text-slate-500 mb-2.5">
                   পট্টির ডান পাশে এই লেখাটার পরে একটা ফাঁকা দাগ বসে — সংখ্যাটা
                   হাতে লেখার জন্য। নিজের মতো যা খুশি লিখুন, ফাঁকা রাখলে
-                  "{TOTAL_STUDENT_DEFAULT}" বসবে। চালু-বন্ধ করার টিকটা উপরের
+                  "{totalStudentDefault(settings)}" বসবে। চালু-বন্ধ করার টিকটা উপরের
                   টুলবারেই আছে।
                 </p>
 
                 <input
                   type="text"
                   value={settings.totalStudentText ?? ''}
-                  placeholder={TOTAL_STUDENT_DEFAULT}
+                  placeholder={totalStudentDefault(settings)}
                   onChange={(e) => set({ totalStudentText: e.target.value })}
                   className="w-full max-w-md rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
                 />
@@ -965,17 +965,17 @@ const NumberSheetSettingsModal = ({
                 </span>
 
                 <p className="text-[11px] text-slate-500 mb-2.5">
-                  সামনের লেখাটা নিজের মতো বদলান — যেমন "শুরু হবার", "পরীক্ষার",
-                  "ফি জমার"। শেষের{' '}
-                  <b className="text-slate-700">{SUBMISSION_DATE_SUFFIX}</b> শব্দটা
-                  সবসময় থাকবে। ফাঁকা রাখলে "{SUBMISSION_DATE_DEFAULT}" বসবে।
+                  লেখাটা নিজের মতো বদলান — যেমন{' '}
+                  {isArabic(settings) ? '"التسليم", "البداية"' : '"শুরু হবার", "পরীক্ষার", "ফি জমার"'}।{' '}
+                  <b className="text-slate-700">{submissionDateFixed(settings)}</b> শব্দটা
+                  সবসময় থাকবে। ফাঁকা রাখলে "{submissionDateDefault(settings)}" বসবে।
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={`flex flex-wrap items-center gap-2 ${isArabic(settings) ? 'flex-row-reverse justify-end' : ''}`}>
                   <input
                     type="text"
                     value={settings.submissionDateText ?? ''}
-                    placeholder={SUBMISSION_DATE_DEFAULT}
+                    placeholder={submissionDateDefault(settings)}
                     onChange={(e) => set({ submissionDateText: e.target.value })}
                     className="w-full max-w-[220px] rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-center font-semibold text-slate-800 outline-none focus:border-violet-400"
                   />
@@ -984,7 +984,7 @@ const NumberSheetSettingsModal = ({
                     title="এই শব্দটা বদলানো যায় না"
                     className="rounded-md bg-slate-200/70 px-2.5 py-1.5 text-sm font-semibold text-slate-500"
                   >
-                    {SUBMISSION_DATE_SUFFIX}
+                    {submissionDateFixed(settings)}
                   </span>
                 </div>
 
@@ -1097,7 +1097,7 @@ const NumberSheetSettingsModal = ({
                   <input
                     type="text"
                     value={settings[item.key] ?? ''}
-                    placeholder={SIGN_DEFAULTS[item.key]}
+                    placeholder={signDefault(settings, item.key)}
                     onChange={(e) => set({ [item.key]: e.target.value })}
                     className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm text-center text-slate-800 outline-none focus:border-violet-400"
                   />
