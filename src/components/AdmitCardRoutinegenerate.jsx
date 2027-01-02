@@ -183,7 +183,6 @@ const AdmitCardRoutinegenerate = ({
                   seatOffsetY={seatOffsetY}
                   signOffsetY={signOffsetY}
                   qrOffsetY={qrOffsetY}
-
                   watermarkSize={watermarkSize}
                   watermarkOpacity={watermarkOpacity}
                   watermarkOffsetX={watermarkOffsetX}
@@ -524,6 +523,13 @@ export const RoutineCardFace = ({
         zoom={zoom}
         signOffsetY={signOffsetY}
         qrOffsetY={qrOffsetY}
+        photoOffsetX={photoOffsetX}
+        photoOffsetY={photoOffsetY}
+        watermarkSize={watermarkSize}
+        watermarkOpacity={watermarkOpacity}
+        watermarkOffsetX={watermarkOffsetX}
+        watermarkOffsetY={watermarkOffsetY}
+        watermarkOnTop
         printDate={printDate}
         labelOverrides={labelOverrides}
         cardHeight={ROUTINE_CARD_H}
