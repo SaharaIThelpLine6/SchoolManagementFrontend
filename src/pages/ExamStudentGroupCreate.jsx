@@ -807,7 +807,7 @@ export default function ExamStudentGroupCreate() {
               type="button"
               title="নির্বাচিত শিক্ষার্থীদের গ্রুপে নিন"
               onClick={() => moveIdsToGroup(Array.from(availableChecked))}
-              disabled={busy || availableChecked.size === 0}
+              disabled={busy || !canInsert || availableChecked.size === 0}
               className="w-11 h-11 flex items-center justify-center rounded-full bg-gradient-to-br from-[#6D3BEF] to-[#22B8F0] text-white shadow-md shadow-[#6D3BEF]/20 transition hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:brightness-100"
             >
               <svg className="w-5 h-5 rotate-90 lg:rotate-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -820,7 +820,7 @@ export default function ExamStudentGroupCreate() {
               type="button"
               title="নির্বাচিত শিক্ষার্থীদের গ্রুপ থেকে সরান"
               onClick={() => moveIdsToAvailable(Array.from(groupChecked))}
-              disabled={busy || groupChecked.size === 0}
+              disabled={busy || !canDelete || groupChecked.size === 0}
               className="w-11 h-11 flex items-center justify-center rounded-full border border-[#6D3BEF]/25 bg-white text-[#6D3BEF] shadow-sm transition hover:bg-[#6D3BEF] hover:text-white active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-[#6D3BEF]"
             >
               <svg className="w-5 h-5 rotate-90 lg:rotate-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

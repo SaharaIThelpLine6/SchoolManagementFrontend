@@ -15,6 +15,8 @@ import { showModal } from '../utils/ModalControlar';
 import Swal from 'sweetalert2';
 import DeleteButton from '../components/Button/DeleteButton';
 import { formatExamConditionPasteResult } from '../utils/examConditionPasteResult';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const conditionKey = (row) => `${row.SessionID}:${row.ExamID}:${row.SubClassID}`;
 const conditionLabel = (row) => [
@@ -24,6 +26,12 @@ const conditionLabel = (row) => [
 ].join(' / ');
 
 const ExamCondition = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_condition, 'insert');
+  // কপি করতে দেখা আর যোগ দুটোই লাগে (backend-এর নিয়ম)
+  const canCopy = canAdd && hasPermission(permissionsDataList.exam_condition, 'view');
+  const canEdit = hasPermission(permissionsDataList.exam_condition, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_condition, 'delete');
   // const { data, error, isLoading } = useGetExamConditionsSettingsQuery();
   const { isLoading, error } = useGetSettingsQuery();
   const [deleteExamCondition] = useDeleteExamConditionMutation();
@@ -224,24 +232,30 @@ const ExamCondition = ({ pageTitle }) => {
                 size={14}
               />
             </Button>
-            <Button type='button' className='!px-2 !py-2' tooltip_message='Edit Exam Condition' aria-label={translate('Edit Exam Condition')} onClick={() => { handleConditionEdit(row) }}>
-              <SvgIcon
-                name={"FiEdit"}
-                size={14}
-              />
-            </Button>
-            <Button
-              type="button"
-              tooltip_message={translate(isCopied ? 'Remove from copied' : 'Copy condition')}
-              aria-label={`${translate(isCopied ? 'Remove from copied' : 'Copy condition')} ${conditionLabel(row)}`}
-              aria-pressed={isCopied}
-              className={`!px-2 !py-2 ${isCopied ? '!bg-green-600 hover:!bg-green-700' : ''}`}
-              onClick={() => handleToggleCopyCondition(row)}
-              disabled={isPasting}
-            >
-              <SvgIcon name="Copy" size={16} />
-            </Button>
-            <DeleteButton onClick={() => { handleDelete(row) }} />
+            {canEdit && (
+              <Button type='button' className='!px-2 !py-2' tooltip_message='Edit Exam Condition' aria-label={translate('Edit Exam Condition')} onClick={() => { handleConditionEdit(row) }}>
+                <SvgIcon
+                  name={"FiEdit"}
+                  size={14}
+                />
+              </Button>
+            )}
+            {canCopy && (
+              <Button
+                type="button"
+                tooltip_message={translate(isCopied ? 'Remove from copied' : 'Copy condition')}
+                aria-label={`${translate(isCopied ? 'Remove from copied' : 'Copy condition')} ${conditionLabel(row)}`}
+                aria-pressed={isCopied}
+                className={`!px-2 !py-2 ${isCopied ? '!bg-green-600 hover:!bg-green-700' : ''}`}
+                onClick={() => handleToggleCopyCondition(row)}
+                disabled={isPasting}
+              >
+                <SvgIcon name="Copy" size={16} />
+              </Button>
+            )}
+            {canDelete && (
+              <DeleteButton onClick={() => { handleDelete(row) }} />
+            )}
 
           </div>
         );
@@ -299,7 +313,9 @@ const ExamCondition = ({ pageTitle }) => {
           <h2 className="text-[20px] text-center font-bold">{translate(pageTitle)}</h2>
         </div>
         <div className="flex items-center justify-start gap-2">
-          <button className='inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700' onClick={handleExamCondetionModal}> <SvgIcon name={"TbPlus"} />  {translate("Add New")}</button>
+          {canAdd && (
+            <button className='inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700' onClick={handleExamCondetionModal}> <SvgIcon name={"TbPlus"} />  {translate("Add New")}</button>
+          )}
         </div>
 
 
@@ -338,13 +354,15 @@ const ExamCondition = ({ pageTitle }) => {
 
       {copiedConditions.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            onClick={handlePasteConditions}
-            disabled={isPasting}
-          >
-            {translate('Paste')} ({copiedConditions.length})
-          </Button>
+          {canCopy && (
+            <Button
+              type="button"
+              onClick={handlePasteConditions}
+              disabled={isPasting}
+            >
+              {translate('Paste')} ({copiedConditions.length})
+            </Button>
+          )}
           <span className="text-sm text-gray-600" role="status">
             {copiedConditions.length} {translate('conditions copied')}
           </span>

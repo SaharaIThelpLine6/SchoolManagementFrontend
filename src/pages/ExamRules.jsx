@@ -17,10 +17,16 @@ import {
   useDeleteExamRuleMutation,
   useGetExamRulesQuery,
 } from '../features/exam/examQuerySlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
 const ExamRules = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_rules, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_rules, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_rules, 'delete');
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -113,8 +119,12 @@ const ExamRules = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEditOpenModal(row.ERID)} />
-          <DeleteButton onClick={() => handleDelete(row.ERID)} />
+          {canEdit && (
+            <EditButton onClick={() => handleEditOpenModal(row.ERID)} />
+          )}
+          {canDelete && (
+            <DeleteButton onClick={() => handleDelete(row.ERID)} />
+          )}
           <ViewButton onClick={() => handleViewOpenModal(row.ERID)} />
         </div>
       ),
@@ -159,9 +169,11 @@ const ExamRules = ({ pageTitle }) => {
           <h3 className="font-default text-[20px] font-bold">
             {translate('Exam Rules')}
           </h3>
-          <Button onClick={() => handleOpenModal()}>
-            {translate('Create')}
-          </Button>
+          {canAdd && (
+            <Button onClick={() => handleOpenModal()}>
+              {translate('Create')}
+            </Button>
+          )}
         </div>
 
         <SortableTable

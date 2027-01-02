@@ -18,6 +18,8 @@ import DeleteButton from '../components/Button/DeleteButton';
 import EditButton from '../components/Button/EditButton';
 import ThemeInputBox1 from '../components/Forms/ThemeInputBox1';
 import SortableTable from '../components/Tables/SortableTable';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const EMPTY_FORM = {
   ExamName: '',
@@ -26,6 +28,10 @@ const EMPTY_FORM = {
 };
 
 const Exam = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_name, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_name, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_name, 'delete');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const methods = useForm({ defaultValues: EMPTY_FORM });
@@ -198,10 +204,14 @@ const Exam = ({ pageTitle }) => {
       hozAlign: 'center',
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleExamNameEdit(row.ExamID)} />
-          <DeleteButton
-            onClick={() => handleExamNameDelete(row.ExamID, row.ExamName)}
-          />
+          {canEdit && (
+            <EditButton onClick={() => handleExamNameEdit(row.ExamID)} />
+          )}
+          {canDelete && (
+            <DeleteButton
+              onClick={() => handleExamNameDelete(row.ExamID, row.ExamName)}
+            />
+          )}
         </div>
       ),
     },
@@ -243,25 +253,27 @@ const Exam = ({ pageTitle }) => {
           <span className="rounded-lg bg-white/20 px-3 py-2 text-[13px] font-semibold text-white">
             মোট: {examNames?.length || 0}
           </span>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
+          {canAdd && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
             >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            নতুন যুক্ত করুন
-          </button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              নতুন যুক্ত করুন
+            </button>
+          )}
         </div>
       </div>
 

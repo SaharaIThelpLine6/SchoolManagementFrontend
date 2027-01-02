@@ -30,6 +30,8 @@ import { showModal } from '../utils/ModalControlar';
 // ⚠️ path ঠিক করে নিন (authSlice যেখানে আছে)
 import { setResultLanguageId } from '../features/auth/authSlice';
 import { useGetSubclassesQuery } from '../features/session/sessionSlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 // ✅ Report-wise required filters — residential_id optional (required list theke baad)
 const REPORT_REQUIRED = {
@@ -103,6 +105,10 @@ const sameId = (a, b) => String(a) === String(b);
 const toOptions = (list) => [...new Map(list.map((o) => [String(o.id), { ...o, name: o.name || `#${o.id}` }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'bn'));
 
 const ResultReport = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_report, 'insert');
+  const canEdit = hasPermission(permissionsDataList.result_report, 'edit');
+  const canDelete = hasPermission(permissionsDataList.result_report, 'delete');
   const translate = useTranslate();
   const dispatch = useDispatch();
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -550,7 +556,7 @@ const ResultReport = () => {
                   </button>
                 )}
                 {
-                  selectedReportID === 3 &&
+                  (canAdd || canEdit || canDelete) && selectedReportID === 3 &&
                   <button
                     onClick={handleDivisionSetting}
                     aria-label="Print"

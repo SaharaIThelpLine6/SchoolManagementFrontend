@@ -27,6 +27,8 @@ import DefaultInput from "../components/Forms/DefaultInput";
 import { useGetTeacherSubjectsByFilterQuery } from "../features/teachers/teachersSlice";
 import { updateResultCell, updateResultDivision } from "../helper/socket";
 import { useGetExamConditionsQuery, useGetExamDivitionByTypeQuery } from "../features/exam/examQuerySlice";
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
@@ -41,6 +43,10 @@ const positionText = (result) =>
     : "";
 
 const ResultEntryAndUpdate = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_entry, 'insert');
+  const canEdit = hasPermission(permissionsDataList.result_entry, 'edit');
+  const canSaveResult = canAdd || canEdit;
   const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -845,7 +851,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                             value={workDayDraft ?? commonWorkDay}
                             placeholder="সবার জন্য"
                             title="একবার লিখলে জামাতের সবার জন্য বসবে"
-                            disabled={isSavingWorkDay}
+                            disabled={isSavingWorkDay || !canSaveResult}
                             onChange={(event) => setWorkDayDraft(event.target.value.replace(/[^0-9]/g, ""))}
                             onFocus={(event) => event.target.select()}
                             onKeyDown={(event) => {
@@ -896,7 +902,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                         {hasSubjectsToDisplay &&
                           visibleSubjects.map((subject, colIndex) => {
                             // ✅ IsKhataSubmitted true হলে disabled
-                            const isDisabled = isSubjectSubmitted(subject);
+                            const isDisabled = !canSaveResult || isSubjectSubmitted(subject);
 
                             return (
                               <td
@@ -938,6 +944,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                                 max="366"
                                 aria-label={`উপস্থিত - ${student.UserName}`}
                                 defaultValue={student.Present}
+                                disabled={!canSaveResult}
                                 data-row={rowIndex}
                                 data-col={visibleSubjects.length}
                                 onKeyDown={handleKeyboardNavigation}
@@ -961,7 +968,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                                 aria-label={`${translate("Division")} - ${student.UserName}`}
                                 value={student.DivisionID ?? ""}
                                 onChange={(event) => handleDivisionChange(student, event)}
-                                disabled={!examType || isSubmitting || savingDivisionId === student.ID}
+                                disabled={!canSaveResult || !examType || isSubmitting || savingDivisionId === student.ID}
                                 className={`w-[132px] min-w-0 max-w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 ${isManualDivision(student.ResultEntryType) ? "border-1 border-amber-700" : ""}`}
                               >
                                 <option value="">{student.Division || translate("Select division")}</option>
@@ -987,6 +994,7 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
                               max="999"
                               aria-label={`মেধাস্থান - ${student.UserName}`}
                               defaultValue={student.Position}
+                                disabled={!canSaveResult}
                               data-position-row={rowIndex}
                               onKeyDown={handlePositionKeyDown}
                               onBlur={(event) => handlePositionBlur(student, event)}
@@ -1004,13 +1012,15 @@ const ResultEntryAndUpdate = ({ pageTitle }) => {
           )}
 
           <div className="flex justify-between items-center mt-4 sticky bottom-0 bg-white py-4">
-            <Button
-              type="submit"
-              loading={isSubmitting}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              {translate("Refresh Results")}
-            </Button>
+            {canSaveResult && (
+              <Button
+                type="submit"
+                loading={isSubmitting}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {translate("Refresh Results")}
+              </Button>
+            )}
 
             {/* <DefaultPagination
               currentPage={currentPage}

@@ -7,6 +7,8 @@ import { setPageName } from '../features/auth/authSlice';
 import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
 import { useDeleteJointResultSetupMutation, useGetExamListQuery } from '../features/result/resultSilce';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const resultTypes = ['সব ধরন', 'সমন্বিত গড় পদ্ধতি', 'শতকরা হার পদ্ধতি'];
 const statuses = ['সব অবস্থা', 'প্রকাশিত', 'অপ্রকাশিত', 'খসড়া'];
@@ -14,6 +16,10 @@ const selectClass =
   'h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base text-slate-800 outline-none focus-visible:border-[#007af7] focus-visible:ring-2 focus-visible:ring-[#007af7]/20';
 
 export default function JointResultList({ pageTitle }) {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.joint_result, 'insert');
+  const canEdit = hasPermission(permissionsDataList.joint_result, 'edit');
+  const canDelete = hasPermission(permissionsDataList.joint_result, 'delete');
   const dispatch = useDispatch();
   const [resultType, setResultType] = useState(resultTypes[0]);
   const [status, setStatus] = useState(statuses[0]);
@@ -106,12 +112,14 @@ export default function JointResultList({ pageTitle }) {
             </p>
           </div>
         </div>
-        <Link
-          to="/dashboard/result/joint-result-publish/entry"
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-[#007af7] px-4 py-2 text-base font-semibold text-white hover:bg-[#0066cc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007af7] focus-visible:ring-offset-2"
-        >
-          নতুন ফলাফল এন্ট্রি
-        </Link>
+        {(canAdd || canEdit) && (
+          <Link
+            to="/dashboard/result/joint-result-publish/entry"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-[#007af7] px-4 py-2 text-base font-semibold text-white hover:bg-[#0066cc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007af7] focus-visible:ring-offset-2"
+          >
+            নতুন ফলাফল এন্ট্রি
+          </Link>
+        )}
       </header>
 
       {/* <div className="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950" role="status">
@@ -198,12 +206,14 @@ export default function JointResultList({ pageTitle }) {
                   </td>
                   <td className="px-4 py-4 text-right">
                     <div className="flex justify-end gap-2">
-                      <Link
-                        to={`/dashboard/result/joint-result-publish/entry?edit=true&session_id=${encodeURIComponent(row.sessionId)}&subclass_id=${encodeURIComponent(row.subClassId)}&exam_id=${encodeURIComponent(row.examId)}`}
-                        className="rounded px-2 py-1 text-sm font-semibold text-[#007af7] hover:bg-[#ddeffe]"
-                      >
-                        এডিট
-                      </Link>
+                      {(canAdd || canEdit) && (
+                        <Link
+                          to={`/dashboard/result/joint-result-publish/entry?edit=true&session_id=${encodeURIComponent(row.sessionId)}&subclass_id=${encodeURIComponent(row.subClassId)}&exam_id=${encodeURIComponent(row.examId)}`}
+                          className="rounded px-2 py-1 text-sm font-semibold text-[#007af7] hover:bg-[#ddeffe]"
+                        >
+                          এডিট
+                        </Link>
+                      )}
                       {/* <button
                         type="button"
                         disabled
@@ -212,14 +222,16 @@ export default function JointResultList({ pageTitle }) {
                       >
                         প্রকাশ করুন
                       </button> */}
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(row)}
-                        className="rounded px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {isDeleting ? 'মুছছে…' : 'মুছুন'}
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(row)}
+                          className="rounded px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {isDeleting ? 'মুছছে…' : 'মুছুন'}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

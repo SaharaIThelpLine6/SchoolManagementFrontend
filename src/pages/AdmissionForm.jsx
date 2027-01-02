@@ -49,6 +49,8 @@ import {
     writeStore,
 } from "../Data/admissionFormTemplateConfig";
 import SvgIcon from "../components/icons/SvgIcon";
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const API_URL = import.meta.env.VITE_SERVER_URL;
 
@@ -91,6 +93,10 @@ const waitForPrintAssets = async (root, maxMs = 10000) => {
 };
 
 const AdmissionForm = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_report, 'insert');
+  const canEdit = hasPermission(permissionsDataList.result_report, 'edit');
+  const canDelete = hasPermission(permissionsDataList.result_report, 'delete');
     const translate = useTranslate();
     const dispatch = useDispatch();
     const methods = useForm();
@@ -161,6 +167,7 @@ const AdmissionForm = ({ pageTitle }) => {
     const handleHeaderMode = async (headerMode) => {
         const next = sanitizeSetup({ ...setup, headerMode });
         setLocalSetup(next);
+        if (!canAdd && !canEdit) return; // শুধু এই পর্দায় বদলায়, জমা হয় না
         try {
             await saveSetup(next).unwrap();
         } catch {
@@ -209,12 +216,16 @@ const AdmissionForm = ({ pageTitle }) => {
         setShowGallery(false);
     };
 
+    const noAccess = () => Swal.fire({ icon: 'warning', title: 'এই কাজের অনুমতি নেই' });
+
     const openUpload = () => {
+        if (!canAdd) return noAccess();
         setEditRecord(null);
         setShowUpload(true);
     };
 
     const openEdit = (tpl) => {
+        if (!canEdit) return noAccess();
         const rec = (uploadedList || []).find((r) => String(r.id) === String(tpl.uploadId));
         if (!rec) return;
         setEditRecord(rec);
@@ -236,6 +247,7 @@ const AdmissionForm = ({ pageTitle }) => {
     };
 
     const handleDelete = async (tpl) => {
+        if (!canDelete) return noAccess();
         const ok = await Swal.fire({
             icon: "warning",
             title: "ডিজাইনটি মুছে ফেলবেন?",
@@ -432,14 +444,16 @@ const AdmissionForm = ({ pageTitle }) => {
                             </p>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => showModal("Edit Admission Report Content", "ADMISSION_CONTENT_SETTINGS")}
-                        className="flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50 sm:self-auto"
-                    >
-                        <SvgIcon name="SubSettings" className="h-4 w-4" />
-                        লেখা সেটিং
-                    </button>
+                    {(canAdd || canEdit) && (
+                      <button
+                          type="button"
+                          onClick={() => showModal("Edit Admission Report Content", "ADMISSION_CONTENT_SETTINGS")}
+                          className="flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-[13px] font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50 sm:self-auto"
+                      >
+                          <SvgIcon name="SubSettings" className="h-4 w-4" />
+                          লেখা সেটিং
+                      </button>
+                    )}
                 </div>
             </div>
 
@@ -595,14 +609,16 @@ const AdmissionForm = ({ pageTitle }) => {
                                 tone="amber"
                             />
                         ) : null}
-                        <button
-                            type="button"
-                            onClick={() => setShowSettings(true)}
-                            className="flex items-center gap-2 rounded-lg border border-indigo-300 bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 transition hover:bg-indigo-50"
-                        >
-                            <SvgIcon name="SubSettings" className="h-4 w-4" />
-                            ফরম সেটিং
-                        </button>
+                        {(canAdd || canEdit) && (
+                          <button
+                              type="button"
+                              onClick={() => setShowSettings(true)}
+                              className="flex items-center gap-2 rounded-lg border border-indigo-300 bg-white px-4 py-2 text-[14px] font-bold text-indigo-700 transition hover:bg-indigo-50"
+                          >
+                              <SvgIcon name="SubSettings" className="h-4 w-4" />
+                              ফরম সেটিং
+                          </button>
+                        )}
                         <button
                             type="button"
                             onClick={handlePrint}
@@ -626,9 +642,11 @@ const AdmissionForm = ({ pageTitle }) => {
                 {padMode ? (
                     <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900 print:hidden">
                         প্রিন্টারে মাদ্রাসার প্যাড দিন। প্যাডের হেডারের জন্য উপরে <b>{toPaperCm(setup.padTop, paper)} সেমি</b> ফাঁকা থাকবে।{" "}
-                        <button type="button" onClick={() => setShowSettings(true)} className="font-bold text-indigo-700 underline">
-                            জায়গা কম-বেশি করুন
-                        </button>
+                        {(canAdd || canEdit) && (
+                          <button type="button" onClick={() => setShowSettings(true)} className="font-bold text-indigo-700 underline">
+                              জায়গা কম-বেশি করুন
+                          </button>
+                        )}
                     </p>
                 ) : null}
                 {template.overlay && !padMode ? (

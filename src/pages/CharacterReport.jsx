@@ -23,13 +23,16 @@ import {
   setCharacterReportEditMode,
   setFilteredStudent,
 } from '../features/student/studentSlice';
-import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 import bnBijoy2Unicode from '../utils/conveter';
 import { showModal } from '../utils/ModalControlar';
 import useTranslate from '../utils/Translate';
 
 const CharacterReport = ({ pageTitle }) => {
   const dispatch = useDispatch();
+  const { hasPermission } = usePermission();
+  const canDo = (type) => hasPermission([permissionsDataList.character_certificate, permissionsDataList.student_report], type);
+  const canManageLists = canDo('insert') || canDo('edit');
   const {
     register,
     handleSubmit,
@@ -506,7 +509,7 @@ const CharacterReport = ({ pageTitle }) => {
                     defaultSelect={false}
                     unicode={true}
                   />
-                  <div className="pt-[32px]">
+                  {canManageLists && <div className="pt-[32px]">
                     <button
                       type="button"
                       className="btn btn_plus bg-info py-[6px] px-[8px] text-white"
@@ -529,7 +532,7 @@ const CharacterReport = ({ pageTitle }) => {
                         <path d="M5 12l14 0" />
                       </svg>
                     </button>
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="flex items-center">
@@ -545,7 +548,7 @@ const CharacterReport = ({ pageTitle }) => {
                     defaultSelect={false}
                     unicode={true}
                   />
-                  <div className="pt-[32px]">
+                  {canManageLists && <div className="pt-[32px]">
                     <button
                       type="button"
                       className="btn btn_plus bg-info py-[6px] px-[8px] text-white"
@@ -568,7 +571,7 @@ const CharacterReport = ({ pageTitle }) => {
                         <path d="M5 12l14 0" />
                       </svg>
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
 
@@ -593,17 +596,14 @@ const CharacterReport = ({ pageTitle }) => {
               </div>
 
               <div className="flex">
-                <ViewPermission
-                  permissionId={permissionsDataList.student_report}
-                  permissionType="insert|edit"
-                >
+                {canDo(isEditMode ? 'edit' : 'insert') && (
                   <button
                     type="submit"
                     className="lg:inline-block text-center bg-blue-400 text-white py-2 md:py-3 px-6 rounded-md hover:bg-blue-600 transition-colors font-medium text-sm md:text-base"
                   >
                     {isEditMode ? 'Update' : 'Submit'}
                   </button>
-                </ViewPermission>
+                )}
 
                 {isEditMode && (
                   <button

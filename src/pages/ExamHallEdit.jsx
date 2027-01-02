@@ -13,6 +13,8 @@ import bnBijoy2Unicode from '../utils/conveter';
 import { useGetExamHallDetailsQuery, useGetExamHallListQuery, useHallEntryMutation, useHallUpdateMutation } from '../features/examhall/examHallQuerySlice';
 import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const normalizeColumns = (columns) => {
     if (Array.isArray(columns)) return columns;
@@ -213,6 +215,8 @@ const ColumnCard = ({ index, onRemove, label }) => {
 };
 
 const ExamHallEdit = () => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.exam_hall, 'edit');
     const translate = useTranslate();
     const navigate = useNavigate();
     const { hallId } = useParams();
@@ -446,13 +450,15 @@ const ExamHallEdit = () => {
                     </div>
 
                     <div className="flex justify-end mt-5">
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-gray-900 text-white cursor-pointer hover:opacity-85 disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                            <IconCheck size={15} /> {translate('Update hall')}
-                        </button>
+                        {canEdit && (
+                          <button
+                              type="submit"
+                              disabled={isLoading}
+                              className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-gray-900 text-white cursor-pointer hover:opacity-85 disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                              <IconCheck size={15} /> {translate('Update hall')}
+                          </button>
+                        )}
                     </div>
                 </form>
             </FormProvider>

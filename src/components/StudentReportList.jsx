@@ -14,6 +14,8 @@ import "flatpickr/dist/themes/material_green.css";
 import DeleteButton from "./Button/DeleteButton";
 import EditButton from "./Button/EditButton";
 import SvgIcon from "./icons/SvgIcon";
+import { usePermission } from "../hooks/usePermission";
+import { permissionsDataList } from "../Data/permissions";
 
 const StudentReportList = ({
   reportParams,
@@ -22,6 +24,8 @@ const StudentReportList = ({
   error,
 }) => {
   const translate = useTranslate();
+  const { hasPermission } = usePermission();
+  const canDo = (type) => hasPermission([permissionsDataList.character_certificate, permissionsDataList.student_report], type);
   const printRef = useRef();
   const [filterDate, setFilterDate] = useState(null);
   const [filteredReports, setFilteredReports] = useState([]);
@@ -228,8 +232,8 @@ console.log("test")
                 <td className="px-3 py-4 text-nowrap">
                   <div className="flex justify-center items-center gap-2">
                  
-                    <EditButton onClick={() => handleEditOpenModal(item.SRID)}/>
-                    <DeleteButton onClick={() => handleDelete(item.SRID)}/>
+                    {canDo("edit") && <EditButton onClick={() => handleEditOpenModal(item.SRID)}/>}
+                    {canDo("delete") && <DeleteButton onClick={() => handleDelete(item.SRID)}/>}
                   </div>
                 </td>
                 <td className="px-3 py-4 text-nowrap">{index + 1}</td>

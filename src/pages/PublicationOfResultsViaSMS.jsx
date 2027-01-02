@@ -16,6 +16,8 @@ import {
   useSendPublishedResultMutation,
 } from '../features/sms/smsSlice';
 import { useGetInstitutionInfoQuery, useSendResultNotificationMutation } from '../features/settings/settingsQuerySlice';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const SMS_COST_PER_MESSAGE = 1; // প্রতি SMS-এ কর্তন (আপনার রেট অনুযায়ী বদলান)
 const UNICODE_SINGLE = 70;      // প্রথম SMS: সর্বোচ্চ ৭০ অক্ষর
@@ -336,6 +338,8 @@ const ConfirmAppNotifyModal = ({ targets, isSending, onClose, onConfirm }) => {
 
 /* ---------- মূল কম্পোনেন্ট ---------- */
 const PublicationOfResultsViaSMS = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.sms_result_publish, 'insert');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [helpOpen, setHelpOpen] = useState(false);
@@ -805,20 +809,24 @@ const PublicationOfResultsViaSMS = () => {
                 <StatCard icon={<CalcIcon />} label={`মোট SMS (${bn(SMS_COST_PER_MESSAGE)} × ${bn(totalSms)})`} value={bn(totalCost)} tone="" hint="খরচ" />
                 <StatCard icon={insufficient ? <AlertIcon /> : <WalletIcon />} label="খরচের পর ব্যালেন্স" value={bn(remaining)} tone={insufficient ? 'danger' : 'slate'} />
                 <div className="flex items-center justify-end gap-2">
-                  <button onClick={openBulkSmsConfirm} disabled={noneSelected || insufficient || isSending || totalSms === 0}
-                    className="flex items-center gap-2 rounded-xl bg-[#4284f1] px-4 py-2.5 font-semibold text-white shadow-md shadow-[#4284f1]/30 transition hover:bg-[#2c68d8] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4284f1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
-                    title="সব checked শিক্ষার্থীকে SMS">
-                    <SendIcon className="h-4 w-4" />SMS
-                  </button>
-                  <button
-                    onClick={openBulkAppConfirm}
-                    disabled={noneSelected || isSendingApp}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-2.5 font-semibold text-white shadow-md shadow-purple-500/30 transition-all duration-200 hover:from-violet-700 hover:to-purple-700 active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:shadow-none"
-                    title="সব checked শিক্ষার্থীকে App Notification"
-                  >
-                    <AppNotifyIcon className="h-4 w-4" />
-                    App
-                  </button>
+                  {canAdd && (
+                    <button onClick={openBulkSmsConfirm} disabled={noneSelected || insufficient || isSending || totalSms === 0}
+                      className="flex items-center gap-2 rounded-xl bg-[#4284f1] px-4 py-2.5 font-semibold text-white shadow-md shadow-[#4284f1]/30 transition hover:bg-[#2c68d8] active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4284f1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
+                      title="সব checked শিক্ষার্থীকে SMS">
+                      <SendIcon className="h-4 w-4" />SMS
+                    </button>
+                  )}
+                  {canAdd && (
+                    <button
+                      onClick={openBulkAppConfirm}
+                      disabled={noneSelected || isSendingApp}
+                      className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-2.5 font-semibold text-white shadow-md shadow-purple-500/30 transition-all duration-200 hover:from-violet-700 hover:to-purple-700 active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:shadow-none"
+                      title="সব checked শিক্ষার্থীকে App Notification"
+                    >
+                      <AppNotifyIcon className="h-4 w-4" />
+                      App
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -901,26 +909,30 @@ const PublicationOfResultsViaSMS = () => {
                         </td>
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => openSingleSmsConfirm(s)}
-                              disabled={isSending || !s.valid || s.segments * SMS_COST_PER_MESSAGE > smsBalance}
-                              aria-label={`${s.name} কে SMS পাঠান`}
-                              title="SMS"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4284f1] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2c68d8] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4284f1] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-300"
-                            >
-                              <SendIcon className="h-3.5 w-3.5" />
-                              SMS
-                            </button>
-                            <button
-                              onClick={() => openSingleAppConfirm(s)}
-                              disabled={isSendingApp}
-                              aria-label={`${s.name} কে App Notification পাঠান`}
-                              title="App Notification"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-purple-500/30 transition-all duration-200 hover:from-violet-700 hover:to-purple-700 active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:shadow-none"
-                            >
-                              <AppNotifyIcon className="h-3.5 w-3.5" />
-                              App
-                            </button>
+                            {canAdd && (
+                              <button
+                                onClick={() => openSingleSmsConfirm(s)}
+                                disabled={isSending || !s.valid || s.segments * SMS_COST_PER_MESSAGE > smsBalance}
+                                aria-label={`${s.name} কে SMS পাঠান`}
+                                title="SMS"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#4284f1] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2c68d8] active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4284f1] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-300"
+                              >
+                                <SendIcon className="h-3.5 w-3.5" />
+                                SMS
+                              </button>
+                            )}
+                            {canAdd && (
+                              <button
+                                onClick={() => openSingleAppConfirm(s)}
+                                disabled={isSendingApp}
+                                aria-label={`${s.name} কে App Notification পাঠান`}
+                                title="App Notification"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-purple-500/30 transition-all duration-200 hover:from-violet-700 hover:to-purple-700 active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:shadow-none"
+                              >
+                                <AppNotifyIcon className="h-3.5 w-3.5" />
+                                App
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -21,6 +21,8 @@ import {
 
 import { hideModal } from '../../../utils/ModalControlar';
 import useTranslate from '../../../utils/Translate';
+import { usePermission } from '../../../hooks/usePermission';
+import { permissionsDataList } from '../../../Data/permissions';
 
 
 // ---------- Icons ----------
@@ -143,6 +145,10 @@ const ErrorAlert = ({ title, message }) => (
 // ============================================
 
 const ExamDivisionSettingModal = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_report, 'insert');
+  const canEdit = hasPermission(permissionsDataList.result_report, 'edit');
+  const canDelete = hasPermission(permissionsDataList.result_report, 'delete');
   const methods = useForm({
     defaultValues: {
       ExamID: '',
@@ -608,20 +614,22 @@ const ExamDivisionSettingModal = () => {
             )}
 
 
-            <Button
-              type="submit"
-              disabled={
-                isBusy ||
-                hasError ||
-                !ExamID ||
-                selectedDivisions.length === 0
-              }
-              loading={isBusy}
-            >
-              {editData
-                ? translate('Update')
-                : translate('Save')}
-            </Button>
+            {(editData ? canEdit : canAdd) && (
+              <Button
+                type="submit"
+                disabled={
+                  isBusy ||
+                  hasError ||
+                  !ExamID ||
+                  selectedDivisions.length === 0
+                }
+                loading={isBusy}
+              >
+                {editData
+                  ? translate('Update')
+                  : translate('Save')}
+              </Button>
+            )}
 
           </div>
 
@@ -740,27 +748,31 @@ const ExamDivisionSettingModal = () => {
 
                       {/* Edit */}
 
-                      <button
-                        type="button"
-                        title={translate('Edit')}
-                        onClick={() => handleEdit(item)}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-100 active:scale-95"
-                      >
-                        <EditIcon />
-                      </button>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          title={translate('Edit')}
+                          onClick={() => handleEdit(item)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-100 active:scale-95"
+                        >
+                          <EditIcon />
+                        </button>
+                      )}
 
 
                       {/* Delete */}
 
-                      <button
-                        type="button"
-                        title={translate('Delete')}
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(item)}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50"
-                      >
-                        <DeleteIcon />
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          title={translate('Delete')}
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(item)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50"
+                        >
+                          <DeleteIcon />
+                        </button>
+                      )}
 
                     </div>
 

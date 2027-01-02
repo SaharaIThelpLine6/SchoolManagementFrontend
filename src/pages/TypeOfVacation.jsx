@@ -14,6 +14,8 @@ import {
   useDeleteStudentsVacationTypeMutation,
 } from "../features/student/studentQuerySlice";
 import EditButton from "../components/Button/EditButton";
+import { ViewPermission } from "../Routes/ViewPermission";
+import { permissionsDataList } from "../Data/permissions";
 import DefaultPagination from "../components/Pagination/DefaultPagination";
 
 const PAGE_SIZE = 10;
@@ -112,7 +114,9 @@ const TypeOfVacation = ({ pageTitle }) => {
             <MdDelete className="w-5 h-5" />
           </button> */}
 
-          <EditButton onClick={() => handleEditOpenModal(row.ID)} />
+          <ViewPermission permissionId={permissionsDataList.gate_pass_leave} permissionType="edit" empty={true}>
+            <EditButton onClick={() => handleEditOpenModal(row.ID)} />
+          </ViewPermission>
         </div>
       ),
     },
@@ -161,9 +165,11 @@ const TypeOfVacation = ({ pageTitle }) => {
               {translate("Back")}
             </Button>
 
-            <Button onClick={() => handleOpenModal()}>
-              {translate("Create type")}
-            </Button>
+            <ViewPermission permissionId={permissionsDataList.gate_pass_leave} permissionType="insert">
+              <Button onClick={() => handleOpenModal()}>
+                {translate("Create type")}
+              </Button>
+            </ViewPermission>
           </div>
         </div>
 

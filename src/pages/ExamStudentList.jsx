@@ -944,7 +944,7 @@ export default function ExamStudentList() {
               type="button"
               title="নির্বাচিত শিক্ষার্থীদের ডান পাশে নিন"
               onClick={() => moveIdsToPaid(Array.from(unpaidChecked))}
-              disabled={busy || unpaidChecked.size === 0}
+              disabled={busy || !canInsert || unpaidChecked.size === 0}
               className="w-11 h-11 flex items-center justify-center rounded-full bg-gradient-to-br from-[#6D3BEF] to-[#22B8F0] text-white shadow-md shadow-[#6D3BEF]/20 transition hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:brightness-100"
             >
               {/* এখানে rotate-90 যোগ করা হয়েছে */}
@@ -958,7 +958,7 @@ export default function ExamStudentList() {
               type="button"
               title="নির্বাচিত শিক্ষার্থীদের বাম পাশে ফেরত পাঠান"
               onClick={() => moveIdsToUnpaid(Array.from(paidChecked))}
-              disabled={busy || paidChecked.size === 0}
+              disabled={busy || !canDelete || paidChecked.size === 0}
               className="w-11 h-11 flex items-center justify-center rounded-full border border-[#6D3BEF]/25 bg-white text-[#6D3BEF] shadow-sm transition hover:bg-[#6D3BEF] hover:text-white active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-[#6D3BEF]"
             >
               {/* এখানে -rotate-90 যোগ করা হয়েছে */}

@@ -27,6 +27,19 @@ import Swal from "sweetalert2";
 import { hideModal } from "../../utils/ModalControlar";
 import SvgIcon from "../icons/SvgIcon";
 
+// টেবিলের "10:30 AM", "15:30:00" বা ISO সময়কে TimePicker-এর Date বানায়; চেনা না গেলে null
+const toTimeDate = (value) => {
+  const match = String(value ?? "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?$/i);
+  if (match) {
+    let hour = Number(match[1]);
+    if (match[3]) hour = (hour % 12) + (match[3].toLowerCase() === "pm" ? 12 : 0);
+    return new Date(2000, 0, 1, hour, Number(match[2]));
+  }
+  return /^\d{4}-\d{2}-\d{2}T/.test(value ?? "") ? new Date(value) : null;
+};
+// না বদলালে [Date], বদলালে Date আসে
+const pickedValue = (value) => (Array.isArray(value) ? value[0] : value) || null;
+
 const EditStudentVacationForm = ({ pageTitle, userId }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -125,12 +138,8 @@ console.log("Student vacation details");
         VacationDateTo: vacationData.VacationDateTo
           ? [new Date(vacationData.VacationDateTo)]
           : null,
-        VacationTimeFrom: vacationData.VacationTimeFrom
-          ? vacationData.VacationTimeFrom
-          : null,
-        VacationTimeTo: vacationData.VacationTimeTo
-          ? vacationData.VacationTimeTo
-          : null,
+        VacationTimeFrom: toTimeDate(vacationData.VacationTimeFrom),
+        VacationTimeTo: toTimeDate(vacationData.VacationTimeTo),
         Comment: vacationData.Comment || "",
       });
     }
@@ -170,6 +179,10 @@ console.log("Student vacation details");
 
   // Form submission handler for updating
   const onSubmit = async (data) => {
+    if (pickedValue(data.VacationDateTo) < pickedValue(data.VacationDateFrom)) {
+      toast.error("ছুটির শেষ তারিখ শুরুর তারিখের আগে হতে পারে না");
+      return;
+    }
     try {
       const {
         ID,
@@ -186,10 +199,10 @@ console.log("Student vacation details");
         ID: userId, // Use userId as the vacation ID
         VacationID: ID,
         GuardianID: RelationID,
-        VacationDateFrom: VacationDateFrom?.[0] || null,
-        VacationDateTo: VacationDateTo?.[0] || null,
-        VacationTimeFrom: VacationTimeFrom?.[0] || null,
-        VacationTimeTo: VacationTimeTo?.[0] || null,
+        VacationDateFrom: pickedValue(VacationDateFrom),
+        VacationDateTo: pickedValue(VacationDateTo),
+        VacationTimeFrom: pickedValue(VacationTimeFrom),
+        VacationTimeTo: pickedValue(VacationTimeTo),
       };
 
       await updateStudentsVacation(convertedData).unwrap();
@@ -444,7 +457,7 @@ console.log("Student vacation details");
                 placeholder={`${translate("Select Time")}...`}
                 registerKey="VacationTimeTo"
                 require={true}
-                defaultValue={vacationData?.VacationDateTo}
+                defaultValue={vacationData?.VacationTimeTo}
               />
             </div>
 

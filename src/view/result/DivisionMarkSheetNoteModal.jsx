@@ -14,6 +14,8 @@ import {
 } from '../../features/result/resultSilce';
 
 import useTranslate from '../../utils/Translate';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const EXAM_TYPE_OPTIONS = [
   { name: 'দরসিয়াত', value: 1 },
@@ -88,6 +90,9 @@ const NoteField = ({ value, isChanged, onChange, onReset }) => (
 // MAIN PAGE
 // =====================================================
 const DivisionMarkSheetNoteModal = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.marksheet, 'insert');
+  const canEdit = hasPermission(permissionsDataList.marksheet, 'edit');
   const dispatch = useDispatch();
   const translate = useTranslate();
 
@@ -469,14 +474,16 @@ const DivisionMarkSheetNoteModal = ({ pageTitle }) => {
                   {translate('Reset')}
                 </button>
 
-                <Button
-                  type="button"
-                  onClick={handleSaveAll}
-                  className="w-full sm:w-auto"
-                  disabled={isSaving || changedCount === 0}
-                >
-                  {isSaving ? translate('Saving...') : translate('Update')}
-                </Button>
+                {(canAdd || canEdit) && (
+                  <Button
+                    type="button"
+                    onClick={handleSaveAll}
+                    className="w-full sm:w-auto"
+                    disabled={isSaving || changedCount === 0}
+                  >
+                    {isSaving ? translate('Saving...') : translate('Update')}
+                  </Button>
+                )}
               </div>
             </div>
           </div>

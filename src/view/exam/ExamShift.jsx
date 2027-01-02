@@ -10,10 +10,15 @@ import { useMultiStepForm } from '../../hooks/useMultiStepForm';
 import { useGetExamShiftQuery, usePostExamShiftMutation } from '../../features/exam/examSitPlanQuerySlice';
 import { useEffect } from 'react';
 import Swal from 'sweetalert2';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const PAGE_SIZE = 10;
 
 const ExamShift = ({ examId, sessionId, setSharedStepData}) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_hall, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_hall, 'edit');
   const { next } = useMultiStepForm('employeeForm');
   const methods = useForm({
     defaultValues: {
@@ -189,7 +194,9 @@ const ExamShift = ({ examId, sessionId, setSharedStepData}) => {
 
             <div className="flex gap-2">
               {/* <Button type='button' className='bg-yellow-300 hover:bg-yellow-300 text-[#000]'>Save As Draft</Button> */}
-              <Button type='submit'>Save & Continue</Button>
+              {(canAdd || canEdit) && (
+                <Button type='submit'>Save & Continue</Button>
+              )}
             </div>
 
 

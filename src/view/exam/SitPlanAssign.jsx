@@ -16,6 +16,8 @@ import Swal from 'sweetalert2';
 import bnBijoy2Unicode from '../../utils/conveter';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import SvgIcon from '../../components/icons/SvgIcon';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 const SCOPE_OPTIONS = [
     {
         value: 'this-column',
@@ -158,6 +160,9 @@ function normaliseHall(h) {
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 const SitPlanAssign = ({ sessionId, examId, sharedStepData }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_hall, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_hall, 'edit');
     const { next, previous } = useMultiStepForm('employeeForm');
 
     // assignments: { "shiftId-hallId-colIdx-rowIdx-seatNum" -> { cls, userCode, shiftId, assignmentId? } }
@@ -1333,13 +1338,15 @@ const SitPlanAssign = ({ sessionId, examId, sharedStepData }) => {
                         >
                             {translate("Previous Step")}
                         </Button>
-                        <Button
-                            type="button"
-                            className="w-1/2 bg-blue-500 hover:bg-blue-600 text-white font-SolaimanLipi"
-                            onClick={handleAssignNextStep}
-                        >
-                            {translate("Save")}
-                        </Button>
+                        {(canAdd || canEdit) && (
+                          <Button
+                              type="button"
+                              className="w-1/2 bg-blue-500 hover:bg-blue-600 text-white font-SolaimanLipi"
+                              onClick={handleAssignNextStep}
+                          >
+                              {translate("Save")}
+                          </Button>
+                        )}
                     </div>
 
                     {/* assignment log */}

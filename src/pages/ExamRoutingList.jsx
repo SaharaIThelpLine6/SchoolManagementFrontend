@@ -18,6 +18,8 @@ import useTranslate from '../utils/Translate';
 import ExamRoutinePrint from './ExamRoutinePrint';
 import { showModal } from '../utils/ModalControlar';
 import { useGetLabelNameListsQuery } from '../features/result/resultSilce';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const getSubClassID = (routing) =>
   routing.SubClassID ?? routing.classGroup?.SubClassID;
@@ -43,6 +45,10 @@ const toUniquePrintItems = (list) => {
 };
 
 const ExamRoutingList = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_routine, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_routine, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_routine, 'delete');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const navigate = useNavigate();
@@ -176,13 +182,15 @@ const ExamRoutingList = ({ pageTitle }) => {
           {translate('Exam Routine List')}
         </h2>
         <div className="flex items-center gap-4">
-          <button
-            onClick={handleExamRoutineCreate}
-            className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-          >
-            <FaPlus aria-hidden="true" />
-            নতুন রুটিন তৈরি
-          </button>
+          {canAdd && (
+            <button
+              onClick={handleExamRoutineCreate}
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              <FaPlus aria-hidden="true" />
+              নতুন রুটিন তৈরি
+            </button>
+          )}
         </div>
       </div>
 
@@ -311,8 +319,12 @@ const ExamRoutingList = ({ pageTitle }) => {
                   </td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex justify-center gap-2">
-                      <EditButton onClick={() => handleEdit(routing)} />
-                      <DeleteButton onClick={() => handleDelete(routing)} />
+                      {canEdit && (
+                        <EditButton onClick={() => handleEdit(routing)} />
+                      )}
+                      {canDelete && (
+                        <DeleteButton onClick={() => handleDelete(routing)} />
+                      )}
                       <button
                         type="button"
                         onClick={() => handlePrintSingle(routing)}

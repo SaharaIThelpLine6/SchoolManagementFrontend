@@ -7,6 +7,8 @@ import SvgIcon from "../../components/icons/SvgIcon";
 import SortableTable from "../../components/Tables/SortableTable";
 import { hideModal } from "../../utils/ModalControlar";
 import Swal from "sweetalert2";
+import { usePermission } from "../../hooks/usePermission";
+import { permissionsDataList } from "../../Data/permissions";
 import Loading from "../../components/Loading/Loading";
 export default function CharecterReportTypeModal() {
     const methods = useForm();
@@ -21,6 +23,8 @@ export default function CharecterReportTypeModal() {
     } = methods;
 
     const translate = useTranslate();
+    const { hasPermission } = usePermission();
+    const canDo = (type) => hasPermission([permissionsDataList.character_certificate, permissionsDataList.student_report], type);
 
       const { data: studentReportType, loading: isLoading, error: studentReportTypeError } =
         useGetStudentReportTypeQuery();
@@ -74,13 +78,13 @@ export default function CharecterReportTypeModal() {
             hozAlign: "center",
             render: (row) => (
                 <div className="flex justify-center items-center gap-2">
-                    <button
+                    {canDo("edit") && <button
                         className="p-2 text-white bg-indigo-500 hover:bg-indigo-600 rounded-md"
                         title="View"
                         onClick={() => { setEditId(row.ReportTypID); setValue("ReportTypeName", row.ReportTypeName); }}
                     >
                         <SvgIcon name={"FiEdit"} size={20} />
-                    </button>
+                    </button>}
                 </div>
             ),
         },
@@ -105,7 +109,7 @@ export default function CharecterReportTypeModal() {
 
     return (
         <div>
-            <FormProvider {...methods}>
+            {canDo(editId ? "edit" : "insert") && <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="charecter-report-category-form">
                     <DefaultInput label={"Report Type"} registerKey={"ReportTypeName"} placeholder={"Report Type"} require={true} showError={true} />
                     <div className="text-end pt-6 pb-3">
@@ -114,7 +118,7 @@ export default function CharecterReportTypeModal() {
                         </button>
                     </div>
                 </form>
-            </FormProvider>
+            </FormProvider>}
 
             <div className="mt-5 overflow-x-auto">
                 {isLoading ? (

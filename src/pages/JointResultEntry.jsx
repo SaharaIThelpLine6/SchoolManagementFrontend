@@ -8,6 +8,8 @@ import { setPageName } from '../features/auth/authSlice';
 import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import { useGetSessionsQuery } from '../features/session/sessionSlice';
 import { useGetExamListQuery, useSetJointResultExamMutation } from '../features/result/resultSilce';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const resultTypes = [
   {
@@ -49,6 +51,9 @@ SectionHeading.propTypes = {
 };
 
 export default function JointResultEntry({ pageTitle }) {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.joint_result, 'insert');
+  const canEdit = hasPermission(permissionsDataList.joint_result, 'edit');
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -510,14 +515,16 @@ export default function JointResultEntry({ pageTitle }) {
         {/* <p className="max-w-2xl text-sm leading-6 text-slate-500">
           সংরক্ষণ ও প্রকাশনা চালু হলে এই সেটআপ তালিকায় যোগ হবে; বর্তমানে এটি শুধু UI প্রিভিউ।
         </p> */}
-        <button
-          type="button"
-          disabled={!sessionId || !subClassId || !jointExamId || !resultType || selectedExamIds.length === 0 || !isWeightValid || !isExamSelectionValid || isSaving || Boolean(editTargetExamId && !availableExams.some((exam) => exam.id === editTargetExamId && exam.isJointResult))}
-          onClick={handleSave}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[#007af7] px-5 py-2 text-base font-semibold text-white hover:bg-[#0066cc] disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
-        >
-          {isSaving ? 'সংরক্ষণ হচ্ছে…' : editTargetExamId ? 'পরিবর্তন সংরক্ষণ করুন' : 'যৌথ ফলাফলের পরীক্ষা সংরক্ষণ করুন'}
-        </button>
+        {(canAdd || canEdit) && (
+          <button
+            type="button"
+            disabled={!sessionId || !subClassId || !jointExamId || !resultType || selectedExamIds.length === 0 || !isWeightValid || !isExamSelectionValid || isSaving || Boolean(editTargetExamId && !availableExams.some((exam) => exam.id === editTargetExamId && exam.isJointResult))}
+            onClick={handleSave}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[#007af7] px-5 py-2 text-base font-semibold text-white hover:bg-[#0066cc] disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
+          >
+            {isSaving ? 'সংরক্ষণ হচ্ছে…' : editTargetExamId ? 'পরিবর্তন সংরক্ষণ করুন' : 'যৌথ ফলাফলের পরীক্ষা সংরক্ষণ করুন'}
+          </button>
+        )}
       </footer>
     </main>
   );

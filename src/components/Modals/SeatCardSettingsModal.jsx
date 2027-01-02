@@ -42,6 +42,8 @@ import {
 import SeatCardFace, {
   seatCardFaceCss,
 } from '../../pages/userpanel/SeatCard/Seatcardface';
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 /**
  * সিট কার্ডের সেটিংস — ফি তালিকার মডালের মতোই নিয়ম।
@@ -302,6 +304,9 @@ const SeatCardSettingsModal = ({
   // নিচে settings API থেকেই আনা হয়
   instituteLogo = '',
 }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_report, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_report, 'edit');
   const [draft, setDraft] = useState(defaultSeatCardSettings);
   const [dragKey, setDragKey] = useState(null);
   const [overKey, setOverKey] = useState(null);
@@ -806,14 +811,16 @@ const SeatCardSettingsModal = ({
             >
               বাতিল
             </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={savingRemote}
-              className="px-5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60"
-            >
-              {savingRemote ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
-            </button>
+            {(canAdd || canEdit) && (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={savingRemote}
+                className="px-5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {savingRemote ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+              </button>
+            )}
           </div>
         </div>
       </div>

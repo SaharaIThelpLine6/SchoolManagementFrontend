@@ -17,6 +17,8 @@ import DefaultInput from '../components/Forms/DefaultInput';
 import DatePickerOne from '../components/Forms/DatePicker/DatePickerOne';
 import { setPageName } from '../features/auth/authSlice';
 import SvgIcon from '../components/icons/SvgIcon';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const getDateOnly = (value) => {
   if (!value) return '';
@@ -45,6 +47,8 @@ const getBanglaWeekday = (dateValue) => {
 };
 
 const ExamRoutineEdit = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.exam_routine, 'edit');
   const translate = useTranslate();
   const methods = useForm();
   const dispatch = useDispatch();
@@ -810,28 +814,30 @@ const ExamRoutineEdit = ({ pageTitle }) => {
                 </span>
                 মোট {examRoutineData.length} টি সময়সূচি দেখানো হয়েছে
               </div>
-              <button
-                type="submit"
-                disabled={isSavingRoutine}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              {canEdit && (
+                <button
+                  type="submit"
+                  disabled={isSavingRoutine}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                  <polyline points="17 21 17 13 7 13 7 21" />
-                  <polyline points="7 3 7 8 15 8" />
-                </svg>
-                {isSavingRoutine ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}
-              </button>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                  </svg>
+                  {isSavingRoutine ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}
+                </button>
+              )}
             </div>
           </form>
         </FormProvider>

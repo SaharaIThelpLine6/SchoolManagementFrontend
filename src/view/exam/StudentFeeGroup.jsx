@@ -25,6 +25,8 @@ import DefaultPagination from "../../components/Pagination/DefaultPagination";
 import DeleteButton from "../../components/Button/DeleteButton";
 import EditButton from "../../components/Button/EditButton";
 import SvgIcon from "../../components/icons/SvgIcon";
+import { usePermission } from '../../hooks/usePermission';
+import { permissionsDataList } from '../../Data/permissions';
 
 const PAGE_SIZE = 10;
 
@@ -37,6 +39,10 @@ const C = {
 };
 
 const StudentFeeGroup = ({ pageTitle, onBack }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.fee_setting, 'insert');
+  const canEdit = hasPermission(permissionsDataList.fee_setting, 'edit');
+  const canDelete = hasPermission(permissionsDataList.fee_setting, 'delete');
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -225,8 +231,12 @@ const StudentFeeGroup = ({ pageTitle, onBack }) => {
       hozAlign: "center",
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <DeleteButton onClick={() => handleDelete(row.SFGID)} />
-          <EditButton onClick={() => handleEditStudentGroup(row.SFGID)} />
+          {canDelete && (
+            <DeleteButton onClick={() => handleDelete(row.SFGID)} />
+          )}
+          {canEdit && (
+            <EditButton onClick={() => handleEditStudentGroup(row.SFGID)} />
+          )}
         </div>
       ),
     },
@@ -352,12 +362,14 @@ const StudentFeeGroup = ({ pageTitle, onBack }) => {
                     {translate("Cancel")}
                   </button>
                 )}
-                <button
-                  type="submit"
-                  className={`h-[38px] px-5 rounded-md text-sm font-bold ${C.primary} transition`}
-                >
-                  {editingId ? translate("Update") : translate("Save")}
-                </button>
+                {(editingId ? canEdit : canAdd) && (
+                  <button
+                    type="submit"
+                    className={`h-[38px] px-5 rounded-md text-sm font-bold ${C.primary} transition`}
+                  >
+                    {editingId ? translate("Update") : translate("Save")}
+                  </button>
+                )}
               </div>
             </div>
           </form>

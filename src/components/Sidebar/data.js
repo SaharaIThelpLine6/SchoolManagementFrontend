@@ -501,7 +501,7 @@ const allMenu = [
         id: '4',
         name: 'Exam Student List',
         route: 'exam/exam-student-list',
-        permission: P.exam_group_create,
+        permission: P.exam_list_generation,
         icon: 'SubUser',
       },
       {
@@ -548,7 +548,7 @@ const allMenu = [
         id: '10',
         name: 'Exam Routing Create',
         route: 'exam/routing',
-        permission: P.routine_with_signature,
+        permission: P.exam_routine,
         icon: 'SubRoutine',
       },
       {
@@ -682,7 +682,7 @@ const allMenu = [
         id: '1',
         name: 'Character Report',
         route: 'darul-ikama',
-        permission: P.student_report,
+        permission: [P.character_certificate, P.student_report],
         icon: 'SubCharacter',
       },
       {

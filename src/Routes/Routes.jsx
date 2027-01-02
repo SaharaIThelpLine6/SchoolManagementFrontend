@@ -927,7 +927,7 @@ const Router = createBrowserRouter([
                 path: 'exam-student-list',
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.exam_group_create}
+                    permissionId={permissionsDataList.exam_list_generation}
                   >
                     <ExamStudentList pageTitle="Exam Student List" />
                   </RequirePermission>
@@ -1044,7 +1044,7 @@ const Router = createBrowserRouter([
               {
                 path: 'routing',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                  <RequirePermission permissionId={permissionsDataList.exam_routine}>
                     <ExamRoutingList pageTitle="Exam Routing Create" />
                   </RequirePermission>
                 ),
@@ -1052,7 +1052,7 @@ const Router = createBrowserRouter([
               {
                 path: 'routing-print',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                  <RequirePermission permissionId={permissionsDataList.exam_routine}>
                     <ExamAllClassRoutine pageTitle="Exam Routing Create" />
                   </RequirePermission>
                 ),
@@ -1060,7 +1060,7 @@ const Router = createBrowserRouter([
               {
                 path: 'routine-create',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                  <RequirePermission permissionId={permissionsDataList.exam_routine}>
                     <ExamRoutingCreate pageTitle="Exam Routing Create" />
                   </RequirePermission>
                 ),
@@ -1068,7 +1068,7 @@ const Router = createBrowserRouter([
               {
                 path: 'routine-edit/:sessionID/:examID/:subClassID',
                 element: (
-                  <RequirePermission permissionId={permissionsDataList.routine_with_signature}>
+                  <RequirePermission permissionId={permissionsDataList.exam_routine}>
                     <ExamRoutineEdit pageTitle="Exam Routing Edit" />
                   </RequirePermission>
                 ),
@@ -1211,7 +1211,7 @@ const Router = createBrowserRouter([
                 path: ':id',
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.result_report}
+                    permissionId={permissionsDataList.result_entry}
                   >
                     <ResultEntryAndUpdate pageTitle="Result" />
                   </RequirePermission>
@@ -1301,7 +1301,7 @@ const Router = createBrowserRouter([
                 index: true,
                 element: (
                   <RequirePermission
-                    permissionId={permissionsDataList.student_report}
+                    permissionId={[permissionsDataList.character_certificate, permissionsDataList.student_report]}
                   >
                     <CharacterReport pageTitle="Character Report" />
                   </RequirePermission>

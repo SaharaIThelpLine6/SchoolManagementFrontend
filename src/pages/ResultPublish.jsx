@@ -17,8 +17,11 @@ import Loading from '../components/Loading/Loading';
 import DefaultPagination from '../components/Pagination/DefaultPagination';
 import { permissionsDataList } from '../Data/permissions';
 import { ViewPermission } from '../Routes/ViewPermission';
+import { usePermission } from '../hooks/usePermission';
 
 const ResultPublish = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission(permissionsDataList.result_entry, 'edit');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const methods = useForm();
@@ -405,7 +408,7 @@ const ResultPublish = ({ pageTitle }) => {
               </div>
 
               {/* ⭐ ---------- সব একসাথে On/Off বাটন ---------- */}
-              {isFilterSelected && processedData.length > 0 && (
+              {canEdit && isFilterSelected && processedData.length > 0 && (
                 <div className="mt-4 flex flex-col gap-3 rounded-lg border border-indigo-100 bg-indigo-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="text-[13px] text-gray-600">
                     <b className="text-indigo-600">{processedData.length}</b>{' '}

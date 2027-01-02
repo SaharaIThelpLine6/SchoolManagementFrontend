@@ -24,10 +24,16 @@ import { useGetSubClassListQuery } from '../features/class/classQuerySlice';
 import DefaultSelect from '../components/Forms/DefaultSelect';
 import { useDeleteSitPlanMutation, useGetExamSitPlansQuery, useUpdateSitPlanMutation } from '../features/exam/examSitPlanQuerySlice';
 import SvgIcon from '../components/icons/SvgIcon';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
 const ExamSitPlan = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_hall, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_hall, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_hall, 'delete');
   const location = useLocation();
   const dispatch = useDispatch();
   const translate = useTranslate();
@@ -160,11 +166,13 @@ const ExamSitPlan = ({ pageTitle }) => {
       title: translate('Action'),
       hozAlign: 'center',
       render: (row, rowIndex) => <div className='flex gap-2 items-center justify-center'>
-        <Link to={`/dashboard/exam/create_examshift/${row.SessionID}/${row.ExamID}`} className='p-2 text-white bg-blue-500 hover:bg-blue-600 rounded-md inline-block'>
-          <SvgIcon name="FiEdit" size={18} />
-        </Link>
+        {(canAdd || canEdit) && (
+          <Link to={`/dashboard/exam/create_examshift/${row.SessionID}/${row.ExamID}`} className='p-2 text-white bg-blue-500 hover:bg-blue-600 rounded-md inline-block'>
+            <SvgIcon name="FiEdit" size={18} />
+          </Link>
+        )}
 
-        { row.isActive ? <button onClick={handleActiveSeatPlanStatus} type='button' className='p-1 flex justify-center items-center text-white bg-green-500 hover:bg-green-600 rounded-md'>
+        { row.isActive ? canEdit && <button onClick={handleActiveSeatPlanStatus} type='button' className='p-1 flex justify-center items-center text-white bg-green-500 hover:bg-green-600 rounded-md'>
           <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-eye-x">
               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
               <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
@@ -172,7 +180,7 @@ const ExamSitPlan = ({ pageTitle }) => {
               <path d="M22 22l-5 -5" />
               <path d="M17 22l5 -5" />
             </svg>
-        </button> : <button className='p-1 flex justify-center items-center text-white bg-yellow-500 hover:bg-yellow-600 rounded-md' type='button' onClick={()=>{handleSeatPlanStatus(row?.SitPlanID)}}>
+        </button> : canEdit && <button className='p-1 flex justify-center items-center text-white bg-yellow-500 hover:bg-yellow-600 rounded-md' type='button' onClick={()=>{handleSeatPlanStatus(row?.SitPlanID)}}>
 
 
           <svg xmlns="http://www.w3.org/2000/svg" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-eye-check">
@@ -187,7 +195,9 @@ const ExamSitPlan = ({ pageTitle }) => {
             
           </button>}
 
-        <DeleteButton onClick={() => { handleDeleteSitPlan(row?.SitPlanID) }} />
+        {canDelete && (
+          <DeleteButton onClick={() => { handleDeleteSitPlan(row?.SitPlanID) }} />
+        )}
       </div>,
     },
     {
@@ -244,9 +254,11 @@ const ExamSitPlan = ({ pageTitle }) => {
             {translate('Exam Sitplan')}
           </h3>
 
-          <Button onClick={handleNewSitPlan}>
-            {translate('Create')}
-          </Button>
+          {(canAdd || canEdit) && (
+            <Button onClick={handleNewSitPlan}>
+              {translate('Create')}
+            </Button>
+          )}
         </div>
 
         <div className='mb-4'>

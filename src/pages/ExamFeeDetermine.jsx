@@ -25,6 +25,8 @@ import EditButton from "../components/Button/EditButton";
 import DefaultPagination from "../components/Pagination/DefaultPagination";
 import SvgIcon from "../components/icons/SvgIcon";
 import Exam from "./Exam"; // ✅ Exam পপআপের জন্য
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 
@@ -65,6 +67,10 @@ const blockNegativeKey = (e) => {
 const sanitizeFee = (value) => String(value ?? "").replace(/[^0-9.]/g, "");
 
 const ExamFeeDetermine = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_fee_setting, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_fee_setting, 'edit');
+  const canDelete = hasPermission(permissionsDataList.exam_fee_setting, 'delete');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const methods = useForm({ defaultValues: EMPTY_FORM });
@@ -203,7 +209,9 @@ const ExamFeeDetermine = ({ pageTitle }) => {
     });
   }, [subClassListData, classFees, existingByClass, SessionID, ExamID]);
 
-  const selectedRows = classRows.filter((r) => r.checked);
+  // নতুন ফি যোগে insert আর আগের ফি বদলাতে edit লাগে
+  const canSaveRow = (r) => (r.existing ? canEdit : canAdd);
+  const selectedRows = classRows.filter((r) => r.checked && canSaveRow(r));
   const allChecked = classRows.length > 0 && selectedRows.length === classRows.length;
 
   // কিছু রো সিলেক্ট থাকলে হেডার চেকবক্সে হাইফেন (−) দেখাবে
@@ -566,8 +574,12 @@ const ExamFeeDetermine = ({ pageTitle }) => {
       hozAlign: "center",
       render: (row) => (
         <div className="flex justify-center items-center gap-2">
-          <EditButton onClick={() => handleEdit(row)} />
-          <DeleteButton onClick={() => handleDelete(row.ID)} />
+          {canEdit && (
+            <EditButton onClick={() => handleEdit(row)} />
+          )}
+          {canDelete && (
+            <DeleteButton onClick={() => handleDelete(row.ID)} />
+          )}
         </div>
       ),
     },
@@ -605,14 +617,16 @@ const ExamFeeDetermine = ({ pageTitle }) => {
           </div>
 
           {/* ফি নির্ধারণের পুরো ফর্ম মডালে খুলবে */}
-          <button
-            type="button"
-            onClick={openSetupModal}
-            className="flex items-center gap-2 bg-white text-[#6D28D9] font-bold text-sm px-4 py-2 rounded-lg shadow hover:bg-[#F5F3FF] transition"
-          >
-            <SvgIcon name="FaPlus" size={13} />
-            নতুন যুক্ত করুন
-          </button>
+          {(canAdd || canEdit) && (
+            <button
+              type="button"
+              onClick={openSetupModal}
+              className="flex items-center gap-2 bg-white text-[#6D28D9] font-bold text-sm px-4 py-2 rounded-lg shadow hover:bg-[#F5F3FF] transition"
+            >
+              <SvgIcon name="FaPlus" size={13} />
+              নতুন যুক্ত করুন
+            </button>
+          )}
         </div>
       </div>
 
@@ -823,14 +837,16 @@ const ExamFeeDetermine = ({ pageTitle }) => {
                               </option>
                             ))}
                           </select>
-                          <button
-                            type="button"
-                            onClick={() => setShowExamPopup(true)}
-                            title="নতুন পরীক্ষার নাম যুক্ত করুন"
-                            className={`h-[42px] w-[42px] shrink-0 rounded-lg ${C.primary} flex items-center justify-center transition`}
-                          >
-                            <SvgIcon name="FaPlus" size={13} />
-                          </button>
+                          {hasPermission(permissionsDataList.exam_name, 'insert') && (
+                            <button
+                              type="button"
+                              onClick={() => setShowExamPopup(true)}
+                              title="নতুন পরীক্ষার নাম যুক্ত করুন"
+                              className={`h-[42px] w-[42px] shrink-0 rounded-lg ${C.primary} flex items-center justify-center transition`}
+                            >
+                              <SvgIcon name="FaPlus" size={13} />
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -845,14 +861,16 @@ const ExamFeeDetermine = ({ pageTitle }) => {
                               </option>
                             ))}
                           </select>
-                          <button
-                            type="button"
-                            onClick={() => setShowStudentFeeGroup(true)}
-                            title="নতুন ফি-এর নাম যুক্ত করুন"
-                            className={`h-[42px] w-[42px] shrink-0 rounded-lg ${C.primary} flex items-center justify-center transition`}
-                          >
-                            <SvgIcon name="FaPlus" size={13} />
-                          </button>
+                          {hasPermission(permissionsDataList.fee_setting, 'insert') && (
+                            <button
+                              type="button"
+                              onClick={() => setShowStudentFeeGroup(true)}
+                              title="নতুন ফি-এর নাম যুক্ত করুন"
+                              className={`h-[42px] w-[42px] shrink-0 rounded-lg ${C.primary} flex items-center justify-center transition`}
+                            >
+                              <SvgIcon name="FaPlus" size={13} />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -934,6 +952,7 @@ const ExamFeeDetermine = ({ pageTitle }) => {
                           <input
                             type="checkbox"
                             checked={row.checked}
+                            disabled={!canSaveRow(row)}
                             onChange={(e) =>
                               setClassValue(row.id, { checked: e.target.checked })
                             }
@@ -947,6 +966,7 @@ const ExamFeeDetermine = ({ pageTitle }) => {
                           <input
                             type="number"
                             value={row.fee}
+                            disabled={!canSaveRow(row)}
                             onChange={(e) =>
                               setClassValue(row.id, {
                                 fee: sanitizeFee(e.target.value),
@@ -987,18 +1007,20 @@ const ExamFeeDetermine = ({ pageTitle }) => {
               >
                 {translate("Cancel")}
               </button>
-              <button
-                type="button"
-                onClick={handleSaveAll}
-                disabled={saving}
-                className={`rounded-lg px-6 py-2 text-[13px] font-bold ${C.primary} shadow-sm transition ${
-                  saving ? "opacity-60 cursor-not-allowed" : ""
-                }`}
-              >
-                {saving
-                  ? "সংরক্ষণ হচ্ছে..."
-                  : `সব সংরক্ষণ করুন (${selectedRows.length})`}
-              </button>
+              {(canAdd || canEdit) && (
+                <button
+                  type="button"
+                  onClick={handleSaveAll}
+                  disabled={saving}
+                  className={`rounded-lg px-6 py-2 text-[13px] font-bold ${C.primary} shadow-sm transition ${
+                    saving ? "opacity-60 cursor-not-allowed" : ""
+                  }`}
+                >
+                  {saving
+                    ? "সংরক্ষণ হচ্ছে..."
+                    : `সব সংরক্ষণ করুন (${selectedRows.length})`}
+                </button>
+              )}
             </div>
           </div>
         </div>

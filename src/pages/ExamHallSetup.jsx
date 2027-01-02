@@ -13,6 +13,8 @@ import bnBijoy2Unicode, { convertOnLanguageChange } from '../utils/conveter';
 import { useHallEntryMutation } from '../features/examhall/examHallQuerySlice';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -164,6 +166,8 @@ const ColumnCard = ({ index, onRemove, label }) => {
 // ─── ExamHallSetup ────────────────────────────────────────────────────────────
 
 const ExamHallSetup = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_hall, 'insert');
     const translate = useTranslate();
     const navigate = useNavigate();
     const [shouldExit, setShouldExit] = useState(false);
@@ -362,20 +366,24 @@ const ExamHallSetup = () => {
                     </div>
 
                     <div className="flex justify-end mt-5 gap-4">
-                        <button
-                            type="submit"
-                            className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-green-500 text-white cursor-pointer hover:opacity-85"
-                            onClick={() => setShouldExit(false)}
-                        >
-                            <IconCheck size={15} /> {translate('Save')}
-                        </button>
-                        <button
-                            type="submit"
-                            className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-blue-500 text-white cursor-pointer hover:opacity-85"
-                            onClick={() => setShouldExit(true)}
-                        >
-                            <IconCheck size={15} /> {translate('Save & Exit')}
-                        </button>
+                        {canAdd && (
+                          <button
+                              type="submit"
+                              className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-green-500 text-white cursor-pointer hover:opacity-85"
+                              onClick={() => setShouldExit(false)}
+                          >
+                              <IconCheck size={15} /> {translate('Save')}
+                          </button>
+                        )}
+                        {canAdd && (
+                          <button
+                              type="submit"
+                              className="flex items-center gap-2 h-10 px-6 text-sm rounded-lg bg-blue-500 text-white cursor-pointer hover:opacity-85"
+                              onClick={() => setShouldExit(true)}
+                          >
+                              <IconCheck size={15} /> {translate('Save & Exit')}
+                          </button>
+                        )}
                     </div>
                 </form>
             </FormProvider>

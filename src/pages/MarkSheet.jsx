@@ -20,6 +20,8 @@ import {
 import DefaultInput from '../components/Forms/DefaultInput';
 import MarkSheetPdf from '../components/ResultPdf/MarkSheetPdf';
 import { showModal } from '../utils/ModalControlar';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 // ==========================================
 // Inline loading spinner (শুধু মার্কশিট এলাকার জন্য)
@@ -315,6 +317,9 @@ const TemplateMiniature = ({
 };
 
 const MarkSheet = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.marksheet, 'insert');
+  const canEdit = hasPermission(permissionsDataList.marksheet, 'edit');
   const translate = useTranslate();
   const [queryParams, setQueryParams] = useState(null);
 
@@ -1398,17 +1403,19 @@ const MarkSheet = () => {
               
               {/* ⭐ নতুন: নোট বাটন */}
               <div className="mb-6">
-                <button
-                  type="button"
-                  onClick={handleStudentMarkSheetNote}
-                  className="w-full flex items-center justify-center gap-2 bg-[#F5F3FF] border border-[#E9D5FF] text-[#6D28D9] font-bold text-sm px-4 py-3 rounded-xl hover:bg-[#EDE9FE] transition shadow-sm"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 5v14" />
-                    <path d="M5 12h14" />
-                  </svg>
-                  বিভাগ মার্কশিট নোট তৈরি করুন
-                </button>
+                {(canAdd || canEdit) && (
+                  <button
+                    type="button"
+                    onClick={handleStudentMarkSheetNote}
+                    className="w-full flex items-center justify-center gap-2 bg-[#F5F3FF] border border-[#E9D5FF] text-[#6D28D9] font-bold text-sm px-4 py-3 rounded-xl hover:bg-[#EDE9FE] transition shadow-sm"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 5v14" />
+                      <path d="M5 12h14" />
+                    </svg>
+                    বিভাগ মার্কশিট নোট তৈরি করুন
+                  </button>
+                )}
               </div>
 
               {/* ⭐ প্রিন্ট সাইজ সেটিংস (মডালের ভেতরেও) */}
@@ -1871,13 +1878,15 @@ const MarkSheet = () => {
                 >
                   বাতিল
                 </button>
-                <button
-                  onClick={handleSaveSettings}
-                  disabled={isSavingSettings}
-                  className={`px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed ${C.primary}`}
-                >
-                  {isSavingSettings ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
-                </button>
+                {(canAdd || canEdit) && (
+                  <button
+                    onClick={handleSaveSettings}
+                    disabled={isSavingSettings}
+                    className={`px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed ${C.primary}`}
+                  >
+                    {isSavingSettings ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
+                  </button>
+                )}
               </div>
             </div>
           </div>

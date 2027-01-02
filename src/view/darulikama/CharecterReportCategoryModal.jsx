@@ -4,9 +4,12 @@ import useTranslate from "../../utils/Translate";
 import { FormProvider, useForm } from "react-hook-form";
 import { useGetStudentReportCetsQuery, usePostStudentReportCetsMutation, useUpdateStudentReportCetsMutation } from "../../features/student/studentQuerySlice";
 import SvgIcon from "../../components/icons/SvgIcon";
+import Loading from "../../components/Loading/Loading";
 import SortableTable from "../../components/Tables/SortableTable";
 import { hideModal } from "../../utils/ModalControlar";
 import Swal from "sweetalert2";
+import { usePermission } from "../../hooks/usePermission";
+import { permissionsDataList } from "../../Data/permissions";
 export default function CharecterReportCategoryModal() {
     const methods = useForm();
 
@@ -21,6 +24,8 @@ export default function CharecterReportCategoryModal() {
     } = methods;
 
     const translate = useTranslate();
+    const { hasPermission } = usePermission();
+    const canDo = (type) => hasPermission([permissionsDataList.character_certificate, permissionsDataList.student_report], type);
     const { data: studentReportCet, loading: isStudentReportCetLoading, error: studentReportCetError } =
         useGetStudentReportCetsQuery();
     const [
@@ -75,13 +80,13 @@ export default function CharecterReportCategoryModal() {
             hozAlign: "center",
             render: (row) => (
                 <div className="flex justify-center items-center gap-2">
-                    <button
+                    {canDo("edit") && <button
                         className="p-2 text-white bg-indigo-500 hover:bg-indigo-600 rounded-md"
                         title="View"
                         onClick={() => { setEditId(row.ReportCetID); setValue("ReportCetName", row.ReportCetName); }}
                     >
                         <SvgIcon name={"FiEdit"} size={20} />
-                    </button>
+                    </button>}
                 </div>
             ),
         },
@@ -106,7 +111,7 @@ export default function CharecterReportCategoryModal() {
 
     return (
         <div>
-            <FormProvider {...methods}>
+            {canDo(editId ? "edit" : "insert") && <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="charecter-report-category-form">
                     <DefaultInput label={"Category Name"} registerKey={"ReportCetName"} placeholder={"Category name"} require={true} showError={true} />
                     <div className="text-end pt-6 pb-3">
@@ -115,7 +120,7 @@ export default function CharecterReportCategoryModal() {
                         </button>
                     </div>
                 </form>
-            </FormProvider>
+            </FormProvider>}
 
             <div className="mt-5 overflow-x-auto">
                 {isStudentReportCetLoading ? (

@@ -17,8 +17,13 @@ import {
   useDeleteTeacherSubjectMutation,
 } from "../features/teachers/teachersSlice";
 import { useGetExamNamesQuery } from "../features/exam/examQuerySlice";
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const TeacherSubjectsAssignPage = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_teacher_subject_asign, 'insert');
+  const canDelete = hasPermission(permissionsDataList.result_teacher_subject_asign, 'delete');
   const translate = useTranslate();
 
   // =========================
@@ -213,6 +218,14 @@ const TeacherSubjectsAssignPage = () => {
       ]);
     }
   };
+
+  // নতুন বিষয় দিতে insert আর আগের বরাদ্দ সরাতে delete লাগে
+  const canToggleSubject = (subClassID, subjectID) =>
+    currentModalTeacherAssigned.some(
+      (item) => item.SubClassID === subClassID && item.SubjectID === subjectID
+    )
+      ? canDelete
+      : canAdd;
 
   const isSelected = (subClassID, subjectID) => {
     return selectedItems.some(
@@ -436,14 +449,16 @@ const TeacherSubjectsAssignPage = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleOpenModal}
-            className="group w-full sm:w-auto shrink-0 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
-          >
-            <FiUserPlus className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
-            বিষয় বরাদ্দ করুন
-          </button>
+          {(canAdd || canDelete) && (
+            <button
+              type="button"
+              onClick={handleOpenModal}
+              className="group w-full sm:w-auto shrink-0 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap transition-all duration-300 shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+            >
+              <FiUserPlus className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+              বিষয় বরাদ্দ করুন
+            </button>
+          )}
         </div>
 
         {/* ============ MAIN CONTENT ============ */}
@@ -559,9 +574,11 @@ const TeacherSubjectsAssignPage = () => {
             <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
               বাতিল
             </Button>
-            <Button type="button" onClick={onSubmitModal} disabled={isSaving}>
-              {isSaving ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
-            </Button>
+            {(canAdd || canDelete) && (
+              <Button type="button" onClick={onSubmitModal} disabled={isSaving}>
+                {isSaving ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+              </Button>
+            )}
           </>
         }
       >
@@ -626,7 +643,7 @@ const TeacherSubjectsAssignPage = () => {
                         ref={(el) => {
                           if (el) el.indeterminate = allCheckState.some;
                         }}
-                        disabled={allCheckState.total === 0}
+                        disabled={allCheckState.total === 0 || !(canAdd && canDelete)}
                         onChange={(e) => toggleAllClasses(e.target.checked)}
                       />
                       সব শ্রেণির সব বিষয় নির্বাচন করুন
@@ -657,7 +674,7 @@ const TeacherSubjectsAssignPage = () => {
                                 ref={(el) => {
                                   if (el) el.indeterminate = classState.some;
                                 }}
-                                disabled={classState.total === 0}
+                                disabled={classState.total === 0 || !(canAdd && canDelete)}
                                 onChange={(e) => toggleClassAll(subClass, e.target.checked)}
                               />
                               সব বিষয়
@@ -678,7 +695,7 @@ const TeacherSubjectsAssignPage = () => {
                               <button
                                 key={subject.SubjectID}
                                 type="button"
-                                disabled={isOtherTeacher}
+                                disabled={isOtherTeacher || !canToggleSubject(subClass.SubClassID, subject.SubjectID)}
                                 onClick={() => handleSubjectToggle(subClass, subject)}
                                 title={isOtherTeacher ? `${info.teacherName} এর কাছে বরাদ্দ করা আছে` : "নির্বাচন করতে ক্লিক করুন"}
                                 className={`relative px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-all duration-200 focus:outline-none ${selected

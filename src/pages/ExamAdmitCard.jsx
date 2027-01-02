@@ -90,6 +90,8 @@ import {
   isUploadedTemplateId,
   sanitizeOffsets,
 } from '../Data/Admitcarduploadconfig';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 const PAGE_SIZE = 10;
 const API_URL = import.meta.env.VITE_SERVER_URL;
@@ -548,6 +550,10 @@ const TemplateStrip = ({
 };
 
 const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.admit_card_setting, 'insert');
+  const canEdit = hasPermission(permissionsDataList.admit_card_setting, 'edit');
+  const canDelete = hasPermission(permissionsDataList.admit_card_setting, 'delete');
   const dispatch = useDispatch();
   const methods = useForm();
   const { watch, register, handleSubmit, setValue, getValues } = methods;
@@ -2151,7 +2157,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
         width="max-w-7xl"
         disableEsc={showTemplateModal || showUploadModal}
         footer={
-          <button
+          (canAdd || canEdit) && <button
             type="button"
             disabled={isSaving}
             onClick={handleSaveSetup}
@@ -2282,7 +2288,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
         zIndex="z-[60]"
         disableEsc={showUploadModal}
         footer={
-          <button
+          (canAdd || canEdit) && <button
             type="button"
             disabled={isSaving}
             onClick={handleSaveSetup}
@@ -2347,7 +2353,7 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                           button: its zone sliders live in the settings now, so
                           that editor has nothing left to do for this mode. */}
                       {tpl.uploaded ? (
-                        <button
+                        canDelete && <button
                           type="button"
                           title={uui('delete')}
                           onClick={(e) => {
@@ -2363,21 +2369,23 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
                   );
                 })}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditTemplate(null);
-                    setShowUploadModal(true);
-                  }}
-                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/30 p-3 text-center transition hover:border-amber-500 hover:bg-amber-50"
-                >
-                  <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-amber-500 text-[20px] leading-none text-white shadow">
-                    +
-                  </span>
-                  <span className="text-[12px] font-bold text-amber-800">
-                    {xui('overprintUpload')}
-                  </span>
-                </button>
+                {canAdd && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditTemplate(null);
+                      setShowUploadModal(true);
+                    }}
+                    className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/30 p-3 text-center transition hover:border-amber-500 hover:bg-amber-50"
+                  >
+                    <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-amber-500 text-[20px] leading-none text-white shadow">
+                      +
+                    </span>
+                    <span className="text-[12px] font-bold text-amber-800">
+                      {xui('overprintUpload')}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2412,18 +2420,20 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
         ) : null}
 
         <div className={`grid gap-4 ${routineOn ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
-          <button
-            type="button"
-            onClick={() => { setEditTemplate(null); setShowUploadModal(true); }}
-            className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-3 text-center transition hover:border-indigo-500 hover:bg-indigo-50"
-            style={{ minHeight: routineOn ? 240 : 180 }}
-          >
-            <span className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-indigo-600 text-[24px] leading-none text-white shadow-md">+</span>
-            <span className="text-[14px] font-bold text-indigo-700">{uui('uploadNew')}</span>
-            <span className="text-[11px] leading-snug text-gray-600 font-medium">
-              {formatSize(uploadSpec.width, uploadSpec.height, lang)} px<br />{formatBytes(uploadSpec.maxBytes, lang)} · PNG/JPG
-            </span>
-          </button>
+          {canAdd && (
+            <button
+              type="button"
+              onClick={() => { setEditTemplate(null); setShowUploadModal(true); }}
+              className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 p-3 text-center transition hover:border-indigo-500 hover:bg-indigo-50"
+              style={{ minHeight: routineOn ? 240 : 180 }}
+            >
+              <span className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-indigo-600 text-[24px] leading-none text-white shadow-md">+</span>
+              <span className="text-[14px] font-bold text-indigo-700">{uui('uploadNew')}</span>
+              <span className="text-[11px] leading-snug text-gray-600 font-medium">
+                {formatSize(uploadSpec.width, uploadSpec.height, lang)} px<br />{formatBytes(uploadSpec.maxBytes, lang)} · PNG/JPG
+              </span>
+            </button>
+          )}
 
           {(routineOn ? routineTemplateList : admitTemplateList).map((tpl) => {
             const on = String(stripTemplateId) === String(tpl.id);
@@ -2447,12 +2457,16 @@ const ExamAdmitCard = ({ pageTitle = 'Exam Admit Card' }) => {
 
                 {tpl.uploaded ? (
                   <>
-                    <button type="button" title={uui('delete')} onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(tpl); }} className="absolute right-1 top-1 flex h-[28px] w-[28px] items-center justify-center rounded-full bg-white/90 text-[18px] leading-none text-red-600 shadow hover:bg-red-600 hover:text-white transition">
-                      ×
-                    </button>
-                    <button type="button" title={uui('adjustBtn')} onClick={(e) => { e.stopPropagation(); openTemplateEditor(tpl); }} className="absolute left-1 top-1 flex h-[28px] w-[28px] items-center justify-center rounded-full bg-white/90 text-indigo-600 shadow hover:bg-indigo-600 hover:text-white transition">
-                      <svg className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
-                    </button>
+                    {canDelete && (
+                      <button type="button" title={uui('delete')} onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(tpl); }} className="absolute right-1 top-1 flex h-[28px] w-[28px] items-center justify-center rounded-full bg-white/90 text-[18px] leading-none text-red-600 shadow hover:bg-red-600 hover:text-white transition">
+                        ×
+                      </button>
+                    )}
+                    {canEdit && (
+                      <button type="button" title={uui('adjustBtn')} onClick={(e) => { e.stopPropagation(); openTemplateEditor(tpl); }} className="absolute left-1 top-1 flex h-[28px] w-[28px] items-center justify-center rounded-full bg-white/90 text-indigo-600 shadow hover:bg-indigo-600 hover:text-white transition">
+                        <svg className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
+                      </button>
+                    )}
                   </>
                 ) : null}
               </div>

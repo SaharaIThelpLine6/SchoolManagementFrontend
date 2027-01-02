@@ -6,9 +6,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import Button from '../components/Button/Button';
 import SvgIcon from '../components/icons/SvgIcon';
+import { usePermission } from '../hooks/usePermission';
+import { permissionsDataList } from '../Data/permissions';
 
 
 const ExamHallList = () => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.exam_hall, 'insert');
+  const canEdit = hasPermission(permissionsDataList.exam_hall, 'edit');
     const translate = useTranslate();
     const navigate = useNavigate();
 
@@ -26,7 +31,9 @@ const ExamHallList = () => {
             hozAlign: 'center',
             render: (row) => (
                 <div className="flex justify-center items-center gap-2">
-                    <EditButton onClick={() => handleHallEdit(row)} />
+                    {canEdit && (
+                      <EditButton onClick={() => handleHallEdit(row)} />
+                    )}
                 </div>
             ),
         },
@@ -64,7 +71,9 @@ const ExamHallList = () => {
                         {translate('Exam Hall List')}
                     </h3>
                     <div className='mb-4 text-end gap-4 flex'>
-                        <Link className='py-2 px-2 bg-blue-500 text-white rounded-[4px] mb-2 flex gap-2' to='/dashboard/exam/exam-hallsetup'> <SvgIcon name={"HomePlus"} size={22} />  {translate("Add Exam Hall")} </Link>
+                        {canAdd && (
+                          <Link className='py-2 px-2 bg-blue-500 text-white rounded-[4px] mb-2 flex gap-2' to='/dashboard/exam/exam-hallsetup'> <SvgIcon name={"HomePlus"} size={22} />  {translate("Add Exam Hall")} </Link>
+                        )}
                         <Link className='py-2 px-2 bg-blue-500 text-white rounded-[4px] mb-2 flex gap-2' to='/dashboard/exam/exam-setplan'> <SvgIcon name="TableShortcut" size={22} /> {translate("Exam Seat plan")} </Link>
                     </div>
                 </div>

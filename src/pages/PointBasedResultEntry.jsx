@@ -27,10 +27,14 @@ import {
 import { ViewPermission } from '../Routes/ViewPermission';
 import ResultAttendanceModal from '../view/result/ResultAttendanceModal';
 import SvgIcon from '../components/icons/SvgIcon';
+import { usePermission } from '../hooks/usePermission';
 
 const PAGE_SIZE = 10;
 
 const PointBasedResultEntry = ({ pageTitle }) => {
+  const { hasPermission } = usePermission();
+  const canAdd = hasPermission(permissionsDataList.result_entry, 'insert');
+  const canEdit = hasPermission(permissionsDataList.result_entry, 'edit');
   const dispatch = useDispatch();
   const translate = useTranslate();
   const navigate = useNavigate();
@@ -166,7 +170,7 @@ const PointBasedResultEntry = ({ pageTitle }) => {
         <div className="flex justify-center items-center gap-2">
           <ViewPermission
             permissionId={permissionsDataList.result_entry}
-            permissionType="edit"
+            permissionType="insert|edit"
             empty={true}
           >
             <EditButton
@@ -177,8 +181,8 @@ const PointBasedResultEntry = ({ pageTitle }) => {
               }
             />
           </ViewPermission>
-          {/* পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলে সবাই দেখবে; সেভের পারমিশন backend দেখে */} 
-          {row.ShowAttendance && (
+          {/* পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলে দেখা যায় */} 
+          {row.ShowAttendance && (canAdd || canEdit) && (
             <button
               type="button"
               title="হাজিরা"
