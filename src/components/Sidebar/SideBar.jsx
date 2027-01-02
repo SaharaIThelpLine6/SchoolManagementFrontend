@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useGetAllUserPermissionsQuery } from '../../features/permission/permissionSlice';
+import { useGetMyModulesQuery } from '../../features/modules/modulesSlice';
 import { canAccess } from '../../utils/permissionUtils';
 import useTranslate from '../../utils/Translate';
 import Loading from '../Loading/Loading';
@@ -32,13 +33,21 @@ const SideBar = () => {
     refetchOnMountOrArgChange: true,
   });
 
+  // moduleId দেওয়া মেনু শুধু মডিউল চালু থাকলে দেখায়
+  const { data: moduleData } = useGetMyModulesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const activeModuleIds = moduleData?.activeIds;
+
   const filteredMenuData = useMemo(() => {
     if (!permissions?.data || !user) return []; // Check permissions.data instead of permissions
 
     return menuData
       .map((menu) => {
         if (Array.isArray(menu.subMenu)) {
-          const filteredSubMenu = menu.subMenu.filter((subItem) => canAccess(subItem, permissions.data, permissionType));
+          const filteredSubMenu = menu.subMenu.filter(
+            (subItem) =>
+              (!subItem.moduleId || activeModuleIds?.includes(subItem.moduleId)) &&
+              canAccess(subItem, permissions.data, permissionType)
+          );
 
           return { ...menu, subMenu: filteredSubMenu };
         }
@@ -51,7 +60,7 @@ const SideBar = () => {
         }
         return true;
       });
-  }, [permissions?.data, user, permissionType]); // Updated to permissions.data
+  }, [permissions?.data, user, permissionType, activeModuleIds]); // Updated to permissions.data
 
   // useEffect(() => {
   //   if (!permissions?.data || !user) return; // Check permissions.data instead of permissions

@@ -27,9 +27,11 @@ const ResultLayout = ({active_url}) => {
                         ) : null
                     }
  
-                    <Link to={`/${schoolid}/maritlist_request`} className="cursor-pointer whitespace-nowrap  border-0 flex items-center gap-[4px] font-bold text-[16px]  text-theme-color py-3">
-                        মেধা-তালিকা
-                    </Link>
+                    {schoolData?.isMeritListShowable?.Action != 0 && (
+                      <Link to={`/${schoolid}/maritlist_request`} className="cursor-pointer whitespace-nowrap  border-0 flex items-center gap-[4px] font-bold text-[16px]  text-theme-color py-3">
+                          মেধা-তালিকা
+                      </Link>
+                    )}
 
                     <Link to="https://wifaqresult.com" target="_blank" className="cursor-pointer whitespace-nowrap  border-0 flex items-center gap-[4px] font-bold text-[16px]  text-theme-color py-3">
                         বেফাক ফলাফল

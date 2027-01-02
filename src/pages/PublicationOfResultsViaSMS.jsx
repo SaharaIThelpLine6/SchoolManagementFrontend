@@ -31,10 +31,11 @@ const scoreLabel = (isPoint) => (isPoint ? 'পয়েন্ট' : 'গড়'
 
 // ⚠️ backend routes/sms.js (/send-published-result)-এর লেখার সাথে হুবহু এক রাখতে হবে,
 //    নাহলে অক্ষর ও SMS খরচের হিসাব মিলবে না
-const buildMessage = (s, selectedExamName, InstitutionName) =>
+const buildMessage = (s, selectedExamName, InstitutionName, subClassName) =>
   [
     `${InstitutionName ?? ''}`,
     selectedExamName || 'বার্ষিক পরীক্ষা',
+    ...(subClassName ? [`জামাত : ${subClassName}`] : []),
     `নাম : ${s.name ?? ''}`,
     `আইডি: ${s.code ?? ''}`,
     `মোট : ${s.total ?? ''}`,
@@ -119,7 +120,7 @@ const Checkbox = ({ checked, indeterminate, onChange, label }) => {
 };
 
 // examMode: বাছাই করা পরীক্ষার ধরন — true = পয়েন্ট, false = গড়, null = পরীক্ষা বাছাই হয়নি
-const HelpModal = ({ onClose, cost, institutionName, examName, examMode }) => {
+const HelpModal = ({ onClose, cost, institutionName, examName, subClassName, examMode }) => {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -166,7 +167,7 @@ const HelpModal = ({ onClose, cost, institutionName, examName, examMode }) => {
                 </div>
                 <p className="mb-3 text-xs text-slate-500">{x.when}</p>
                 <div className="whitespace-pre-line rounded-xl bg-white px-4 py-3 font-medium leading-relaxed text-slate-800 ring-1 ring-slate-200" style={{ fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif" }}>
-                  {buildMessage(x.student, examName, institutionName).split('\n').map((line, i) => (
+                  {buildMessage(x.student, examName, institutionName, subClassName || 'হিফজ বিভাগ').split('\n').map((line, i) => (
                     <div key={i} className={line.startsWith(scoreLabel(x.isPoint)) ? '-mx-1 rounded bg-amber-100 px-1 font-bold' : ''}>{line}</div>
                   ))}
                 </div>
@@ -416,6 +417,14 @@ const PublicationOfResultsViaSMS = () => {
     return found?.ExamName ?? '';
   }, [examOptions, ExamID]);
 
+  // ✅ নির্বাচিত জামাত/সাব-ক্লাসের নাম (SMS-এ ব্যবহারের জন্য)
+  const selectedSubClassName = useMemo(() => {
+    const found = subclassOptions.find(
+      (c) => String(c?.SubClassID) === String(SubClassID)
+    );
+    return String(found?.SubClass ?? '').trim();
+  }, [subclassOptions, SubClassID]);
+
   // ✅ Institution নাম
   const InstitutionName = institutionInfo?.InstitutionName || institutionInfo?.AraInstitutionName || '';
 
@@ -423,8 +432,8 @@ const PublicationOfResultsViaSMS = () => {
   // ✅ SMS Published Result query
   // ======================================================
   const {
-    data: smsResultData,
-    isLoading: smsLoading,
+    // currentData: জামাত বদলালে আগের জামাতের শিক্ষার্থী নতুন জামাতের নামে থেকে যাবে না
+    currentData: smsResultData,
     isFetching: smsFetching,
     isError: smsError,
     refetch: refetchSms,
@@ -438,7 +447,7 @@ const PublicationOfResultsViaSMS = () => {
     { skip: !SessionID || !ExamID || !SubClassID }
   );
 
-  // console.log(smsResultData, "smsResultData")
+  const smsLoading = smsFetching && !smsResultData;
 
   // ======================================================
   // ✅ SMS Balance (dynamic)
@@ -513,7 +522,7 @@ const PublicationOfResultsViaSMS = () => {
           dept: s?.বিভাগ ?? '',
           mobile: s?.মোবাইল ?? '',
         };
-        const message = buildMessage(base, selectedExamName, InstitutionName);
+        const message = buildMessage(base, selectedExamName, InstitutionName, selectedSubClassName);
         const { chars, segments } = countSms(message);
         const valid = isValidMobile(base.mobile);
         return {
@@ -525,7 +534,7 @@ const PublicationOfResultsViaSMS = () => {
           isSelected: !!selectedMap[key],
         };
       }),
-    [apiStudents, selectedMap, selectedExamName, InstitutionName, SubClassID, isPointExam]
+    [apiStudents, selectedMap, selectedExamName, InstitutionName, selectedSubClassName, SubClassID, isPointExam]
   );
 
   const selectedStudents = useMemo(
@@ -635,6 +644,7 @@ const PublicationOfResultsViaSMS = () => {
       const response = await sendPublishedResult({
         students: smsTargets,
         examName: selectedExamName,
+        subClassName: selectedSubClassName,
         madrasahCode,
       }).unwrap();
 
@@ -981,6 +991,7 @@ const PublicationOfResultsViaSMS = () => {
           cost={SMS_COST_PER_MESSAGE}
           institutionName={InstitutionName}
           examName={selectedExamName}
+          subClassName={selectedSubClassName}
           examMode={examMode}
         />
       )}

@@ -2648,7 +2648,7 @@ export const LANGUAGE_OPTIONS = [
 ];
 export const DEFAULT_LANGUAGE = "bn";
 
-const TRANSLATIONS = {
+export const TRANSLATIONS = {
     bn: {
         settings: "সেটিং",
         settingsSub: "রিপোর্টের কলাম ও প্রিন্ট অপশন",
@@ -2805,7 +2805,7 @@ const TRANSLATIONS = {
 
 const ARABIC_INDIC = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
-const makeNum = (lang) => (v) => {
+export const makeNum = (lang) => (v) => {
     if (v === undefined || v === null) return "";
     const s = String(v);
     if (lang === "bn") return bnBijoy2Unicode(s);
@@ -2830,22 +2830,22 @@ const pickByLang = (lang, bnVal, enVal, arVal) => {
     return pickText(bnVal, enVal, arVal);
 };
 
-const getInstitutionName = (info, lang) => {
+export const getInstitutionName = (info, lang) => {
     if (!info) return "";
     return pickByLang(lang, info.InstitutionName, info.EngInstitutionName, info.AraInstitutionName);
 };
 
-const getInstitutionAddress = (info, lang) => {
+export const getInstitutionAddress = (info, lang) => {
     if (!info) return "";
     return pickByLang(lang, info.Address, info.EngAddress, info.AraAddress);
 };
 
-const getDivisionName = (division, lang) => {
+export const getDivisionName = (division, lang) => {
     if (!division) return "";
     return pickByLang(lang, division.DivisionNames, division.DivisionEnglishs, division.DivisionArabics);
 };
 
-const getStudentName = (user, lang) => {
+export const getStudentName = (user, lang) => {
     if (!user) return "";
     // studentEnglishName backend থেকে object (Student_EnglishName) আসে; পুরনো ডাটায় string হলেও চলবে
     const en = typeof user.studentEnglishName === "string"
@@ -2859,7 +2859,7 @@ const getStudentName = (user, lang) => {
 //    en → Student_EnglishName.EnglishShortAdd
 //    bn → permanentPoliceStation / transientPoliceStation এর PoliceStationName (সেটিং অনুযায়ী)
 //    অন্য ভাষার ঠিকানায় fallback করা হয়নি — যাতে এক লাইনে দুই স্ক্রিপ্ট না মেশে
-const getShortAddress = (user, lang, bnType) => {
+export const getShortAddress = (user, lang, bnType) => {
     if (!user) return "";
     if (lang === "ar") return pickText(user.studentArabicName?.ArabicShortAdd);
     if (lang === "en") return pickText(user.studentEnglishName?.EnglishShortAdd);
@@ -2869,22 +2869,22 @@ const getShortAddress = (user, lang, bnType) => {
     return bnType === "transient" ? pickText(trans, perm) : pickText(perm, trans);
 };
 
-const getSessionName = (session, lang) => {
+export const getSessionName = (session, lang) => {
     if (!session) return "";
     return pickByLang(lang, session.SessionName, session.SessionEngName, session.SessionAraName);
 };
 
-const getExamName = (exam, lang) => {
+export const getExamName = (exam, lang) => {
     if (!exam) return "";
     return pickByLang(lang, exam.ExamName, exam.ExamEngName, exam.ExamAraName);
 };
 
-const getClassName = (subClass, lang) => {
+export const getClassName = (subClass, lang) => {
     if (!subClass) return "";
     return pickByLang(lang, subClass.SubClass, subClass.SubClassEng, subClass.SubClassAra);
 };
 
-const getSubjectLabel = (subject, lang, fallbackPrefix) => {
+export const getSubjectLabel = (subject, lang, fallbackPrefix) => {
     const bnName = getFirstValue(subject.SubjectName, subject.Subject?.SubjectName);
     const enName = getFirstValue(subject.EngSubjectName, subject.Subject?.EngSubjectName);
     const arName = getFirstValue(subject.ArabicSubject, subject.Subject?.ArabicSubject);
@@ -2896,7 +2896,7 @@ const getSubjectLabel = (subject, lang, fallbackPrefix) => {
 const getByPath = (obj, path) =>
     path.split(".").reduce((acc, key) => (acc == null ? undefined : acc[key]), obj);
 
-const getExtraValue = (studentResult, option) => {
+export const getExtraValue = (studentResult, option) => {
     for (const path of option.paths) {
         const v = getByPath(studentResult, path);
         if ((typeof v === "string" || typeof v === "number") && String(v).trim() !== "") {
@@ -2906,7 +2906,7 @@ const getExtraValue = (studentResult, option) => {
     return "";
 };
 
-const isFilled = (v) => v !== undefined && v !== null && v !== "";
+export const isFilled = (v) => v !== undefined && v !== null && v !== "";
 
 /* ═══════════════════════════════════════════════════════════
    PASS NUMBER
@@ -2916,7 +2916,7 @@ const PASS_FIELDS = [
     "PassNo", "Pass", "SubjectPass", "MinNumber",
 ];
 
-const getPassMark = (subject) => {
+export const getPassMark = (subject) => {
     for (const f of PASS_FIELDS) {
         const v = getFirstValue(subject?.[f], subject?.Subject?.[f]);
         if (v !== undefined) {
@@ -2927,7 +2927,7 @@ const getPassMark = (subject) => {
     return null;
 };
 
-const isBelowPass = (val, passMark) => {
+export const isBelowPass = (val, passMark) => {
     if (passMark === null || !isFilled(val) || String(val).trim() === "") return false;
     const n = Number(val);
     if (!Number.isFinite(n)) return false;
@@ -3029,7 +3029,7 @@ const getContrastFg = (color) => {
 /* ═══════════════════════════════════════════════════════════
    DIVISION SCALE
    ═══════════════════════════════════════════════════════════ */
-const buildDivisionScale = (
+export const buildDivisionScale = (
     conditionAverage,
     subjectPassNumbers,
     divisionList,
@@ -3104,14 +3104,14 @@ export const DEFAULT_VISIBLE_COLUMNS = Object.fromEntries(
 );
 
 // ফলাফল তালিকার হাজিরা মোডাল থেকে সেভ করা; সংখ্যা না থাকলে ফাঁকা
-const getPresentDays = (result) => result?.Present ?? "";
-const getAbsentDays = (result) =>
+export const getPresentDays = (result) => result?.Present ?? "";
+export const getAbsentDays = (result) =>
     result?.WorkDay == null || result?.Present == null
         ? ""
         : Math.max(0, result.WorkDay - result.Present);
 
 // পরীক্ষার কনডিশনে "হাজিরা যুক্ত করুন" চালু থাকলেই রিপোর্টে হাজিরা দেখাবে
-const isAttendanceOn = (reportData) => Boolean(reportData?.conditionAverage?.ShowAttendance);
+export const isAttendanceOn = (reportData) => Boolean(reportData?.conditionAverage?.ShowAttendance);
 
 // হেডারের মোট কর্মদিবস: বেশিরভাগ শিক্ষার্থীর যেটা (সমান হলে বড়টা); কারো না থাকলে null
 const getClassWorkDays = (results) => {
@@ -3257,7 +3257,7 @@ const DESIGN_W_LANDSCAPE = 1080;
 // ✅ পোর্ট্রেটে ডিজাইনের সর্বনিম্ন চওড়া (A5 এর মতো ছোট কাগজে টেবিল যেন ভেঙে না যায়)
 const DESIGN_W_PORTRAIT_MIN = 680;
 
-const getPageDims = (paper, orientation) => {
+export const getPageDims = (paper, orientation) => {
     const p = PAPER_MM[paper] || PAPER_MM[DEFAULT_PAPER];
     const isLandscape = orientation !== "portrait";
 
@@ -3330,7 +3330,7 @@ const GRADE_COLORS = [
 ];
 const GRADE_FAIL_COLOR = { bg: "#fecaca", fg: "#991b1b" };
 
-const FAIL_MARK = {
+export const FAIL_MARK = {
     color: { bg: "#fecaca", fg: "#b91c1c", textDecoration: "none" },
     bw: { bg: "#ffffff", fg: "#000", textDecoration: "underline" },
 };
@@ -3347,7 +3347,7 @@ const MEDALS = {
     3: { bg: "#ea580c", fg: "#ffffff", border: "1.5px solid #9a3412" },
 };
 
-const THEMES = {
+export const THEMES = {
     color: {
         C: {
             primary: "#0f766e", primaryDark: "#134e4a", primaryMid: "#99f6e4",
@@ -3378,7 +3378,7 @@ const THEMES = {
     },
 };
 
-const SHEET_FONT = '"SolaimanLipiNormal", "SolaimanLipi", serif';
+export const SHEET_FONT = '"SolaimanLipiNormal", "SolaimanLipi", serif';
 
 // ✅ নাম + শর্ট ঠিকানা এক লাইনে আঁটবে কি না বুঝতে canvas দিয়ে টেক্সটের চওড়া মাপা
 //    (প্রিভিউ ও প্রিন্ট একই JS থেকে রেন্ডার হয়, তাই দুই জায়গায় একই ফল)
@@ -3395,7 +3395,7 @@ const measureTextPx = (text, px, weight = 400) => {
     return String(text).length * px * 0.55; // canvas না পেলে আনুমানিক
 };
 
-const bg = (color) => ({
+export const bg = (color) => ({
     backgroundColor: color,
     boxShadow: `inset 0 0 0 1000px ${color}`,
 });
@@ -3411,17 +3411,17 @@ const SAFETY = 8;
 const SIGNATURE_H = 130;
 const SIGNATURE_IMG_W = 150; // ১০০% মাপে স্বাক্ষরের ছবির ঘর
 const SIGNATURE_IMG_H = 52;
-const SIGN_SCALE_MIN = 50;
-const SIGN_SCALE_MAX = 180;
+export const SIGN_SCALE_MIN = 50;
+export const SIGN_SCALE_MAX = 180;
 const SIGN_SCALE_STEP = 10;
 const DEFAULT_SIGN_SCALE = 100;
 const clampSign = (v) => Math.min(SIGN_SCALE_MAX, Math.max(SIGN_SCALE_MIN, v));
 const getSignImgH = (scale) => Math.round((SIGNATURE_IMG_H * scale) / 100);
 // আগে উপরের ফাঁকা জায়গা কাজে লাগে, তাতে না আঁটলে তবেই স্বাক্ষর অংশ লম্বা হয়
 // ২০ = উপরের দাগ ও ফাঁকা + ড্যাশ দাগ, ৩৮ = নাম ও তারিখের দুই লাইন (১০০% ফন্টে)
-const getSignatureH = (scale, fontScale) =>
+export const getSignatureH = (scale, fontScale) =>
     Math.max(SIGNATURE_H, 20 + getSignImgH(scale) + Math.ceil((38 * fontScale) / 100));
-const SIGNATURE_MARGIN = 14;
+export const SIGNATURE_MARGIN = 14;
 const ROW_H_NORMAL = 24;
 const ROW_H_EXTRA = 32;
 const JOINT_SUB_ROW_H = 20; // যৌথ ফলাফলে প্রতিটি পরীক্ষার সারির উচ্চতা
@@ -3553,7 +3553,7 @@ function SignatureImage({ src, style }) {
     return trimmed ? <img src={trimmed} alt="signature" style={style} /> : null;
 }
 
-function SignatureSection({ C, fs, scale, height, dateText, dateLabel, NajemName, PrincipalName, najem, principal }) {
+export function SignatureSection({ C, fs, scale, height, dateText, dateLabel, NajemName, PrincipalName, najem, principal }) {
     const signatureBox = {
         flex: 1, maxWidth: "280px", display: "flex",
         flexDirection: "column", alignItems: "center", textAlign: "center",
@@ -3820,12 +3820,97 @@ export function SheetLayout({ panels, children }) {
     );
 }
 
-const isPointBasedReport = (reportData) => Number(reportData?.conditionAverage?.ExamType) === 4;
+export const isPointBasedReport = (reportData) => Number(reportData?.conditionAverage?.ExamType) === 4;
+
+export const buildGradeColorMap = (divisionList, divisionScale) => {
+    const map = {};
+    const used = new Set();
+    let idx = 0;
+    const ordered = [...(divisionList || [])];
+    const orderIds = divisionScale.rows.map((d) => d.id);
+    ordered.sort((a, b) => {
+        const ia = orderIds.indexOf(Number(a.ID));
+        const ib = orderIds.indexOf(Number(b.ID));
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+    ordered.forEach((d) => {
+        const id = Number(d.ID);
+        if (used.has(id)) return;
+        used.add(id);
+        if (FAIL_NAME_RE.test(String(d.DivisionNames ?? ""))) {
+            map[id] = GRADE_FAIL_COLOR;
+        } else {
+            map[id] = GRADE_COLORS[idx % GRADE_COLORS.length];
+            idx += 1;
+        }
+    });
+    return map;
+};
+
+// ✅ গ্রেড কলামের bg সবসময় রঙিন — colorMode (রঙিন / সাদা কালো) যাই হোক না কেন
+export const pickGradeColor = (studentResult, avg, gradeColorMap, textColor) => {
+    // ✅ DColor === 0 হলে কোনো রঙ না, ফাঁকা (স্বচ্ছ) ব্যাকগ্রাউন্ড
+    if (Number(studentResult?.DColor) === 0) {
+        return { bg: "transparent", fg: textColor };
+    }
+
+    // DColor === 1 হলে DColorType-এর রঙ
+    if (Number(studentResult?.DColor) === 1 && isUsableColor(studentResult?.DColorType)) {
+        const c = String(studentResult.DColorType).trim();
+        return { bg: c, fg: getContrastFg(c) };
+    }
+
+    if (isFailDivision(studentResult)) return GRADE_FAIL_COLOR;
+    const id = Number(getFirstValue(studentResult?.DivisionID, studentResult?.Division?.ID));
+    if (!Number.isNaN(id) && gradeColorMap[id]) return gradeColorMap[id];
+    if (!Number.isNaN(id)) return GRADE_COLORS[id % GRADE_COLORS.length];
+    return colorTint(studentResult, avg);
+};
+
+// একজন শিক্ষার্থীর এক পরীক্ষার মোট, গড়/জিপিএ ও বিভাগ — সব রিপোর্টে একই হিসাব
+export const summarizeResult = (studentResult, reportData, divisionScale, lang, hasJoint) => {
+    const conditionAverage = reportData?.conditionAverage;
+    const subjectPassNumbers = reportData?.subjectPassNumbers || [];
+    const jointResult = reportData?.jointResult;
+    const isPointBased = isPointBasedReport(reportData);
+    // যৌথ average: শুধু টার্গেট (বর্তমান) পরীক্ষার AverageSubsonkha দিয়ে ভাগ
+    const jointAverageDivisor = Number(conditionAverage?.AverageSubsonkha) || 0;
+    const subjectCount = Number(conditionAverage?.SubSonkha) || subjectPassNumbers.length;
+    const total = calcTotal(studentResult, subjectPassNumbers);
+    const avg = total / Number(conditionAverage?.AverageSubsonkha || 1);
+    const gpaValue = isPointBased
+        ? calcGpa(studentResult, subjectPassNumbers, subjectCount, conditionAverage?.AverageSubsonkha)
+        : avg;
+    // মোট কলাম: percentage mode এ weighted subject total, অন্য mode এ পুরোনো যৌথ মোট
+    const backendJointTotal = hasJoint ? jointResult?.totals?.[studentResult?.UserID] : null;
+    const displayTotal = hasJoint &&
+        jointResult?.resultType === "percentage" &&
+        backendJointTotal != null && Number.isFinite(Number(backendJointTotal))
+        ? Number(backendJointTotal)
+        : hasJoint
+            ? calcJointTotal(studentResult, subjectPassNumbers, jointResult)
+            : total;
+    // গড় কলাম: backend-এর যৌথ average/percentage গড়, না থাকলে পুরোনো হিসাব
+    const backendJointAvg = hasJoint ? jointResult?.averages?.[studentResult?.UserID] : null;
+    const displayGpa = hasJoint && !isPointBased &&
+        backendJointAvg != null && Number.isFinite(Number(backendJointAvg))
+        ? Number(backendJointAvg)
+        : hasJoint && !isPointBased && jointResult?.resultType === "average"
+        ? displayTotal / (jointAverageDivisor || 1)
+        : gpaValue;
+    const displayDivision = hasJoint && !isPointBased
+        ? (divisionScale?.rows || []).find((row) => displayGpa >= Number(row.num))
+        : null;
+    const displayDivisionID = displayDivision?.id ?? null;
+    const displayDivisionName = displayDivision?.name
+        ?? getDivisionName(studentResult?.Division, lang);
+    return { total, avg, gpaValue, displayTotal, displayGpa, displayDivisionID, displayDivisionName };
+};
 
 // গড়/জিপিএ কলামের হেডিং পরীক্ষার ধরন দেখে নিজে থেকেই বাছাই হয়:
 // ExamType 4 → জিপিএ, বাকি সব → গড়। প্রতিবার নতুন পরীক্ষা লোড হলে
 // একবার বসে; তারপর সেটিংস থেকে হাতে বদলালে সেটাই থাকে।
-const useAutoGpaLabel = (reportData, setGpaLabelMode) => {
+export const useAutoGpaLabel = (reportData, setGpaLabelMode) => {
     const condition = reportData?.conditionAverage;
     const isPointBased = isPointBasedReport(reportData);
     const examTypeKey = condition?.ExamType != null
@@ -3907,6 +3992,22 @@ export function ClassWiseResultSheet({ reports, labels, exportRef }) {
             })}
         </SheetLayout>
     );
+}
+
+export function PositionMark({ value, medals, num, fs }) {
+    const p = Number(value);
+    if (!Number.isFinite(p) || p <= 0) return "";
+    const m = medals[p];
+    return m ? (
+        <span style={{
+            display: "inline-flex", alignItems: "center", justifyContent: "center",
+            boxSizing: "border-box", width: "20px", height: "20px",
+            borderRadius: "50%", border: m.border,
+            ...bg(m.bg), color: m.fg,
+            fontWeight: 800, fontSize: fs(12), lineHeight: 1,
+            verticalAlign: "middle",
+        }}>{num(p)}</span>
+    ) : num(p);
 }
 
 // ✅ একটি সাব ক্লাসের পেজগুলো (প্রিভিউ + প্রিন্ট)
@@ -4084,9 +4185,6 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
     // যৌথ ফলাফলে প্রতিটি পরীক্ষার নিজের মোট আলাদা কলামে (মোট কলামে সব পরীক্ষার সমন্বিত মোট)
     const hasExamTotal = hasJoint && showCol.total;
 
-    // যৌথ average: শুধু টার্গেট (বর্তমান) পরীক্ষার AverageSubsonkha দিয়ে ভাগ
-    const jointAverageDivisor = Number(conditionAverage?.AverageSubsonkha) || 0;
-
     // যৌথ ফলাফলে প্রতি শিক্ষার্থী = যুক্ত পরীক্ষার সারি + চূড়ান্ত সারি
     const jointSpan = hasJoint ? jointExams.length + 1 : 1;
     const ROW_H = hasJoint
@@ -4191,50 +4289,12 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
         [conditionAverage, subjectPassNumbers, divisionList, t.divisionFallback, lang]
     );
 
-    const gradeColorMap = useMemo(() => {
-        const map = {};
-        const used = new Set();
-        let idx = 0;
-        const ordered = [...(divisionList || [])];
-        const orderIds = divisionScale.rows.map((d) => d.id);
-        ordered.sort((a, b) => {
-            const ia = orderIds.indexOf(Number(a.ID));
-            const ib = orderIds.indexOf(Number(b.ID));
-            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-        });
-        ordered.forEach((d) => {
-            const id = Number(d.ID);
-            if (used.has(id)) return;
-            used.add(id);
-            if (FAIL_NAME_RE.test(String(d.DivisionNames ?? ""))) {
-                map[id] = GRADE_FAIL_COLOR;
-            } else {
-                map[id] = GRADE_COLORS[idx % GRADE_COLORS.length];
-                idx += 1;
-            }
-        });
-        return map;
-    }, [divisionList, divisionScale]);
+    const gradeColorMap = useMemo(
+        () => buildGradeColorMap(divisionList, divisionScale),
+        [divisionList, divisionScale]
+    );
 
-    // ✅ গ্রেড কলামের bg সবসময় রঙিন — colorMode (রঙিন / সাদা কালো) যাই হোক না কেন
-    const getGradeColor = (studentResult, avg) => {
-        // ✅ DColor === 0 হলে কোনো রঙ না, ফাঁকা (স্বচ্ছ) ব্যাকগ্রাউন্ড
-        if (Number(studentResult?.DColor) === 0) {
-            return { bg: "transparent", fg: C.text };
-        }
-
-        // DColor === 1 হলে DColorType-এর রঙ
-        if (Number(studentResult?.DColor) === 1 && isUsableColor(studentResult?.DColorType)) {
-            const c = String(studentResult.DColorType).trim();
-            return { bg: c, fg: getContrastFg(c) };
-        }
-
-        if (isFailDivision(studentResult)) return GRADE_FAIL_COLOR;
-        const id = Number(getFirstValue(studentResult?.DivisionID, studentResult?.Division?.ID));
-        if (!Number.isNaN(id) && gradeColorMap[id]) return gradeColorMap[id];
-        if (!Number.isNaN(id)) return GRADE_COLORS[id % GRADE_COLORS.length];
-        return colorTint(studentResult, avg);
-    };
+    const getGradeColor = (studentResult, avg) => pickGradeColor(studentResult, avg, gradeColorMap, C.text);
 
     // ✅ ExamType === 4 হলে GPA1, GPA2... এর গড়; নাহলে আগের মতো গড়
     const getGpaValue = (studentResult, avg) =>
@@ -4772,54 +4832,15 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
 
     const failMark = FAIL_MARK[colorMode] || FAIL_MARK.color;
 
-    const renderPosition = (studentResult) => {
-        const p = Number(studentResult.Positions);
-        if (!Number.isFinite(p) || p <= 0) return "";
-        const m = theme.medals[p];
-        return m ? (
-            <span style={{
-                display: "inline-flex", alignItems: "center", justifyContent: "center",
-                boxSizing: "border-box", width: "20px", height: "20px",
-                borderRadius: "50%", border: m.border,
-                ...bg(m.bg), color: m.fg,
-                fontWeight: 800, fontSize: fs(12), lineHeight: 1,
-                verticalAlign: "middle",
-            }}>{num(p)}</span>
-        ) : num(p);
-    };
+    const renderPosition = (studentResult) => (
+        <PositionMark value={studentResult.Positions} medals={theme.medals} num={num} fs={fs} />
+    );
 
     // যৌথ ফলাফলে একজন শিক্ষার্থী = একাধিক সারি (প্রতিটি যুক্ত পরীক্ষা + চূড়ান্ত);
     // ক্রমিক, আইডি, নাম, মোট, গড়, বিভাগ, স্থান rowSpan দিয়ে একত্রিত।
     // একজন শিক্ষার্থীর মোট, গড়/জিপিএ ও বিভাগ (প্রিভিউ, প্রিন্ট ও Excel একই হিসাব ব্যবহার করে)
-    const getStudentSummary = (studentResult) => {
-        const total = calcTotal(studentResult, subjectPassNumbers);
-        const avg = total / Number(conditionAverage?.AverageSubsonkha || 1);
-        const gpaValue = getGpaValue(studentResult, avg);
-        // মোট কলাম: percentage mode এ weighted subject total, অন্য mode এ পুরোনো যৌথ মোট
-        const backendJointTotal = hasJoint ? jointResult?.totals?.[studentResult?.UserID] : null;
-        const displayTotal = hasJoint &&
-            jointResult?.resultType === "percentage" &&
-            backendJointTotal != null && Number.isFinite(Number(backendJointTotal))
-            ? Number(backendJointTotal)
-            : hasJoint
-                ? calcJointTotal(studentResult, subjectPassNumbers, jointResult)
-                : total;
-        // গড় কলাম: backend-এর যৌথ average/percentage গড়, না থাকলে পুরোনো হিসাব
-        const backendJointAvg = hasJoint ? jointResult?.averages?.[studentResult?.UserID] : null;
-        const displayGpa = hasJoint && !isPointBased &&
-            backendJointAvg != null && Number.isFinite(Number(backendJointAvg))
-            ? Number(backendJointAvg)
-            : hasJoint && !isPointBased && jointResult?.resultType === "average"
-            ? displayTotal / (jointAverageDivisor || 1)
-            : gpaValue;
-        const displayDivision = hasJoint && !isPointBased
-            ? (divisionScale?.rows || []).find((row) => displayGpa >= Number(row.num))
-            : null;
-        const displayDivisionID = displayDivision?.id ?? null;
-        const displayDivisionName = displayDivision?.name
-            ?? getDivisionName(studentResult?.Division, lang);
-        return { total, avg, gpaValue, displayTotal, displayGpa, displayDivisionID, displayDivisionName };
-    };
+    const getStudentSummary = (studentResult) =>
+        summarizeResult(studentResult, reportData, divisionScale, lang, hasJoint);
 
     // ✅ Excel এর একটি অংশ: স্ক্রিনে যে কলাম, ক্রম ও ভাষা আছে সেটাই; সংখ্যা সংখ্যা হিসেবেই যায়
     const buildExportSection = () => {
@@ -5220,6 +5241,22 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
         );
     };
 
+    return (
+        <SheetPagesView
+            pageDims={pageDims}
+            previewKey={`${paperSize}-${orientation}`}
+            dir={dir}
+            pageCount={pages.length}
+            renderPage={(pageIndex) => renderPage(pageIndex, pages[pageIndex])}
+            isLastSheet={isLastSheet}
+        />
+    );
+}
+
+// ✅ পেজগুলোর প্রিভিউ + প্রিন্ট পোর্টাল (সব ফলাফল শিট এটাই ব্যবহার করে)
+export function SheetPagesView({ pageDims, previewKey, dir, pageCount, renderPage, isLastSheet = true }) {
+    const { W: PAGE_W, H: PAGE_H } = pageDims;
+    const pages = Array.from({ length: pageCount }, (_, i) => i);
     const pageBox = {
         position: "relative", width: `${PAGE_W}px`, height: `${PAGE_H}px`,
         boxSizing: "border-box", overflow: "hidden", background: "#fff", margin: "0 auto",
@@ -5231,14 +5268,14 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
     return (
         <>
             <div className="no-print p-4">
-                <ScaledPreview designWidth={PAGE_W} key={`${paperSize}-${orientation}`}>
-                    {pages.map((students, pageIndex) => (
+                <ScaledPreview designWidth={PAGE_W} key={previewKey}>
+                    {pages.map((pageIndex) => (
                         <div key={pageIndex} dir={dir} style={{
                             ...pageBox,
                             boxShadow: "0 1px 6px rgba(15,23,42,0.18)",
                             marginBottom: "24px",
                         }}>
-                            {renderPage(pageIndex, students)}
+                            {renderPage(pageIndex)}
                         </div>
                     ))}
                 </ScaledPreview>
@@ -5250,7 +5287,7 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
                 ডিজাইন = printable এলাকার ভেতরে, কাগজের ঠিক মাঝখানে           */}
             {createPortal(
                 <div className="print-portal">
-                    {pages.map((students, pageIndex) => (
+                    {pages.map((pageIndex) => (
                         <div
                             key={pageIndex}
                             className="print-sheet"
@@ -5265,8 +5302,8 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
                                 display: "flex",
                                 alignItems: "flex-start",
                                 justifyContent: "center",
-                                pageBreakAfter: pageIndex < pages.length - 1 || !isLastSheet ? "always" : "auto",
-                                breakAfter: pageIndex < pages.length - 1 || !isLastSheet ? "page" : "auto",
+                                pageBreakAfter: pageIndex < pageCount - 1 || !isLastSheet ? "always" : "auto",
+                                breakAfter: pageIndex < pageCount - 1 || !isLastSheet ? "page" : "auto",
                                 pageBreakInside: "avoid",
                                 breakInside: "avoid",
                             }}
@@ -5291,7 +5328,7 @@ function ResultSheetPages({ reportData, labels, settings, hidePosition = false, 
                                     width: `${PAGE_W}px`,
                                     height: `${PAGE_H}px`,
                                 }}>
-                                    {renderPage(pageIndex, students)}
+                                    {renderPage(pageIndex)}
                                 </div>
                             </div>
                         </div>
@@ -5375,14 +5412,14 @@ const SegmentedControl = ({ label, options, value, onChange }) => (
     </div>
 );
 
-const LanguageSelector = ({ t, value, onChange }) => (
+export const LanguageSelector = ({ t, value, onChange }) => (
     <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
         <SegmentedControl label={t.printLanguage} options={LANGUAGE_OPTIONS} value={value} onChange={onChange} />
         <p className="text-[10px] text-slate-400 leading-snug">{t.printLanguageNote}</p>
     </div>
 );
 
-const FontSizeSettings = ({ t, num, value, onChange, onReset }) => {
+export const FontSizeSettings = ({ t, num, value, onChange, onReset }) => {
     const btnCls =
         "w-10 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold " +
         "hover:bg-emerald-50 hover:border-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed " +
@@ -5419,7 +5456,7 @@ const FontSizeSettings = ({ t, num, value, onChange, onReset }) => {
 };
 
 // ✅ স্বাক্ষরের ছবি ছোট/বড়
-const SignatureSizeSettings = ({ t, num, value, onChange }) => {
+export const SignatureSizeSettings = ({ t, num, value, onChange }) => {
     const btnCls =
         "w-8 h-8 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold " +
         "hover:bg-emerald-50 hover:border-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed " +
@@ -5619,7 +5656,7 @@ const ShortAddressSettings = ({ t, show, onToggle, bnType, onBnTypeChange }) => 
     );
 };
 
-const HeadingSettings = ({ t, mode, onModeChange, gpaText, onGpaText, gradeText, onGradeText }) => {
+export const HeadingSettings = ({ t, mode, onModeChange, gpaText, onGpaText, gradeText, onGradeText }) => {
     const options = [
         { key: "avg", label: t.avgOpt },
         { key: "gpa", label: t.gpaOpt },
@@ -5659,12 +5696,12 @@ const HeadingSettings = ({ t, mode, onModeChange, gpaText, onGpaText, gradeText,
     );
 };
 
-const PageOptionsSettings = ({ t, value, onToggle }) => {
+export const PageOptionsSettings = ({ t, value, onToggle, hideHighest = false }) => {
     const items = [
         { key: "everyPageHeader", label: t.everyPageHeader },
         { key: "everyPageSignature", label: t.everyPageSignature },
         { key: "highestMark", label: t.showHighestMark },
-    ];
+    ].filter((item) => !(hideHighest && item.key === "highestMark"));
     return (
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
             <p className="text-xs font-bold text-slate-700 leading-tight">{t.pageOptions}</p>
@@ -5688,7 +5725,7 @@ const PageOptionsSettings = ({ t, value, onToggle }) => {
     );
 };
 
-const PrintSettings = ({
+export const PrintSettings = ({
     t, colorMode, onColorChange, paperSize, onPaperChange, orientation, onOrientationChange,
 }) => {
     const orientationOptions = [
@@ -5751,7 +5788,7 @@ const ResultOptionsSelector = ({ t, value, onSelect }) => {
     );
 };
 
-const ColumnSelector = ({ t, num, value, onToggle, onSetAll, columns = RESULT_COLUMNS }) => {
+export const ColumnSelector = ({ t, num, value, onToggle, onSetAll, columns = RESULT_COLUMNS }) => {
     const checkedCount = columns.filter((c) => value[c.key]).length;
     return (
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">

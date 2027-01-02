@@ -155,6 +155,8 @@ const AdmitCardGenerate = ({
   seatOffsetY = 0,
   signOffsetY = 0,
   qrOffsetY = 0,
+  photoOffsetX = 0,
+  photoOffsetY = 0,
 }) => {
   const template = templateObj || getTemplate(templateId);
   const layout = getPrintLayout(reportType);
@@ -203,6 +205,8 @@ const AdmitCardGenerate = ({
                   seatOffsetY={seatOffsetY}
                   signOffsetY={signOffsetY}
                   qrOffsetY={qrOffsetY}
+                  photoOffsetX={photoOffsetX}
+                  photoOffsetY={photoOffsetY}
                   seatText={
                     seats?.get?.(
                       String(student.AdmissionID ?? student.UserID ?? student.StudentCode)
@@ -381,6 +385,10 @@ export const AdmitCardFace = ({
   // স্লাইডার থেকে আসে। ০ দিলে আগের জায়গাতেই, তাই পুরোনো কার্ড অটুট।
   signOffsetY = 0,
   qrOffsetY = 0,
+  // The student photo box, moved from the settings. Both default to 0, so a
+  // card that sets nothing is drawn exactly where it always was.
+  photoOffsetX = 0,
+  photoOffsetY = 0,
   // মাস্টার কন্ট্রোল — একটা মানেই চারটা অংশ (তথ্যের ঘর, বাঁ স্বাক্ষর,
   // QR, ডান স্বাক্ষর) একসাথে ছোট-বড় হয়। ১ = আগের মাপ, তাই প্রপটা না
   // দিলে কার্ডের চেহারা একটুও বদলায় না।
@@ -428,6 +436,8 @@ export const AdmitCardFace = ({
         seatOffsetY={seatOffsetY}
         signOffsetY={signOffsetY}
         qrOffsetY={qrOffsetY}
+        photoOffsetX={photoOffsetX}
+        photoOffsetY={photoOffsetY}
         zoom={zoom}
         printDate={printDate}
         labelOverrides={labelOverrides}
@@ -556,6 +566,11 @@ export const AdmitCardFace = ({
   // overlay না থাকলে ক্লাসটা বসেই না — তাই বাকি সব কার্ড হুবহু আগের মতোই।
   const overlay = Boolean(t.overlay);
   const paperOnly = overlay ? ' admit-paper-only' : '';
+
+  // The photo box: what the design itself carries, plus what the settings add.
+  // Positive X moves it right, positive Y moves it down.
+  const photoShiftX = (t.photoOffsetX ?? 0) + (Number(photoOffsetX) || 0);
+  const photoShiftY = (t.photoOffsetY ?? 0) + (Number(photoOffsetY) || 0);
 
   // "প্রবেশপত্র" ব্যাজটা বাদ গেলে ওই জায়গাটা খালি পড়ে থাকত, তাই পরীক্ষার
   // নামের স্ট্রিপটা ঠিক ওখানেই নেমে আসে — কাগজের ছাপা ব্যাজের নিচে।
@@ -710,22 +725,6 @@ export const AdmitCardFace = ({
           />
         ) : null}
 
-        {photoEnabled ? (
-          <div
-            className="absolute top-2/3 -translate-y-1/2 overflow-hidden rounded-[3px] bg-white"
-            style={{
-              right: t.photoInset ?? 36,
-              top: t.photoTop ?? '66%',
-              width: photoW,
-              height: photoH,
-              border: `1px solid ${t.photoBorder || '#9ca3af'}`,
-              transform: `translateY(calc(-50% + ${t.photoOffsetY ?? 0}px))`,
-            }}
-          >
-            {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
-          </div>
-        ) : null}
-
         <div
           className="h-full flex flex-col justify-center items-center text-center"
           dir={dir}
@@ -750,6 +749,42 @@ export const AdmitCardFace = ({
           </p>
         </div>
       </div>
+
+      {/* ------------------------- শিক্ষার্থীর ছবি
+          A layer of its own, not a child of the header band above.
+          The band is marked `admit-paper-only`, so on pre-printed paper it is
+          dropped — and the photo went with it, which is why the picture
+          vanished in that mode. It is the one thing in there that the press
+          cannot print for us, so it stands apart now. The wrapper repeats the
+          band's own box, so the photo lands exactly where it always did. */}
+      {photoEnabled ? (
+        <div
+          className="pointer-events-none absolute left-0 top-0 w-full"
+          style={{ height: t.headerHeight, ...headerShift }}
+        >
+          <div
+            className="absolute overflow-hidden rounded-[3px]"
+            style={{
+              right: (t.photoInset ?? 36) - photoShiftX,
+              top: t.photoTop ?? '66%',
+              width: photoW,
+              height: photoH,
+              // On pre-printed paper the frame is already on the sheet, so we
+              // do not draw a second one over it. With no picture to place,
+              // a dashed outline still shows where it will land.
+              background: overlay ? 'transparent' : '#ffffff',
+              border: overlay
+                ? photo
+                  ? 'none'
+                  : `1px dashed ${t.photoBorder || '#9ca3af'}`
+                : `1px solid ${t.photoBorder || '#9ca3af'}`,
+              transform: `translateY(calc(-50% + ${photoShiftY}px))`,
+            }}
+          >
+            {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
+          </div>
+        </div>
+      ) : null}
 
       {/* ------------------------- পরীক্ষার নাম — "প্রবেশপত্র" ব্যাজের উপরে */}
       {examLine ? (

@@ -582,6 +582,21 @@ export const examSlice = createApi({
         `exam_filter_subclasses/${SessionID}/${ExamID}`,
       providesTags: ['ExamConditions'],
     }),
+    // সেশনের প্রতিটি পরীক্ষা ও তাতে থাকা সাব ক্লাস: [{ exam, subclasses }]
+    getSessionExamSubclasses: builder.query({
+      queryFn: async ({ SessionID }, _api, _extra, baseQuery) => {
+        const exams = await baseQuery(`exam_filter_exams/${SessionID}`);
+        if (exams.error) return { error: exams.error };
+        const subclasses = await Promise.all(
+          exams.data.map(({ ExamID }) => baseQuery(`exam_filter_subclasses/${SessionID}/${ExamID}`))
+        );
+        const failed = subclasses.find((response) => response.error);
+        return failed
+          ? { error: failed.error }
+          : { data: exams.data.map((exam, i) => ({ exam, subclasses: subclasses[i].data })) };
+      },
+      providesTags: ['ExamNames', 'ExamConditions'],
+    }),
     // ================== Admit Card Setting ==================
     getAdmitCardSettings: builder.query({
       query: () => '/admit_card_settings',
@@ -708,6 +723,7 @@ export const {
   useGetExamSessionQuery,
   useGetExamFilterExamsQuery,
   useGetExamFilterSubclassesQuery,
+  useGetSessionExamSubclassesQuery,
   useGetAdmitCardSettingsQuery,
   useSaveAdmitCardSettingsMutation,
   useGetExamRoutineCardQuery,

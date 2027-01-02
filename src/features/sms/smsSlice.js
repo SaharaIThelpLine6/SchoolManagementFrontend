@@ -132,10 +132,10 @@ export const smsSlice = createApi({
     // smsSlice.js — sendPublishedResult mutation যোগ করুন
     // ======================================================
     sendPublishedResult: builder.mutation({
-      query: ({ students, examName }) => ({
+      query: ({ students, examName, subClassName }) => ({
         url: "/send-published-result",
         method: "POST",
-        body: { students, examName },
+        body: { students, examName, subClassName },
       }),
       invalidatesTags: ["SmsBalance"],
     }),

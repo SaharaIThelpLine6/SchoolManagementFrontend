@@ -73,8 +73,7 @@ export const ModuleFormModal = ({ module, onClose, onSubmit, isSaving }) => {
         <div className={`h-1.5 bg-gradient-to-r ${t.bar}`} />
         <div className={`absolute inset-x-0 top-1.5 h-24 bg-gradient-to-b ${t.glow} to-transparent`} />
         <div className="relative flex items-center gap-3.5 px-6 py-5">
-          <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ring-1 ring-inset ring-white/50 transition-all duration-300 ${t.tile}`}
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ring-1 ring-inset ring-white/50 transition-all duration-300 ${t.tile}`}
           >
             <Svg paths={(icons[form.icon] || icons.star).paths} className="h-6 w-6 text-white" />
           </div>
@@ -113,7 +112,7 @@ export const ModuleFormModal = ({ module, onClose, onSubmit, isSaving }) => {
           </Field>
 
           <Field label="কোন অ্যাপের জন্য">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {Object.entries(audiences).map(([key, a]) => (
                 <button
                   key={key}
@@ -128,6 +127,11 @@ export const ModuleFormModal = ({ module, onClose, onSubmit, isSaving }) => {
                 </button>
               ))}
             </div>
+            {form.audience === 'admin' && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                মাদ্রাসা এই মডিউল তালিকায় দেখবে না, কিনতে বা চালু/বন্ধ করতেও পারবে না। “মাদ্রাসার অনুমতি” ট্যাব থেকে আপনি চালু করবেন।
+              </p>
+            )}
           </Field>
 
           <Field label="রঙের থিম">
